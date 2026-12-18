@@ -25,3 +25,18 @@ The 28 artwork assets in `assets/living/` are generated from the user's referenc
 - `node tests/strategic-smoke.cjs` — executes all 28 abilities and checks combat stats, effects, synergies, capture arithmetic, one attempt and reload persistence.
 - `node tests/strategic-balance.cjs` — 210 seeded scenarios, including boss and endless encounters. For the seeded stage-8 boss at creature level 4, starter + Jackalope won 3/30 versus Bigfoot + Black Shuck + Banshee + Will-o’-the-Wisp at 24/30; this is a simulation and not a guarantee of live outcomes.
 - Optional `node tests/living.spec.cjs` — actual mobile Chromium on a local HTTP server. Browser executable is unavailable in the build workspace; real mobile visual and interaction testing remains outstanding. Further balance/playtesting is recommended before production.
+
+## v0.8 — Uncharted Realms
+- Six original generated biome landscapes (512×512 WebP) for the World atlas, route banners and battle backgrounds. Existing 28 creature sprites and v0.7 combat are preserved.
+- Each campaign-unlocked region now has an optional three-leg expedition: choose a native trail, an elite route or investigate a clue; enter the inner realm via native, elite or hidden passage; confront the world boss. An investigated clue guarantees the hidden passage and grants +12 starting mana for the remainder of that run. Trail or elite victories may reveal a clue. Special encounters can contain unusual creatures from the existing roster.
+- Encounters, enemy levels, weather and route choices are saved and deterministic per run. A full page reload during an unfinished battle restarts that encounter in preparation (no battle rewards are granted). A completed battle's capture opportunity survives reload. One active realm run at a time; complete or abandon it to return to classic/endless hunts.
+- Six world bosses use existing species with stronger stats and distinct regional mechanics: periodic burn, slow, mana drain, below-half-health fury, healing, and shielding. Their health is visible above the board. Boss captures retain the normal rarity-dependent binding chance.
+- Successfully resolving the world boss's capture opportunity (capture, failure or release) grants a persistent realm crest, a completion bonus and, on the first clear, a region relic if not already owned. Hidden passage completion adds lore to the discovery journal. Completion never increments campaign stage, and prior earned Essence/captures persist if the rest of a route is abandoned.
+- New `realms` save data is lazy-created only after the first expedition begins; all pre-existing fields and the localStorage key remain intact.
+
+### v0.8 tests
+- `node tests/realms-smoke.cjs` — six artwork paths, region locks, route choices, clue/boon, deterministic encounter and weather, pending capture reload, rewards/crests exactly once, all six boss affixes, abandon and classic campaign progression.
+- `node tests/realms-balance.cjs` — 90 seeded first-realm runs with the starting roster. Safe, elite and hidden branches have different difficulty; these are simulated results rather than live win-rate guarantees.
+- v0.7 state and balance tests still run. `tests/living.spec.cjs` includes a mobile-browser realm route/reload check; Chromium is unavailable in the development workspace, so that browser suite has not been run.
+
+All six biome WebPs were cropped from a single original ImageGen 3×2 environment atlas (prompt: atmospheric, crisp, dark-fantasy pixel landscape scenes; no characters, labels or UI). This adds roughly 0.48 MB of artwork. No sprite artwork was changed.
