@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/STRATEGIC ENCOUNTERS/);
+ assert.match(await page.locator('body').innerText(),/UNCHARTED REALMS/);
  const initial=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));
  assert.equal(initial.money,150);assert.equal(Object.keys(initial.owned).length,3);
  // Seed a real, old-version save with a reserve, nickname, anomaly, breeding and expedition data.
@@ -39,6 +39,13 @@ const {chromium}=require('playwright');
  assert.equal(await page.evaluate(()=>roster().length),count+1);
  await page.reload();await page.getByRole('button',{name:'Hunt',exact:true}).click();assert.match(await page.locator('#reward').innerText(),/Creature bonded/);
  await page.getByRole('button',{name:'Continue',exact:true}).click();assert.equal(await page.evaluate(()=>P.pending),null);
+ // Realm atlas: select a region, investigate a clue, choose secret path and check reload determinism.
+ await page.getByRole('button',{name:'World',exact:true}).click();await page.getByRole('button',{name:'Start expedition',exact:true}).first().click();
+ await page.getByRole('button',{name:/The Hollow Lantern/}).click();assert.match(await page.locator('body').innerText(),/Secret clue found/);
+ await page.getByRole('button',{name:/The Lantern Grove/}).click();const encounter=await page.evaluate(()=>JSON.stringify(realmEncounter()));assert.match(await page.locator('body').innerText(),/SECRET/);
+ await page.reload();await page.getByRole('button',{name:'Hunt',exact:true}).click();assert.equal(await page.evaluate(()=>JSON.stringify(realmEncounter())),encounter);
+ await page.getByRole('button',{name:'World',exact:true}).click();page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Abandon expedition'}).click();assert.equal(await page.evaluate(()=>realmActive()),null);
+ await page.getByRole('button',{name:'Hunt',exact:true}).click();
  await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>animFrame),0);
  assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
  await browser.close();console.log('PASS: 28 sprites decode, mobile board DPR, old save roundtrip, combat, rarity selection, capture persistence, reduced motion, no console/HTTP errors.');
