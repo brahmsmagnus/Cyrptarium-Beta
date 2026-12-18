@@ -1,0 +1,45 @@
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
+ const url='http://127.0.0.1:8732/';
+ await page.goto(url);await page.waitForSelector('#stats');
+ assert.match(await page.locator('body').innerText(),/LIVING LEGENDS/);
+ const initial=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));
+ assert.equal(initial.money,150);assert.equal(Object.keys(initial.owned).length,3);
+ // Seed a real, old-version save with a reserve, nickname, anomaly, breeding and expedition data.
+ const prior={...initial,money:777,stage:8,wins:7,depth:4,bestDepth:3,owned:{...initial.owned},reserve:{0:[{l:4,x:15,m:1,e:-1,uid:99,nick:'Old friend',trait:2,genes:[103,101],anomaly:true}]},eggs:[{i:0,ready:Date.now()+60000,trait:1,genes:[100,100],parents:[1,99],mutation:false,anomaly:false}],serial:100};
+ prior.owned[0]={...prior.owned[0],l:5,x:33,nick:'Forest king',anomaly:true};
+ await page.evaluate(p=>localStorage.setItem('cryptarium-beta-standalone',JSON.stringify(p)),prior);
+ await page.reload();await page.waitForSelector('#stats');
+ const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));assert.deepEqual(restored,prior);
+ await page.getByRole('button',{name:'Collection',exact:true}).click();assert.match(await page.locator('body').innerText(),/Old friend/);
+ await page.evaluate(()=>{D.forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,anomaly:false})});go('Bestiary')});
+ await page.locator('.pixel-creature').evaluateAll(imgs=>Promise.all(imgs.map(im=>{im.loading='eager';return im.decode()})));
+ assert.equal(await page.locator('.pixel-creature').count(),28);
+ assert.equal(await page.locator('.pixel-creature').evaluateAll(imgs=>imgs.filter(i=>i.naturalWidth===160).length),28);
+ await page.screenshot({path:'tests/bestiary-mobile.png',fullPage:true,animations:'disabled'});
+ await page.getByRole('button',{name:'Hunt',exact:true}).click();
+ await page.waitForSelector('#board');await page.waitForTimeout(350);
+ assert.equal(await page.evaluate(()=>document.querySelector('#board').width),1100);
+ await page.screenshot({path:'tests/board-mobile.png'});
+ const before=await page.evaluate(()=>JSON.stringify(units.map(u=>({r:u.r,c:u.c,hp:u.hp}))));
+ await page.getByRole('button',{name:'Begin hunt'}).click();await page.waitForTimeout(1500);
+ assert.notEqual(await page.evaluate(()=>JSON.stringify(units.map(u=>({r:u.r,c:u.c,hp:u.hp})))),before);
+ assert.equal(await page.evaluate(()=>phase==='fight'||phase==='win'||phase==='loss'),true);
+ // Deterministically exercise capture selection and persistence without waiting on chance.
+ await page.evaluate(()=>{clearInterval(timer);phase='win';P.pending={ids:[4,14],replay:false,area:1,result:null};choice=4;seal=0;go('Hunt')});
+ assert.match(await page.locator('#reward').innerText(),/55%/);
+ await page.getByRole('button',{name:/12%/}).click();assert.match(await page.locator('#reward').innerText(),/Capture chance: 12%/);
+ const count=await page.evaluate(()=>roster().length);
+ await page.evaluate(()=>{let rand=Math.random;Math.random=()=>0;try{bindCreature()}finally{Math.random=rand}});
+ assert.match(await page.locator('#reward').innerText(),/Creature bonded/);
+ assert.equal(await page.evaluate(()=>roster().length),count+1);
+ await page.reload();await page.getByRole('button',{name:'Hunt',exact:true}).click();assert.match(await page.locator('#reward').innerText(),/Creature bonded/);
+ await page.getByRole('button',{name:'Continue',exact:true}).click();assert.equal(await page.evaluate(()=>P.pending),null);
+ await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>animFrame),0);
+ assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
+ await browser.close();console.log('PASS: 28 sprites decode, mobile board DPR, old save roundtrip, combat, rarity selection, capture persistence, reduced motion, no console/HTTP errors.');
+})().catch(e=>{console.error(e);process.exit(1)});
