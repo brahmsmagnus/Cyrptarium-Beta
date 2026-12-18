@@ -1,0 +1,26 @@
+/* Dependency-free regression checks: browser API stubs simulate DOM/canvas calls.
+ * Run: node tests/living-smoke.cjs
+ * This is not a real browser rendering test. */
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const code=fs.readFileSync('game.js','utf8');
+function session(seed, reduced=false){
+ const saved=new Map(seed?[['cryptarium-beta-standalone',JSON.stringify(seed)]]:[]), elements={},draws=[];
+ const canvasCtx=new Proxy({}, {get(o,k){return k in o?o[k]:(...args)=>{if(k==='drawImage')draws.push(args);}}});
+ const element=(id)=>elements[id]??=( {innerHTML:'',textContent:'',width:550,height:435,getContext:()=>canvasCtx,getBoundingClientRect:()=>({left:0,top:0,width:390,height:309})});
+ const media={matches:reduced,addEventListener(){}};
+ let now=1000,raf=0;
+ const context=vm.createContext({console,Math:Object.create(Math),Date,performance:{now:()=>now},document:{getElementById:element,addEventListener(){},hidden:false},window:{matchMedia:()=>media,devicePixelRatio:2},Image:class{constructor(){this.complete=true;this.naturalWidth=160;}set src(s){this.asset=s;assert(fs.existsSync(s),`Missing ${s}`)}},localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)},requestAnimationFrame:()=>++raf,cancelAnimationFrame(){},setInterval:()=>1,clearInterval(){},prompt:()=>null});
+ const run=s=>vm.runInContext(s,context);
+ run(code);return {run,saved,elements,draws,advance:ms=>now+=ms};
+}
+const getSave=s=>JSON.parse(s.saved.get('cryptarium-beta-standalone'));
+let s=session();let fresh=getSave(s);assert.equal(fresh.money,150);assert.equal(Object.keys(fresh.owned).length,3);
+const prior={...fresh,money:777,stage:8,wins:7,depth:4,bestDepth:3,reserve:{0:[{l:4,x:15,m:1,e:-1,uid:99,nick:'Old friend',trait:2,genes:[103,101],anomaly:true}]},eggs:[{i:0,ready:Date.now()+60000,trait:1,genes:[100,100],parents:[1,99],mutation:false,anomaly:false}],serial:100};prior.owned[0]={...prior.owned[0],l:5,x:33,nick:'Forest king',anomaly:true};s=session(prior);assert.deepEqual(getSave(s),prior);
+s.run("go('Collection')");assert.match(s.elements.view.innerHTML,/Old friend/);assert.match(s.elements.view.innerHTML,/anomaly/);
+s.run("D.forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,anomaly:false})});go('Bestiary')");assert.equal((s.elements.view.innerHTML.match(/class="pixel-creature/g)||[]).length,28);
+for(let i=0;i<28;i++){const file=`assets/living/${String(i).padStart(2,'0')}.webp`;let b=fs.readFileSync(file);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert(s.elements.view.innerHTML.includes(file));}
+s.run("go('Hunt');draw()");assert.equal(s.elements.board.width,1100);assert(s.draws.length>=6);assert(s.run('animFrame>0'));
+s.run('start()');for(let i=0;i<120&&s.run("phase==='fight'");i++){s.advance(650);s.run('tick()');}assert(s.run("phase==='win'||phase==='loss'"));
+s.run("phase='win';P.pending={ids:[4,14],replay:false,area:1,result:null};choice=4;seal=0;go('Hunt')");assert.match(s.elements.reward.innerHTML,/Capture chance: 55%/);s.run('choose(14)');assert.match(s.elements.reward.innerHTML,/Capture chance: 12%/);const count=s.run('roster().length');s.run('Math.random=()=>0;bindCreature()');assert.match(s.elements.reward.innerHTML,/Creature bonded!/);assert.equal(s.run('roster().length'),count+1);assert.equal(getSave(s).pending.chosen,14);
+s=session(getSave(s),true);s.run("go('Hunt')");assert.match(s.elements.reward.innerHTML,/Creature bonded!/);assert.match(s.elements.reward.innerHTML,/14\.webp/);assert.equal(s.run('animFrame'),0);s.run('next()');assert.equal(getSave(s).pending,null);assert.equal(getSave(s).stage,9);
+console.log('PASS: 28 asset mappings, legacy save exact roundtrip, collection/anomaly render, canvas draw calls and resolution, full combat loop, capture rarity + outcome + reload, reduced animation.');
