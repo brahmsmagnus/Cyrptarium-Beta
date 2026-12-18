@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/LIVING LEGENDS/);
+ assert.match(await page.locator('body').innerText(),/STRATEGIC ENCOUNTERS/);
  const initial=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));
  assert.equal(initial.money,150);assert.equal(Object.keys(initial.owned).length,3);
  // Seed a real, old-version save with a reserve, nickname, anomaly, breeding and expedition data.
@@ -32,7 +32,7 @@ const {chromium}=require('playwright');
  // Deterministically exercise capture selection and persistence without waiting on chance.
  await page.evaluate(()=>{clearInterval(timer);phase='win';P.pending={ids:[4,14],replay:false,area:1,result:null};choice=4;seal=0;go('Hunt')});
  assert.match(await page.locator('#reward').innerText(),/55%/);
- await page.getByRole('button',{name:/12%/}).click();assert.match(await page.locator('#reward').innerText(),/Capture chance: 12%/);
+ await page.locator('.capture-option').filter({hasText:'Phoenix'}).getByRole('button',{name:'Choose'}).click();assert.match(await page.locator('#reward').innerText(),/Capture chance: 12%/);
  const count=await page.evaluate(()=>roster().length);
  await page.evaluate(()=>{let rand=Math.random;Math.random=()=>0;try{bindCreature()}finally{Math.random=rand}});
  assert.match(await page.locator('#reward').innerText(),/Creature bonded/);
