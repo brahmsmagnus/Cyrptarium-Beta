@@ -1,5 +1,5 @@
 /* Optional native raster regression: npm install @napi-rs/canvas, then node tests/native-motion.cjs. */
-const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),crypto=require('crypto');
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 (async()=>{
  const assets=new Map();const files=['assets/arenas','assets/arena-props','assets/living','assets/evolved'].flatMap(dir=>fs.readdirSync(dir).filter(f=>f.endsWith('.webp')).map(f=>dir+'/'+f));
@@ -24,4 +24,20 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas');
  for(const tier of tiers){const w=Math.floor(tier.badgeWidth*sx)-2,h=Math.floor(12*sy)-2,region=c.getImageData(Math.ceil(tier.tierX*sx)+1,Math.ceil((tier.top-4)*sy)+1,w,h).data;let opaque=0,bright=0;for(let i=0;i<region.length;i+=4){if(region[i+3]>190)opaque++;if(region[i]+region[i+1]+region[i+2]>490&&region[i+3]>180)bright++}assert(opaque>w*h*.70,'tier '+tier.m+' badge background visible');assert(bright>3,'tier '+tier.m+' badge letter visible')}
  if(process.env.CRYPTARIUM_PREVIEW){const composite=createCanvas(cv.width,cv.height),cc=composite.getContext('2d');cc.drawImage(elements.terrain,0,0);cc.drawImage(elements.board,0,0);fs.writeFileSync(process.env.CRYPTARIUM_PREVIEW,composite.toBuffer('image/png'))}
  console.log('Native raster: all three evolution tiers and their badges rendered.');
+ // Real pixel recoloring via the shared DOM/battle renderer, without browser-only Canvas filter.
+ const original=assets.get('assets/living/00.webp'),raw=createCanvas(original.naturalWidth,original.naturalHeight),rc=raw.getContext('2d');rc.drawImage(original,0,0);const basePixels=rc.getImageData(0,0,raw.width,raw.height).data;
+ const variants=['albino','gilded','spectral','voidborn','bloodmoon','anomaly'],hashes=new Set();
+ run('P.owned[0].m=0;P.owned[0].variant="natural";P.owned[0].anomaly=false;setup(false);motionMode="reduced";draw(2200)');const naturalBattle=sample();
+ const cards=[];
+ for(const v of variants){
+   const spec=v==='anomaly'?'{anomaly:true}':`{variant:'${v}'}`;
+   const colored=run(`variantCanvas(assets.get('assets/living/00.webp'),${spec},'assets/living/00.webp')`);
+   assert.notEqual(colored,original,'actual pixel canvas for '+v);assert.equal(colored.width,original.naturalWidth);assert.equal(colored.height,original.naturalHeight);
+   const pixels=colored.getContext('2d').getImageData(0,0,colored.width,colored.height).data;let opaque=0,changed=0;for(let i=0;i<pixels.length;i+=4){assert.equal(pixels[i+3],basePixels[i+3],'alpha preserved');if(basePixels[i+3]>200){opaque++;if(Math.abs(pixels[i]-basePixels[i])+Math.abs(pixels[i+1]-basePixels[i+1])+Math.abs(pixels[i+2]-basePixels[i+2])>20)changed++}}
+   assert(changed/opaque>.35,'palette visibly differs from original: '+v);hashes.add(crypto.createHash('sha256').update(Buffer.from(pixels)).digest('hex'));cards.push({v,colored});
+   run(`P.owned[0].variant='${v==='anomaly'?'natural':v}';P.owned[0].anomaly=${v==='anomaly'};setup(false);draw(2200)`);assert(fraction(naturalBattle,sample())>.001,'battle overlay shows variant '+v);
+ }
+ assert.equal(hashes.size,6);console.log('Native raster: all five named variant palettes plus anomaly change real sprite pixels and the battle overlay, preserving transparency.');
+ if(process.env.CRYPTARIUM_CARD_PREVIEW){const bg=await loadImage('assets/card-scenes/00.webp'),preview=createCanvas(570,394),pc=preview.getContext('2d'),colors=['#e8edf0','#ffd36a','#92d9ff','#cc9dff','#ff778d','#78eee7'];for(let k=0;k<cards.length;k++){const {v,colored}=cards[k],x=k%3*190,y=Math.floor(k/3)*197;pc.fillStyle='#101a20';pc.fillRect(x,y,190,197);pc.strokeStyle=colors[k];pc.lineWidth=2;pc.strokeRect(x+3,y+3,184,191);pc.drawImage(bg,(bg.width-bg.height)/2,0,bg.height,bg.height,x+8,y+8,174,156);pc.fillStyle='rgba(9,14,18,.15)';pc.fillRect(x+8,y+8,174,156);pc.drawImage(colored,x+33,y+24,124,124);pc.fillStyle=colors[k];pc.font='bold 13px sans-serif';pc.textAlign='center';pc.fillText(v.toUpperCase(),x+95,y+181)}fs.writeFileSync(process.env.CRYPTARIUM_CARD_PREVIEW,preview.toBuffer('image/png'));}
+
 })().catch(e=>{console.error(e);process.exit(1)});
