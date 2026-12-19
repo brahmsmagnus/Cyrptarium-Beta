@@ -301,3 +301,8 @@ Run `node tests/economy-bonding-smoke.cjs` for migration, cap, tier, dual-wallet
 - Variant market purchases are disabled while a fight/capture is pending; supplies can be stocked during pending capture. Capture bag shows item icons, stock, odds, and direct shop access. Unique rope/snare/seal/spirit/arcane/covenant effects, with separate bonded/escaped animation and reduced motion.
 - Test the entire shop without spending progress using `?preview=shop`. Test sandbox starts with at least 1,000 Essence and 250 Soulshards, fresh stock, and a test encounter shortcut. Both preview modes avoid saving game progress or motion/audio preference changes.
 - Run `node tests/caravan-shop-smoke.cjs`. Optional browser spec `tests/caravan-shop.spec.cjs` checks animated transforms, purchases, viewport overflow and preview isolation.
+
+## v0.26 — Artifacts of the Caravan
+- Reworked six capture-aid shop cards into illustrated artifact folios with 512 × 512 original full-bleed scenes, distinct rarity-toned metal frames, accessible lore text, separate capture effects, visible stock and explicit currency prices.
+- Two-column mobile card grid, single-column compact layout at very narrow widths, three columns at desktop widths. Added no new economy or save fields. All capture aid prices, bonuses, inventory and animations are unchanged; the small transparent inventory/ritual icons remain intact.
+- Run the same non-saving `?preview=shop` sandbox. Regression checks verify six unique lore descriptions, art paths, effect text and unchanged prices as well as the existing shop/capture flows.

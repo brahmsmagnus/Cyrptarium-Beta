@@ -9,7 +9,12 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
  const local='http://127.0.0.1:8732/';
  await page.goto(local);const original=await page.evaluate(()=>localStorage.getItem('cryptarium-beta-standalone'));
  await page.goto(local+'?preview=shop');await page.getByRole('heading',{name:'The Wandering Caravan'}).waitFor();
- assert.equal(await page.locator('.shop-aid').count(),6);assert.equal(await page.locator('.market-offer').count(),4);
+ assert.equal(await page.locator('.shop-aid').count(),6);
+ assert.equal(await page.locator('.aid-card-illustration').count(),6);
+ assert.equal(await page.locator('.aid-lore').count(),6);
+ assert.equal(await page.locator('.aid-effect').count(),6);
+ for(const art of await page.locator('.aid-card-illustration').all()){await art.scrollIntoViewIfNeeded();await art.evaluate(i=>i.decode());assert.equal(await art.evaluate(i=>i.naturalWidth),512)}
+assert.equal(await page.locator('.market-offer').count(),4);
  for(const width of [320,360,390,430,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'shop overflow at '+width)}
  await page.setViewportSize({width:390,height:844});
  await page.getByRole('button',{name:'Buy Eternal covenant for 50 Soulshards'}).click();assert.equal(await page.evaluate(()=>aidQuantity(100)),1);
