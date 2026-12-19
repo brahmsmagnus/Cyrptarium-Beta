@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/Triumphs & Trials/);
+ assert.match(await page.locator('body').innerText(),/Living Sanctuary/);
  // Responsive shell checks at compact and large phone widths.
  for(const width of [320,390,430,768]){
    await page.setViewportSize({width,height:844});
@@ -130,7 +130,14 @@ const {chromium}=require('playwright');
  await search.fill('');
  await page.getByRole('button',{name:'Hybrids',exact:true}).click();
  await page.locator('#view input[type=search]').fill('Sasquahart');
- assert.match(await page.locator('#hybrid-results').innerText(),/Sasquahart/);
+ assert.match(await page.locator('#hybrid-results').innerText(),/0 recipes/);
+ await page.evaluate(()=>{if(!P.owned[3])addIndividual(3,{l:1,x:0,m:0,e:-1});prepareHybrid(hybridId(0,3))});
+ await page.getByRole('button',{name:'Bestiary',exact:true}).first().click();await page.getByRole('button',{name:'Hybrids',exact:true}).click();
+ await page.locator('#view input[type=search]').fill('Sasquahart');assert.match(await page.locator('#hybrid-results').innerText(),/Sasquahart/);assert.equal(await page.locator('.hybrid-silhouette').count(),1);
+ await page.getByRole('button',{name:'Sanctuary',exact:true}).click();await page.getByRole('button',{name:'Enter Woodland Grove'}).click();
+ assert(await page.locator('.habitat-walker').count()>0);await page.locator('.habitat-walker').first().click();assert.match(await page.locator('#habitat-creature-detail').innerText(),/Evolution I|Evolution II|Evolution III/);
+ for(const width of [320,390,430,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'habitat layout overflow '+width)}
+ await page.setViewportSize({width:390,height:844});
  // Realm atlas: select a region, investigate a clue, choose secret path and check reload determinism.
  await page.getByRole('button',{name:'World',exact:true}).click();await page.getByRole('button',{name:'Start expedition',exact:true}).first().click();
  await page.getByRole('button',{name:/The Hollow Lantern/}).click();assert.match(await page.locator('body').innerText(),/Secret clue found/);
