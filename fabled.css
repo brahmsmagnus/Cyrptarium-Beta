@@ -1,22 +1,63 @@
-/* Fabled tier — ominous cold silver and crimson, reserved for event creatures. */
-.codex-card.codex-fabled{--rarity:#f4a8b5;--fabled-accent:#e9c2d1;border:2px solid #e9a4b8;background:linear-gradient(155deg,#3d263d,#180f23 65%,#311722);box-shadow:0 0 18px #b5628b55,inset 0 0 0 3px #170b1e,inset 0 0 0 4px #ca86a473;position:relative;overflow:hidden}
-.codex-fabled.codex-live{animation:fabled-border 3.2s ease-in-out infinite}
-@keyframes fabled-border{0%,100%{box-shadow:0 0 12px #94517065,inset 0 0 0 3px #170c1b,inset 0 0 0 4px #d58e9c88}50%{box-shadow:0 0 25px #cf85b3b0,inset 0 0 0 3px #150c20,inset 0 0 16px #f3a9c447}}
+/* Fabled collectible: antique silver and rose-gold frame, cold mist and a living portrait.
+   All movement is transform/opacity on four small transparent texture layers. */
+.codex-card.codex-fabled{
+ --rarity:#f6c2bd;--fabled-accent:#f3d3bb;position:relative;overflow:visible;
+ border:2px solid transparent;border-radius:16px;
+ background:linear-gradient(160deg,#261928 0%,#110d19 52%,#281728 100%) padding-box,
+            linear-gradient(145deg,#f9dab0 0%,#9a596a 24%,#472b45 43%,#f9c2bd 65%,#7c475c 83%,#ffdda9 100%) border-box;
+ box-shadow:0 0 0 1px #271120,0 0 20px #ad718655,inset 0 0 0 3px #120c18,inset 0 0 0 4px #b78c7c73;
+}
+.codex-card.codex-fabled::before{content:'';position:absolute;inset:5px;pointer-events:none;border:1px solid #d6ad9255;border-radius:10px;z-index:0}
+.codex-fabled .fabled-title{display:block;color:#f3c2a4;font-family:Georgia,serif;font-size:clamp(10px,2.9vw,15px);font-weight:700;letter-spacing:.11em;text-shadow:0 0 12px #e8749a70;overflow-wrap:anywhere}
 .fabled-title{display:block;color:#f7b7c9;font-family:Georgia,serif;font-size:clamp(11px,2.9vw,15px);font-weight:700;letter-spacing:.12em;text-shadow:0 0 12px #e8749a70;overflow-wrap:anywhere}
-.fabled-aura{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2;isolation:isolate}
-.fabled-aura-ring{position:absolute;inset:12% 8% 9%;border:1px solid #e2b6d0;border-radius:50%;box-shadow:inset 0 0 18px #ae78bd66,0 0 20px #d6a9dd85;opacity:.62;transform:scale(.8);animation:fabled-ring 3.4s ease-in-out infinite}
-.fabled-aura-ring.second{inset:7% 2% 3%;border:1px dashed #eb91b7;animation-delay:-1.7s;transform:scale(1)}
-@keyframes fabled-ring{0%,100%{transform:scale(.79) rotate(-10deg);opacity:.35}50%{transform:scale(1.1) rotate(9deg);opacity:.8}}
-.fabled-fog{position:absolute;inset:45% -30% -20%;background:radial-gradient(ellipse at 30% 35%,#d7c3de80 0%,#6c4d9b44 30%,transparent 60%),radial-gradient(ellipse at 80% 65%,#e6a8be85,transparent 60%);mix-blend-mode:screen;animation:fabled-fog 5.8s ease-in-out infinite alternate}
-@keyframes fabled-fog{0%{transform:translateX(-18%) scale(1);opacity:.48}100%{transform:translateX(18%) scale(1.18);opacity:.88}}
-.fabled-ember{position:absolute;left:var(--fx);bottom:4%;width:4px;height:4px;border-radius:50%;background:#f9d1df;box-shadow:0 0 8px 2px #f4a0bf8c;animation:fabled-rise var(--ft) linear var(--fd) infinite}
-@keyframes fabled-rise{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}85%{opacity:.78}100%{transform:translate(12px,-170px) scale(.1);opacity:0}}
-.codex-fabled .codex-art{border-color:#dfa6c1;background:#21192a}
-.codex-fabled .codex-rarity,.fabled-tag{color:#ffd3df;background:#451f36eb;border:1px solid #f0adcb;padding:3px 6px;border-radius:4px;font-size:10px;line-height:1.2;font-weight:800;letter-spacing:.035em}
-.codex-fabled .pixel-creature{image-rendering:auto;filter:drop-shadow(0 0 8px #b778a5)}
-.codex-fabled.codex-live .pixel-creature{animation:fabled-breath 3.6s ease-in-out infinite}
-@keyframes fabled-breath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2%) scale(1.04)}}
-.codex-fabled.codex-still .fabled-aura *,.codex-fabled.codex-still .pixel-creature{animation:none!important}
+.codex-card.codex-fabled .codex-art{overflow:visible;background:#17131f;border:1px solid #c99383;border-radius:10px;box-shadow:0 0 14px #a97e8360}
+.codex-fabled .codex-art::before{display:none}
+.codex-fabled .card-scene{border-radius:9px}
+.codex-fabled .card-scene-img{filter:saturate(.65) contrast(1.12) brightness(.87);object-position:center 38%}
+.codex-fabled .card-scene-vignette{background:radial-gradient(ellipse at 50% 53%,#bbcfe421 0%,transparent 48%,#070913b9 100%),linear-gradient(0deg,#0b091c9e,transparent 45%)}
+.codex-card.codex-fabled .codex-art .sprite-stage{width:94%;max-width:200px;filter:drop-shadow(0 3px 4px #02020b) drop-shadow(0 0 13px #b8c9fa66);z-index:2}
+.codex-card.codex-fabled .codex-art .pixel-creature{image-rendering:auto;transform-origin:center 80%;animation:none}
+.fabled-art-frame{position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:9px;box-shadow:inset 0 0 0 2px #20111d,inset 0 0 0 3px #c292827d;background:
+ linear-gradient(135deg,#ffe0ac 0 2px,transparent 2px) top left/18px 18px no-repeat,
+ linear-gradient(225deg,#ffe0ac 0 2px,transparent 2px) top right/18px 18px no-repeat,
+ linear-gradient(45deg,#ffe0ac 0 2px,transparent 2px) bottom left/18px 18px no-repeat,
+ linear-gradient(315deg,#ffe0ac 0 2px,transparent 2px) bottom right/18px 18px no-repeat}
+.fabled-aura{position:absolute;inset:0;overflow:hidden;border-radius:9px;pointer-events:none;z-index:3}
+.fabled-halo{position:absolute;inset:8% 9% 6%;border-radius:50%;background:radial-gradient(ellipse,transparent 45%,#a8bce54a 54%,#c9d3f56b 60%,#ab6d9f50 65%,transparent 74%);opacity:.68}
+.fabled-veil,.fabled-spill-wisp{position:absolute;display:block;pointer-events:none;background:url('assets/fabled/card-mist.webp') center/100% 100% no-repeat}
+.fabled-veil-back{width:155%;height:49%;left:-27%;bottom:20%;transform:translate3d(-10%,0,0);opacity:.41}
+.fabled-veil-front{width:145%;height:57%;left:-22%;bottom:-14%;transform:translate3d(9%,0,0);opacity:.94}
+.fabled-fog-spill{position:absolute;left:-21px;right:-21px;top:46%;height:65%;z-index:4;pointer-events:none;overflow:hidden}
+.fabled-spill-wisp{height:79%;width:74%;opacity:.74;bottom:0}
+.spill-left{left:-8%;transform:translate3d(3%,-4%,0) rotate(12deg)}
+.spill-right{right:-8%;transform:translate3d(-4%,1%,0) scaleX(-1) rotate(-8deg)}
+.fabled-ember{position:absolute;left:var(--fx);bottom:9%;width:3px;height:3px;border-radius:50%;background:#f4e5f9;box-shadow:0 0 7px 2px #cec3f58c;opacity:.65}
+.codex-fabled .codex-rarity,.fabled-tag{color:#ffe2bf;background:#251320ed;border:1px solid #dcb69a;padding:4px 7px;border-radius:4px;font-size:10px;line-height:1.2;font-weight:800;letter-spacing:.08em}
+.codex-fabled .codex-rarity{font-family:Georgia,serif;text-transform:uppercase;font-size:12px;letter-spacing:.17em}
+.codex-fabled .fabled-tag{letter-spacing:0;color:#eed7cb}
+.codex-fabled .creature-name,.fabled-codex-grid h2{font:700 clamp(16px,5vw,29px)/1.2 Georgia,serif;color:#ffe2cf;margin:5px 0 0;overflow-wrap:anywhere}
+.codex-fabled .card-actions{display:flex;flex-wrap:wrap}.codex-fabled .card-actions button{flex:1 1 auto}
+@keyframes fabled-border{0%,100%{box-shadow:0 0 0 1px #271120,0 0 15px #ab6f8755,inset 0 0 0 3px #120c18,inset 0 0 0 4px #b78c7c73}50%{box-shadow:0 0 0 1px #ffe0b9,0 0 27px #d7a5b3a0,inset 0 0 0 3px #120c18,inset 0 0 0 4px #e2bbac99}}
+@keyframes fabled-halo-breathe{0%,100%{opacity:.33;transform:scale(.94)}50%{opacity:.84;transform:scale(1.08)}}
+@keyframes fabled-mist-drift{0%{transform:translate3d(-22%,-5%,0) scale(1.03);opacity:.2}50%{opacity:.62}100%{transform:translate3d(22%,5%,0) scale(1.12);opacity:.32}}
+@keyframes fabled-mist-roll{0%{transform:translate3d(20%,5%,0) scale(1.02);opacity:.58}50%{opacity:1}100%{transform:translate3d(-20%,-4%,0) scale(1.12);opacity:.74}}
+@keyframes fabled-spill-left{0%{transform:translate3d(35%,-17%,0) rotate(12deg) scale(.72);opacity:0}25%{opacity:.86}80%{opacity:.61}100%{transform:translate3d(-16%,12%,0) rotate(3deg) scale(1.18);opacity:0}}
+@keyframes fabled-spill-right{0%{transform:translate3d(-35%,-12%,0) scaleX(-1) rotate(-8deg) scale(.72);opacity:0}25%{opacity:.82}80%{opacity:.56}100%{transform:translate3d(16%,14%,0) scaleX(-1) rotate(5deg) scale(1.18);opacity:0}}
+@keyframes fabled-rise{0%{transform:translate3d(0,0,0) scale(.4);opacity:0}15%{opacity:.9}85%{opacity:.68}100%{transform:translate3d(10px,-115px,0) scale(.1);opacity:0}}
+@keyframes fabled-breath{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(0,-2%,0) scale(1.035)}}
+/* Explicit live class also honors a deliberate Resume even when the system default is reduce.
+   No animated layer runs when auto/reduced or manually paused. */
+.codex-card.codex-fabled.codex-live{animation:fabled-border 4.8s ease-in-out infinite!important}
+.codex-card.codex-fabled.codex-live .pixel-creature{animation:fabled-breath 4.6s ease-in-out infinite!important}
+.codex-fabled.codex-live .fabled-halo{animation:fabled-halo-breathe 5s ease-in-out infinite!important}
+.codex-fabled.codex-live .fabled-veil-back{animation:fabled-mist-drift 6s ease-in-out -3s infinite alternate!important}
+.codex-fabled.codex-live .fabled-veil-front{animation:fabled-mist-roll 4s ease-in-out -1s infinite alternate!important}
+.codex-fabled.codex-live .spill-left{animation:fabled-spill-left 5.8s linear -1.9s infinite!important}
+.codex-fabled.codex-live .spill-right{animation:fabled-spill-right 6.6s linear -4.1s infinite!important}
+.codex-fabled.codex-live .fabled-ember{animation:fabled-rise var(--ft) linear var(--fd) infinite!important}
+.codex-card.codex-fabled.codex-still,.codex-fabled.codex-still .fabled-aura *,.codex-fabled.codex-still .fabled-fog-spill *,.codex-fabled.codex-still .pixel-creature{animation:none!important}
+.fabled-capture-encounter{display:grid;justify-items:center;gap:6px;padding:8px;border-radius:10px;background:#151320}
+.fabled-capture-encounter .sprite-stage{width:100%;max-width:175px}
 .fabled-passive{background:linear-gradient(100deg,#271828,#15121e);border:1px solid #a56c89;border-left:3px solid #e7a6be;padding:9px 10px;border-radius:8px;display:grid;gap:4px;margin:8px 0}
 .fabled-passive b,.fabled-passive-name{color:#f5bed1;font-size:12px;letter-spacing:.045em;font-weight:750}
 .fabled-passive small{color:#e3d2e6;line-height:1.5}
@@ -25,12 +66,12 @@
 .formation-strip .fabled-formation-card{flex-basis:calc(188px + 8px);grid-column:span 2}
 .fabled-codex-intro{border-color:#9e647c}
 .fabled-codex-intro h3{color:#f9c6d8}
-.fabled-codex-grid{max-width:480px;margin:0 auto;display:grid;gap:12px}
+.fabled-codex-grid{max-width:480px;margin:0 auto;display:grid;gap:15px;padding:0 4px}
 .fabled-codex-grid .codex-card{padding:12px;gap:7px}
-.fabled-codex-grid .codex-art{min-height:210px;max-height:350px;aspect-ratio:1.35/1}
-.fabled-codex-grid .codex-art .sprite-stage{width:88%;max-width:290px}
-.fabled-codex-grid h2{margin:0;color:#fbe0e6}
+.fabled-codex-grid .codex-art{min-height:210px;max-height:390px;aspect-ratio:1.1}
+.fabled-codex-grid .codex-card.codex-fabled .codex-art .sprite-stage{width:96%;max-width:345px}
 .fabled-lore{font-family:Georgia,serif;font-size:15px;line-height:1.6;color:#e3cbd6;font-style:italic;margin:6px 0}
+@media(max-width:540px){.codex-fabled .fabled-fog-spill{left:-14px;right:-14px}.fabled-codex-grid .fabled-fog-spill{left:-20px;right:-20px}.codex-fabled .codex-art-bottom{bottom:4px}.codex-fabled .fabled-tag{font-size:9px}}
 .fabled-encounter-banner{border:1px solid #bf8f9f;border-radius:12px;padding:13px 15px;margin:0 0 11px;background:linear-gradient(90deg,#100d18f5,#1f1423be 70%,#211b2baf),url('assets/fabled/wendigo-arena.webp') center 33%/cover;box-shadow:0 0 13px #bf7c9c33}
 .fabled-encounter-banner small{font-size:11px;color:#e8b5c6;letter-spacing:.11em}
 .fabled-encounter-banner h2{font-size:clamp(25px,6vw,38px);color:#f8e6e9;margin:3px 0 1px}
@@ -47,10 +88,10 @@ body:has(.fabled-intro) .masthead,body:has(.fabled-intro) #stats,body:has(.fable
 .fabled-enter{min-height:48px;padding:10px 22px;color:#e1bccb;background:linear-gradient(180deg,#22131c,#110b12);border:1px solid #a17b8b;letter-spacing:.04em}
 .fabled-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:390px){.fabled-encounter-banner{padding:11px}.fabled-codex-grid .codex-art{min-height:190px}.formation-strip .fabled-formation-card{flex-basis:150px}}
-@media(prefers-reduced-motion:reduce){.codex-fabled,.codex-fabled .fabled-aura *,.codex-fabled .pixel-creature,.intro-sigil{animation:none!important}.fabled-boss-meter i{transition:none}}
+@media(prefers-reduced-motion:reduce){.intro-sigil{animation:none!important}.fabled-boss-meter i{transition:none}}
 .fabled-preview-notice{padding:9px 12px;background:#47314b;color:#f5d9e7;border:1px solid #d391ad;border-radius:8px;font-size:12px;margin:0 0 10px}
 .fabled-preview-notice a{color:#ffe1a7;font-weight:700;text-decoration:underline;margin-left:6px;display:inline-block}
 body:has(.fabled-intro) #preview-notice{visibility:hidden}
-.codex-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.codex-tabs{grid-template-columns:repeat(var(--codex-columns,4),minmax(0,1fr))}
 @media(max-width:350px){.codex-tabs button{font-size:10px;padding:6px 1px}}
 .fabled-leave{margin-top:9px;min-height:44px;padding:7px 10px;font-size:12px;background:#21141e;color:#e9c4d2;border-color:#7e566e}

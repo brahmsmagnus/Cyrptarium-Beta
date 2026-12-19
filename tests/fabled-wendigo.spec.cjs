@@ -24,8 +24,19 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
   await page.getByRole('button',{name:'Bestiary',exact:true}).click();
   await page.getByRole('button',{name:'Fabled',exact:true}).click();
   assert(await page.locator('.codex-fabled').isVisible());assert(await page.locator('.fabled-aura').isVisible());assert.match(await page.locator('body').innerText(),/THE ETERNAL HUNGER/);
+  const wisp=page.locator('.fabled-codex-grid .spill-left');
+  assert.equal(await wisp.evaluate(e=>getComputedStyle(e).animationName),'fabled-spill-left');
+  const mistAt=await wisp.evaluate(e=>getComputedStyle(e).transform);
+  await page.waitForTimeout(600);assert.notEqual(await wisp.evaluate(e=>getComputedStyle(e).transform),mistAt);
+  assert.equal(await page.locator('.fabled-codex-grid .codex-evolution').count(),0);
+  assert.equal(await page.locator('.fabled-codex-grid button[onclick="manifest(406)"]').count(),0);
+  for(const width of [320,390,430,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'card overflow '+width)}
+  await page.getByRole('button',{name:/Pause card effects/}).click();assert.equal(await wisp.evaluate(e=>getComputedStyle(e).animationName),'none');
+  await page.getByRole('button',{name:/Resume card effects/}).click();assert.equal(await wisp.evaluate(e=>getComputedStyle(e).animationName),'fabled-spill-left');
+  await page.setViewportSize({width:390,height:844});
+  await page.screenshot({path:'tests/fabled-card-mobile.png',fullPage:true});
   assert.equal(await page.evaluate(()=>localStorage.getItem('cryptarium-beta-standalone')),original);
-  await page.goto(local);assert.equal(await page.evaluate(()=>!!P.owned[WENDIGO_ID]),false);assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
+  await page.goto(local);assert.equal(await page.evaluate(()=>!!P.owned[WENDIGO_ID]),false);await page.getByRole('button',{name:'Bestiary',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Fabled',exact:true}).count(),0);assert.deepEqual(errors,[]);assert.deepEqual(missing,[]);
   console.log('PASS: Fabled intro typing, sandbox isolation, live moving arena fog, two-slot UI, Fabled art/card and mobile viewport widths.');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

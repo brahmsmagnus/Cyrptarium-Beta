@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{session}=requi
 let s=session(null,true),run=x=>s.run(x),json=x=>JSON.parse(run('JSON.stringify('+x+')')),saved=()=>JSON.parse(s.saved.get('cryptarium-beta-standalone')),view=()=>s.elements.view.innerHTML;
 const original=saved();
 assert.equal(run('P.profile'),undefined);assert.match(view(),/profile-home-banner/);assert.match(s.elements['profile-header'].innerHTML,/Player profile/);
-run("go('Profile')");assert.match(view(),/Keeper profile/);assert.match(view(),/Wanderer of the Veil/);assert.match(view(),/4\/408 unlocked/);assert.match(view(),/Choose favorite/);assert.equal((s.elements.nav.innerHTML.match(/aria-current="page"/g)||[]).length,1);assert.deepEqual(saved(),original);
+run("go('Profile')");assert.match(view(),/Keeper profile/);assert.match(view(),/Wanderer of the Veil/);assert.match(view(),/4\/407 unlocked/);assert.match(view(),/Choose favorite/);assert.equal((s.elements.nav.innerHTML.match(/aria-current="page"/g)||[]).length,1);assert.deepEqual(saved(),original);
 assert.equal(run('equipProfilePortrait(4)'),false);assert.equal(run('equipProfilePortrait(999)'),false);assert.equal(run('equipProfileTitle("legend-keeper")'),false);assert.equal(run('setFavoriteCreature(9999)'),false);assert.equal(run('saveKeeperName("  ")'),false);assert.deepEqual(saved(),original);
 assert(run('saveKeeperName("  Moon <Keeper> & Co  ")'));assert.equal(run('keeperProfile().name'),'Moon <Keeper> & Co');assert.match(view(),/Moon &lt;Keeper&gt; &amp; Co/);assert(!view().includes('Moon <Keeper>'));
 run('saveKeeperName("ABCDEFGHIJKLMNOPQRSTUVWXYZ")');assert.equal(run('keeperProfile().name.length'),24);run('saveKeeperName("Brahms");equipProfilePortrait(0)');
@@ -34,5 +34,5 @@ run('let released=P.owned[4].uid;go("Collection");requestRelease(released);confi
 run('setFavoriteCreature(P.owned[0].uid);setFavoriteCreature(null)');assert.equal(run('keeperProfile().favorite'),null);
 run('P.profile={name:"",avatar:999,title:"invalid",favoriteUid:999};go("Profile")');assert.equal(run('keeperProfile().name'),'Keeper');assert.equal(run('keeperProfile().avatar'),null);assert.equal(run('keeperProfile().titleId'),run('PROFILE_DEFAULT_TITLE'));assert.equal(run('keeperProfile().favorite'),null);
 run('openProfileSection("portraits");filterProfilePortraits("all");searchProfilePortraits("");setProfilePage("portraits",1000)');assert.equal(run("profilePortraitPage"),25);assert.match(s.elements["profile-results"].innerHTML,/26 \/ 26/);
-assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=023fabled/);
+assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=024mist/);
 console.log('PASS: legacy save exact roundtrip, starter + all species portrait gates, failed/successful capture, mix/egg/hatch secrecy, 30 milestone titles and independent Essence reward, name validation/escaping, favorite UID/variant/evolution/swap/reload, release retention and stale slot safety.');
