@@ -107,3 +107,33 @@ Art prompts used built-in ImageGen with the original parents as references: cris
 - `node tests/codex-smoke.cjs` verifies navigation, save preservation, home dashboard, searches, roster filtering/pagination, hybrid art lookup, sanctuary shortcuts, formation removal and capture UI.
 - Previous seven Node smoke/balance suites, including all 378 breed-and-hatch paths, 756 hybrid signature casts and 300 combat/realm simulation runs, remain in use. Updated only art-count expectations to 72 hybrid form assets.
 - Added real-browser responsive assertions (320, 390, 430 and 768px viewports), navigation hit targets/fixed position and preserved focus during search to `tests/living.spec.cjs`. Playwright launch was attempted, but Chromium's underlying binary is missing in this workspace. Actual browser rendering and physical-device touch testing remain outstanding.
+
+## v0.12 — Living Battlefields
+- The Hunt canvas now depicts a continuous illustrated 2.5D arena: six region-specific terrain textures with distant scenery, moss, roots, stone, wet surfaces, shrines, rubble and reef detail. Old opaque hex tiles are gone. During preparation only, open ground guides and friendly placement markers indicate the original 7×8 tactical grid; they disappear during actual combat. The projected coordinates still use the exact same logical row/column IDs, range and pathfinding. Tap selection uses the corresponding projected geometry; tapping (rather than pointer-down) allows players to scroll on mobile without immediately moving a creature.
+- Creatures sort back-to-front, scale with depth and cast soft contact shadows; the selected allied creature and bosses receive subtle ground rings. The existing movement, abilities, hit animations, health/mana bars and status indicators are retained. Each biome has deterministic ambient particles; existing weather can add rain, fog or gentle color tints. Visual effects never consume gameplay RNG, respect reduced-motion preference and pause when hidden. Arena assets load lazily with a procedural gradient fallback, and CSS/JS cache versions are bumped.
+- Another 12 hybrid species now have fully illustrated Base, Awakened and Ascendant forms: 36 new alpha WebP assets, bringing the illustrated total to 36 of 378 hybrids (108 hybrid form images). 342 hybrids remain playable with labeled lineage previews. All 406 species, existing names and IDs, breeding/evolution mechanics, save key, saved eggs, formations and other progress are unchanged.
+
+| New illustrated hybrid | Parents | Asset prefix |
+| --- | --- | --- |
+| Antlerpooka | Jackalope × Púca | 24 |
+| Hellflame | Jersey Devil × Phoenix | 25 |
+| Dreadgoyle | Black Shuck × Gargoyle | 26 |
+| Tideseal | Kelpie × Selkie | 27 |
+| Wailfox | Banshee × Kitsune | 28 |
+| Lochserpent | Nessie × Leviathan | 29 |
+| Signalwalker | Flatwoods Monster × Nightcrawler | 30 |
+| Signalbolt | Flatwoods Monster × Thunderbird | 31 |
+| Gatesphinx | Cerberus × Sphinx | 32 |
+| Hydracrest | Hydra × Basilisk | 33 |
+| Owltengu | Owlman × Tengu | 34 |
+| Griffsphinx | Griffin × Sphinx | 35 |
+
+### Art generation
+Built-in ImageGen created a six-panel battlefield atlas with open flat walkable surfaces, a raised 3/4 camera, richly textured pixel-cluster painting, directional shadows, distant scenery and margin-only props; no creatures, UI, labels, tiles or separated platforms. Panels: moonlit moss forest, flooded highland stone, cracked red anomaly frontier, moonlit cherry-blossom shrine courtyard, warm sandstone pantheon, bioluminescent abyssal reef. Saved individually as `assets/arenas/mosswood.webp`, `drowned-stone.webp`, `red-frontier.webp`, `spirit-court.webp`, `oracle-ruins.webp` and `abyssal-reef.webp` (627×418, compressed WebP).
+
+Built-in ImageGen produced three transparent 4-column × 3-row hybrid atlases using reference images of each pair of original parent sprites. Prompts specified original dark-fantasy pixel clusters, coherent traits from both parents at every stage, base/awakened/ascendant progression, complete silhouettes, no text, backgrounds or borders. Atlas cuts used measured transparent gutters instead of fixed equal rows; the individual forms were proportionally resized and bottom-aligned in 160×160 alpha WebP canvases. Saved to `assets/hybrids/24-0.webp` through `assets/hybrids/35-2.webp`. Existing art remains untouched.
+
+### Verification
+- Run `node tests/battlefields-smoke.cjs` for 56 projected tap centers, six arena assets and all six weather states, placement boundary checks, depth scaling, save preservation and deterministic visual RNG isolation; reduced motion is also covered.
+- Previous eight Node suites pass, including all 378 breed/hatch combinations, 756 hybrid ability casts, 300 seeded combat/expedition simulations, and old save roundtrips.
+- Inspected 12 real raster canvas frames (preparation and combat across the six regions) using predecoded WebP assets and a native Canvas renderer; also checked all atlas gutters and output dimensions/alpha. This does not replace a real browser test. Playwright launch was attempted but the local Chromium executable is unavailable; actual phone/browser testing remains outstanding.
