@@ -71,6 +71,6 @@ assert.equal(prev.saved.get('cryptarium-beta-standalone'),original);assert(!prev
 const shop=session(JSON.parse(original),true,null,'shop');shop.run(mock);shop.run('go("Shop")');
 assert.equal((shop.elements.view.innerHTML.match(/data-cry-id="\d+" tabindex="0"/g)||[]).length,4);assert(!shop.elements.view.innerHTML.includes("creature-cry-button"));
 shop.run('toggleCreatureVoices()');assert(!shop.saved.has('cryptarium-beta-creature-voices'));
-assert.match(fs.readFileSync('index.html','utf8'),/voices.css\?v=029world/);
+assert.match(fs.readFileSync('index.html','utf8'),/voices.css\?v=030habitats/);
 assert.doesNotMatch(fs.readFileSync('index.html','utf8'),/creature-voice-toggle/);
 console.log('PASS: 407 different deterministic, finite, normalized PCM clips; '+maxLen+' max samples, min RMS '+minRms.toFixed(3)+', max peak '+maxPeak.toFixed(3)+'; selection/card/board, locked codex, capture, mute, separate combat audio, bounded cache, preview isolation.');

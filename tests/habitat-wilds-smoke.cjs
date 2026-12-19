@@ -7,7 +7,7 @@ assert.equal(run('HABITAT_PAGE_SIZE'),30);
 for(let j=0;j<4;j++){
  const scene=J('HABITAT_SCENES['+j+']');assert.match(scene.stages[4],/Temple/);assert.equal(scene.stages.length,5);
  for(let level=0;level<=5;level++){
-  const file=run(`habitatMapPath(${j},${level})`),bytes=fs.readFileSync(file);assert.match(file,/^assets\/habitats\//);assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert(bytes.length<160000,'mobile-sized map');hashes.add(crypto.createHash('sha256').update(bytes).digest('hex'));
+  const file=run(`habitatMapPath(${j},${level})`),bytes=fs.readFileSync(file);assert.match(file,/^assets\/habitats\//);assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');assert(bytes.length<260000,'mobile-sized map');hashes.add(crypto.createHash('sha256').update(bytes).digest('hex'));
  }
  run(`go('Sanctuary');openHabitat(${j})`);assert.match(s.elements.view.innerHTML,new RegExp('habitat-'+scene.key));assert.match(s.elements.view.innerHTML,new RegExp('habitat-weather-'+scene.effect));assert.match(s.elements.view.innerHTML,new RegExp(scene.key+'-0.webp'));assert.doesNotMatch(s.elements.view.innerHTML,/assets\/arenas\//);
  for(let count=1;count<=30;count++){

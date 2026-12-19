@@ -330,3 +330,13 @@ Run `node tests/economy-bonding-smoke.cjs` for migration, cap, tier, dual-wallet
 - Added nine original transparent 256×256 WebP hybrid sprites for Omenveil (Mothman × Banshee), Tidecrest (Kelpie × Basilisk), and Kitsuflame (Kitsune × Phoenix) across Emergent, Awakened and Ascendant. The illustrated roster now contains 39 of 378 hybrids; all established species IDs, pair names and unlock rules are unchanged.
 - Safe test URL: `?preview=world` opens Hollow Woods' field journal with six clues, 30 mastery XP, partially completed Bigfoot research, stronger test formation and a featured phenomenon. Preview never writes progress or preferences. Exit returns to the real game.
 - Run `node tests/living-world-smoke.cjs` for deterministic side hunts, reward claims, Fabled interruption, reload and older-save isolation, variant/capture balance, achievements, and the new nine sprites. Optional `tests/living-world.spec.cjs` checks mobile layout, interactions and actual sprite decoding in Chromium.
+
+## v0.30 — Sanctuary Reborn
+
+- Repainted every wild territory and five restoration stages across Woodland Grove, Spirit Hollow, Moonlit Lagoon and Ancient Temple with higher-resolution, original environmental art. Existing 508px maps are replaced with individual square crops from higher-resolution two-stage paintings (see `assets/habitats/ART.md`).
+- More detailed habitat covers, subtle dimensional resident shadows and a visual preview of the next restoration. Maximum-level temples remain distinct.
+- Each location has its own atmospheric motion: forest light shafts and falling leaves, layered spectral haze, tidal caustics and water glints, and drifting golden dust and ember light. Existing Settings → Habitat animation mode pauses all of these layers.
+- No changes to habitat costs, storage, hourly income, resident assignment, creature collection or save format.
+- Review all 24 stages immediately at `?preview=habitats`. This opens an isolated, unsaved Sanctuary with sample residents, funds and a restoration-level selector. Leave via Exit preview; your normal collection, currency, habitats and preferences remain unchanged.
+
+Run the regression suite with `node tests/habitat-restoration-smoke.cjs`, plus `node tests/habitat-wilds-smoke.cjs` and `node tests/economy-bonding-smoke.cjs`.

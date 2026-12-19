@@ -1,0 +1,133 @@
+/* Sanctuary Reborn: painted dioramas with lightweight, independent atmosphere.
+   The existing walker, selection, storage, and motion-setting rules still apply. */
+.living-habitats { gap: 15px; }
+.living-habitat {
+  border-color: color-mix(in srgb, var(--habitat-tint) 45%, #302136);
+  background: linear-gradient(145deg, #23182a, #130f1b 75%);
+  box-shadow: 0 10px 26px #0006;
+}
+.living-habitat .habitat-enter { border-radius: 14px 14px 0 0; }
+.living-habitat .habitat-cover {
+  min-height: 190px;
+  aspect-ratio: 1.46;
+  background-position: center 24%;
+  background-size: cover;
+  background-image: linear-gradient(0deg, #0e0a16f5 1%, #0e0a1699 24%, transparent 63%), var(--habitat-bg);
+  padding: 14px;
+}
+.living-habitat .habitat-cover h3 { font-size: clamp(20px, 4.8vw, 30px); }
+.living-habitat .habitat-level {
+  color: var(--habitat-tint);
+  border-color: color-mix(in srgb, var(--habitat-tint) 65%, #372749);
+  background: #140d20e8;
+  box-shadow: 0 2px 8px #0005;
+}
+.living-habitat .habitat-enter:focus-visible { outline: 2px solid var(--habitat-tint); outline-offset: -3px; }
+.habitat-detail .section-heading h2 { color: var(--habitat-tint); }
+.habitat-detail .habitat-back {
+  background: linear-gradient(155deg, #30203d, #1a1326);
+  border-color: #765c83; color: #f0e2f5;
+}
+.habitat-map-v030 {
+  border: 1px solid color-mix(in srgb, var(--habitat-tint) 60%, #37213d);
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px #191020, 0 0 0 4px #61466580, 0 14px 32px #0008;
+  image-rendering: auto;
+}
+.habitat-map-v030::before {
+  background: linear-gradient(180deg, #10091b25 0%, transparent 24%, transparent 72%, #0c081838 100%);
+  box-shadow: inset 0 0 0 1px #fff2, inset 0 0 12px #08051365;
+}
+.habitat-map-v030 .habitat-map-tag {
+  top: auto; left: auto; bottom: 5px; right: 5px;
+  font-size: 10px; padding: 4px 7px; border-color: #b5a08a5c;
+  background: #130e1cd9; color: #f8eee4;
+}
+/* Smaller, layered cast shadows make each tiny resident sit on the landscape. */
+.habitat-map-v030 .habitat-walker-shadow {
+  top: 69%; width: calc(var(--resident-size) * .79);
+  height: calc(var(--resident-size) * .22); background: radial-gradient(ellipse,#05050bd1 8%,#08050b60 48%,transparent 74%);
+  filter: none;
+}
+.habitat-map-v030 .habitat-avatar { filter: drop-shadow(0 1px 1px #05040b99); }
+.habitat-map-v030 .habitat-walker[aria-pressed="true"] { outline-offset: -5px; box-shadow: 0 0 9px #0009; }
+.habitat-map-v030 .habitat-weather { z-index: 2; }
+/* Woodland: gently moving shafts, soft canopy reflections and falling leaves. */
+.habitat-sunshaft {
+  position:absolute; top:-17%; left:4%; width:25%; height:70%;
+  background:linear-gradient(180deg,#fff9c65c, #e9f7ac1c 55%,transparent);
+  clip-path:polygon(8% 0,38% 0,100% 100%,48% 100%); transform-origin:top left;
+  animation:habitatShaftSway 11s ease-in-out infinite alternate;
+}
+.habitat-sunshaft.shaft-second { left:46%; width:37%; height:77%; opacity:.65; animation-delay:-6s; }
+.habitat-canopy-light {
+  position:absolute; inset:0; background: radial-gradient(ellipse at 19% 21%,#f7e99d33,transparent 32%),radial-gradient(ellipse at 65% 56%,#d5ed8c20,transparent 23%);
+  animation:habitatCanopy 8s ease-in-out infinite alternate;
+}
+.habitat-leaf {
+  position:absolute; width:5px; height:8px; border-radius:70% 12% 70% 12%;
+  top:27%; left:21%; background:linear-gradient(135deg,#d8d17d,#738449);
+  opacity:0; animation:habitatLeafFall 9s linear infinite;
+}
+.habitat-leaf.leaf-two { left:69%; top:18%; animation-delay:-3s; }
+.habitat-leaf.leaf-three { left:43%; top:32%; animation-delay:-6s; }
+@keyframes habitatShaftSway { from{transform:rotate(-5deg);opacity:.36}to{transform:rotate(4deg);opacity:.78} }
+@keyframes habitatCanopy { from{transform:translate3d(-2%,1%,0);opacity:.4}to{transform:translate3d(4%,-1%,0);opacity:.88} }
+@keyframes habitatLeafFall { 0%{transform:translate3d(0,0,0) rotate(0);opacity:0}14%{opacity:.8}55%{transform:translate3d(8cqw,20cqw,0) rotate(230deg);opacity:.7}100%{transform:translate3d(1cqw,39cqw,0) rotate(510deg);opacity:0} }
+/* Spirit Hollow: layered low drifting veil and pulsing spectral illumination. */
+.habitat-veil {
+  position:absolute; inset:30% -30% 37%; background:radial-gradient(ellipse at 21% 60%,#c9bbf436,transparent 59%),radial-gradient(ellipse at 76% 43%,#cfc6fa2e,transparent 51%);
+  animation:habitatVeilDrift 19s ease-in-out infinite alternate; transform:translate3d(-8%,0,0);
+}
+.habitat-veil.veil-second { inset:65% -26% 4%; animation-direction:alternate-reverse; animation-delay:-9s; }
+.habitat-spirit-glow { position:absolute; top:13%; left:32%; width:36%; height:33%; background:radial-gradient(ellipse,#c196ff35,transparent 72%); animation:habitatAuraPulse 5s ease-in-out infinite alternate; }
+@keyframes habitatVeilDrift { from{transform:translate3d(-14%,1%,0);opacity:.35}to{transform:translate3d(15%,-2%,0);opacity:.9} }
+@keyframes habitatAuraPulse { from{transform:scale(.86);opacity:.25}to{transform:scale(1.12);opacity:.95} }
+/* Lagoon: gentle caustic movement and surface glints, restricted to the tidal basin. */
+.habitat-caustics {
+  position:absolute; inset:43% 13% 10%; border-radius: 38% 42% 29% 36%;
+  background: repeating-radial-gradient(ellipse at 24% 33%,transparent 0 13px,#c9fff22a 15px,transparent 18px 31px), repeating-radial-gradient(ellipse at 73% 67%,transparent 0 17px,#b3ffff24 19px,transparent 21px 38px);
+  mask-image:radial-gradient(ellipse,#000 32%,transparent 73%);
+  animation:habitatCausticDrift 12s ease-in-out infinite alternate;
+}
+.habitat-lagoon-shimmer {
+  position:absolute; top:49%; left:38%; width:42%; height:20%;
+  background:radial-gradient(ellipse,#d7fff43a,transparent 66%);
+  animation:habitatWaterGleam 5.8s ease-in-out infinite alternate;
+}
+.habitat-lagoon-shimmer.shimmer-second { left:18%; top:67%; animation-delay:-3s; }
+@keyframes habitatCausticDrift { from{transform:translate3d(-3%,-1%,0) scale(.96);opacity:.27}to{transform:translate3d(5%,4%,0) scale(1.07);opacity:.67} }
+@keyframes habitatWaterGleam { from{transform:translate3d(-4%,0,0) scale(.85);opacity:.28}to{transform:translate3d(8%,3%,0) scale(1.12);opacity:.83} }
+/* Ancient Temple: warm sunlight crossing the terrace, moving golden dust and firelight. */
+.habitat-temple-ray { position:absolute; inset:0 0 42%; background:linear-gradient(128deg,transparent 10%,#ffcc751a 40%,#ffe6a133 51%,transparent 71%); animation:habitatTempleSun 14s ease-in-out infinite alternate; }
+.habitat-dust { position:absolute; width:55%; height:35%; top:45%; left:1%; background:radial-gradient(ellipse,#e7c19a20,transparent 69%); animation:habitatVeilDrift 15s ease-in-out infinite alternate; }
+.habitat-dust.dust-second { left:44%; top:62%; animation-delay:-8s; }
+.habitat-amber-glow { position:absolute; inset:12% 20% 48%; background:radial-gradient(ellipse,#ffbd6738,transparent 74%); animation:habitatAuraPulse 6s ease-in-out infinite alternate; }
+@keyframes habitatTempleSun { from{transform:translate3d(-6%,0,0);opacity:.45}to{transform:translate3d(8%,2%,0);opacity:.78} }
+/* All new atmospheric nodes are descendants of .habitat-weather, so the existing
+   explicit pause/auto preference applies to the entire scene, not just creatures. */
+.habitat-map-v030.habitat-static .habitat-weather i { animation-play-state:paused!important; }
+.habitat-management,.habitat-inspector { margin-top:16px; border-color:color-mix(in srgb,var(--habitat-tint) 36%,#49314c); }
+.habitat-management .habitat-metrics>div { background:#1b1327; border-color:#513957; }
+.habitat-management .habitat-metrics small { line-height:1.2; }
+.habitat-next-stage,.habitat-completed {
+  display:grid; gap:10px; align-items:center; overflow:hidden; border:1px solid #634a67;
+  border-radius:11px; background:linear-gradient(145deg,#20152b,#120e1a); padding:8px; margin-top:12px;
+}
+.habitat-next-stage { grid-template-columns: minmax(68px, 104px) minmax(0, 1fr); }
+.habitat-next-stage img { width:100%; height:auto; aspect-ratio:1; object-fit:cover; border-radius:7px; border:1px solid #776080; }
+.habitat-next-stage>div,.habitat-completed { display:grid; gap:5px; line-height:1.25; }
+.habitat-next-stage strong,.habitat-completed strong { font:600 16px/1.2 Georgia,serif;color:var(--habitat-tint); overflow-wrap:anywhere; }
+.habitat-next-stage small,.habitat-completed small { font-size:11px; color:#cebed2; }
+.habitat-completed { padding:12px; }
+.habitat-stage-steps { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; max-width:160px; }
+.habitat-stage-steps i { height:4px; background:#594763; border-radius:3px; }
+.habitat-stage-steps .stage-built { background:var(--habitat-tint); box-shadow:0 0 5px color-mix(in srgb,var(--habitat-tint) 45%,transparent); }
+.habitat-preview-control { display:grid; gap:4px; margin-bottom:10px; font-size:12px; color:var(--habitat-tint); }
+.habitat-preview-control select { width:100%; font-size:13px; }
+@media(max-width:540px) {
+  .living-habitat .habitat-cover { min-height:165px; aspect-ratio:1.5; padding:11px; }
+  .habitat-map-v030 { border-radius:11px; }
+  .habitat-next-stage { grid-template-columns:minmax(62px,85px) minmax(0,1fr); }
+  .habitat-next-stage strong { font-size:15px; }
+}
