@@ -6,7 +6,19 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/INFINITE BLOODLINES/);
+ assert.match(await page.locator('body').innerText(),/Keeper’s Codex/);
+ // Responsive shell checks at compact and large phone widths.
+ for(const width of [320,390,430,768]){
+   await page.setViewportSize({width,height:844});
+   const layout=await page.evaluate(()=>{
+     const nav=document.querySelector('#nav'),box=nav.getBoundingClientRect();
+     return {width:innerWidth,scroll:document.documentElement.scrollWidth,bottom:box.bottom,tabs:[...nav.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)};
+   });
+   assert(layout.scroll<=layout.width+1,'horizontal page overflow at '+width);
+   assert(Math.abs(layout.bottom-844)<=2,'navigation stays at bottom');
+   assert.equal(layout.tabs.length,5);assert(layout.tabs.every(h=>h>=44),'navigation touch targets');
+ }
+ await page.setViewportSize({width:390,height:844});
  const initial=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));
  assert.equal(initial.money,150);assert.equal(Object.keys(initial.owned).length,3);
  // Seed a real, old-version save with a reserve, nickname, anomaly, breeding and expedition data.
@@ -39,6 +51,15 @@ const {chromium}=require('playwright');
  assert.equal(await page.evaluate(()=>roster().length),count+1);
  await page.reload();await page.getByRole('button',{name:'Hunt',exact:true}).click();assert.match(await page.locator('#reward').innerText(),/Creature bonded/);
  await page.getByRole('button',{name:'Continue',exact:true}).click();assert.equal(await page.evaluate(()=>P.pending),null);
+ // Codex search stays focused and updates without full-page replacement.
+ await page.getByRole('button',{name:'Bestiary',exact:true}).first().click();
+ const search=page.locator('#view input[type=search]');
+ await search.fill('Mothman');assert.match(await page.locator('#bestiary-results').innerText(),/Mothman/);
+ assert.equal(await search.evaluate(el=>document.activeElement===el),true);
+ await search.fill('');
+ await page.getByRole('button',{name:'Hybrids',exact:true}).click();
+ await page.locator('#view input[type=search]').fill('Sasquahart');
+ assert.match(await page.locator('#hybrid-results').innerText(),/Sasquahart/);
  // Realm atlas: select a region, investigate a clue, choose secret path and check reload determinism.
  await page.getByRole('button',{name:'World',exact:true}).click();await page.getByRole('button',{name:'Start expedition',exact:true}).first().click();
  await page.getByRole('button',{name:/The Hollow Lantern/}).click();assert.match(await page.locator('body').innerText(),/Secret clue found/);

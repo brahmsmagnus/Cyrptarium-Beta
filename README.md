@@ -79,3 +79,31 @@ Art was created with the built-in ImageGen tool using the existing parent sprite
 ### v0.10 tests
 - `node tests/infinite-smoke.cjs` exercises all 378 reciprocal registry combinations through actual breeding and hatching, 406 unique names, all 36 new asset paths, legacy/hybrid saves, pure-species offspring, restriction on recursive hybrids, pagination/filtering, dual origin, 756 hybrid signature casts, manifestation and wild pool validity.
 - All six previous Node smoke/balance suites remain in use, including 300 strategic and realm simulations. Legacy tests intentionally target the 28 original creatures and the bloodlines test now expects the Bigfoot/Mothman hybrid. Browser testing still requires a working Chromium executable; test the beta site on a phone.
+
+## v0.11 — Keeper's Codex
+- Rebuilt the app shell with a dark forest / antique-brass theme, compact currency and collection counters, biome-led campaign dashboard, five-tab fixed bottom navigation, and a three-tab Codex for original Bestiary, Hybrids, and individual Collection. Mobile safe-area insets, larger touch targets, responsive grids, keyboard focus indicators and reduced-motion support are built in. Presentation styling is separated into `ui.css`; the static page uses versioned CSS/script references.
+- Creature cards now prioritize artwork, rarity, level, form, quick HP/ATK and training actions, while full combat details, genealogy and relics are available on demand. Bestiary and Collection are searchable; Collection supports active, reserve and hybrid filters and 24-entry pagination. Hybrid journal now searches species and parent names as well as its existing recipe filters. Typing in search updates only the matching results, preserving the input.
+- Sanctuary has quick links for care, nursery, habitats and relics; detailed parental genes are collapsible. Nursery shortcuts open the expected offspring preview. The battle editor uses a compact scrollable deployed formation strip, remove controls and a native creature selector instead of rendering hundreds of deployment buttons. Hex placement, capture odds, progression and combat mechanics remain unchanged.
+- Added 12 fully illustrated hybrids (36 transparent 160×160 WebP forms), raising the number of illustrated hybrid species to 24 / 378. All 406 existing species IDs and names, previous hybrid artwork, base sprites, variants, saved individuals, eggs and relics are unchanged. Remaining 354 hybrids use labeled lineage previews.
+
+| New illustrated hybrid | Parents | Art asset prefix |
+| --- | --- | --- |
+| Sasquahart | Bigfoot × Jackalope | 12 |
+| Sasquahound | Bigfoot × Black Shuck | 13 |
+| Omendevil | Mothman × Jersey Devil | 14 |
+| Spinehound | Chupacabra × Black Shuck | 15 |
+| Hellveil | Jersey Devil × Banshee | 16 |
+| Tidefin | Kelpie × Nessie | 17 |
+| Waillight | Banshee × Will-o’-the-Wisp | 18 |
+| Lochkraken | Nessie × Kraken | 19 |
+| Kitsutengu | Kitsune × Tengu | 20 |
+| Gatecoil | Cerberus × Hydra | 21 |
+| Emberclaw | Phoenix × Griffin | 22 |
+| Crownogre | Basilisk × Oni | 23 |
+
+Art prompts used built-in ImageGen with the original parents as references: crisp 32-bit clustered dark-folklore pixel sprites, four columns × three evolutionary rows, a recognizable fusion of both parents at every level, full-body transparent sprites, no backgrounds, labels or clipping. Atlases were cropped at transparent gutters and resized proportionally to 160×160 assets in `assets/hybrids/12-0.webp` through `assets/hybrids/23-2.webp`.
+
+### v0.11 testing
+- `node tests/codex-smoke.cjs` verifies navigation, save preservation, home dashboard, searches, roster filtering/pagination, hybrid art lookup, sanctuary shortcuts, formation removal and capture UI.
+- Previous seven Node smoke/balance suites, including all 378 breed-and-hatch paths, 756 hybrid signature casts and 300 combat/realm simulation runs, remain in use. Updated only art-count expectations to 72 hybrid form assets.
+- Added real-browser responsive assertions (320, 390, 430 and 768px viewports), navigation hit targets/fixed position and preserved focus during search to `tests/living.spec.cjs`. Playwright launch was attempted, but Chromium's underlying binary is missing in this workspace. Actual browser rendering and physical-device touch testing remain outstanding.
