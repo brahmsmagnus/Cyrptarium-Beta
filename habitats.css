@@ -52,60 +52,59 @@
 .habitat-map-v030 .habitat-avatar { filter: drop-shadow(0 1px 1px #05040b99); }
 .habitat-map-v030 .habitat-walker[aria-pressed="true"] { outline-offset: -5px; box-shadow: 0 0 9px #0009; }
 .habitat-map-v030 .habitat-weather { z-index: 2; }
-/* Woodland: gently moving shafts, soft canopy reflections and falling leaves. */
+/* Steady light is painted in a separate, non-animated layer. Brightness must not
+   cycle over the whole habitat, and no mask/filter/animated blend surfaces are needed. */
+.habitat-illumination {
+  position:absolute; inset:0; z-index:1; pointer-events:none; overflow:hidden;
+}
+.habitat-illumination i { animation:none!important; transition:none!important; opacity:1; mix-blend-mode:normal; }
 .habitat-sunshaft {
-  position:absolute; top:-17%; left:4%; width:25%; height:70%;
-  background:linear-gradient(180deg,#fff9c65c, #e9f7ac1c 55%,transparent);
-  clip-path:polygon(8% 0,38% 0,100% 100%,48% 100%); transform-origin:top left;
-  animation:habitatShaftSway 11s ease-in-out infinite alternate;
+  position:absolute; top:-21%; left:7%; width:23%; height:68%;
+  background:radial-gradient(ellipse,#fff3bf22 0%,#fff3bf0b 36%,transparent 70%);
+  transform:rotate(-24deg); transform-origin:top left;
 }
-.habitat-sunshaft.shaft-second { left:46%; width:37%; height:77%; opacity:.65; animation-delay:-6s; }
+.habitat-sunshaft.shaft-second { left:44%; width:27%; height:66%; }
 .habitat-canopy-light {
-  position:absolute; inset:0; background: radial-gradient(ellipse at 19% 21%,#f7e99d33,transparent 32%),radial-gradient(ellipse at 65% 56%,#d5ed8c20,transparent 23%);
-  animation:habitatCanopy 8s ease-in-out infinite alternate;
+  position:absolute; inset:0; background:radial-gradient(ellipse at 19% 21%,#f7e99d13,transparent 32%),radial-gradient(ellipse at 65% 56%,#d5ed8c0d,transparent 23%);
 }
+/* Moving objects remain independent of the steady illumination. */
 .habitat-leaf {
   position:absolute; width:5px; height:8px; border-radius:70% 12% 70% 12%;
   top:27%; left:21%; background:linear-gradient(135deg,#d8d17d,#738449);
-  opacity:0; animation:habitatLeafFall 9s linear infinite;
+  opacity:0; animation:habitatLeafFall 11s linear infinite;
 }
 .habitat-leaf.leaf-two { left:69%; top:18%; animation-delay:-3s; }
 .habitat-leaf.leaf-three { left:43%; top:32%; animation-delay:-6s; }
-@keyframes habitatShaftSway { from{transform:rotate(-5deg);opacity:.36}to{transform:rotate(4deg);opacity:.78} }
-@keyframes habitatCanopy { from{transform:translate3d(-2%,1%,0);opacity:.4}to{transform:translate3d(4%,-1%,0);opacity:.88} }
-@keyframes habitatLeafFall { 0%{transform:translate3d(0,0,0) rotate(0);opacity:0}14%{opacity:.8}55%{transform:translate3d(8cqw,20cqw,0) rotate(230deg);opacity:.7}100%{transform:translate3d(1cqw,39cqw,0) rotate(510deg);opacity:0} }
-/* Spirit Hollow: layered low drifting veil and pulsing spectral illumination. */
+@keyframes habitatLeafFall { 0%{transform:translate3d(0,0,0) rotate(0);opacity:0}14%{opacity:.65}55%{transform:translate3d(8cqw,20cqw,0) rotate(230deg);opacity:.6}100%{transform:translate3d(1cqw,39cqw,0) rotate(510deg);opacity:0} }
+/* Spirit Hollow: soft fog translates at constant opacity, without filter or brightness pulses. */
 .habitat-veil {
-  position:absolute; inset:30% -30% 37%; background:radial-gradient(ellipse at 21% 60%,#c9bbf436,transparent 59%),radial-gradient(ellipse at 76% 43%,#cfc6fa2e,transparent 51%);
-  animation:habitatVeilDrift 19s ease-in-out infinite alternate; transform:translate3d(-8%,0,0);
+  position:absolute; inset:37% -14% 43%;
+  background:radial-gradient(ellipse at 21% 60%,#c9bbf41a,transparent 62%),radial-gradient(ellipse at 76% 43%,#cfc6fa17,transparent 57%);
+  animation:habitatVeilDrift 24s ease-in-out infinite alternate;
 }
-.habitat-veil.veil-second { inset:65% -26% 4%; animation-direction:alternate-reverse; animation-delay:-9s; }
-.habitat-spirit-glow { position:absolute; top:13%; left:32%; width:36%; height:33%; background:radial-gradient(ellipse,#c196ff35,transparent 72%); animation:habitatAuraPulse 5s ease-in-out infinite alternate; }
-@keyframes habitatVeilDrift { from{transform:translate3d(-14%,1%,0);opacity:.35}to{transform:translate3d(15%,-2%,0);opacity:.9} }
-@keyframes habitatAuraPulse { from{transform:scale(.86);opacity:.25}to{transform:scale(1.12);opacity:.95} }
-/* Lagoon: gentle caustic movement and surface glints, restricted to the tidal basin. */
+.habitat-veil.veil-second { inset:67% -12% 10%; animation-direction:alternate-reverse; animation-delay:-9s; }
+.habitat-spirit-glow { position:absolute; top:13%; left:32%; width:36%; height:33%; background:radial-gradient(ellipse,#c196ff18,transparent 72%); }
+@keyframes habitatVeilDrift { from{transform:translate3d(-9%,1%,0)}to{transform:translate3d(9%,-2%,0)} }
+/* Lagoon: localized, soft glints on water; no animated masks or dense moving rings. */
 .habitat-caustics {
-  position:absolute; inset:43% 13% 10%; border-radius: 38% 42% 29% 36%;
-  background: repeating-radial-gradient(ellipse at 24% 33%,transparent 0 13px,#c9fff22a 15px,transparent 18px 31px), repeating-radial-gradient(ellipse at 73% 67%,transparent 0 17px,#b3ffff24 19px,transparent 21px 38px);
-  mask-image:radial-gradient(ellipse,#000 32%,transparent 73%);
-  animation:habitatCausticDrift 12s ease-in-out infinite alternate;
+  position:absolute; top:50%; left:39%; width:27%; height:15%;
+  background:radial-gradient(ellipse at 28% 42%,#c9fff222,transparent 54%),radial-gradient(ellipse at 72% 61%,#b3ffff18,transparent 57%);
+  animation:habitatCausticDrift 14s ease-in-out infinite alternate;
 }
 .habitat-lagoon-shimmer {
-  position:absolute; top:49%; left:38%; width:42%; height:20%;
-  background:radial-gradient(ellipse,#d7fff43a,transparent 66%);
-  animation:habitatWaterGleam 5.8s ease-in-out infinite alternate;
+  position:absolute; top:67%; left:48%; width:18%; height:8%;
+  background:radial-gradient(ellipse,#d7fff426,transparent 70%);
+  animation:habitatWaterGleam 10s ease-in-out infinite alternate;
 }
-.habitat-lagoon-shimmer.shimmer-second { left:18%; top:67%; animation-delay:-3s; }
-@keyframes habitatCausticDrift { from{transform:translate3d(-3%,-1%,0) scale(.96);opacity:.27}to{transform:translate3d(5%,4%,0) scale(1.07);opacity:.67} }
-@keyframes habitatWaterGleam { from{transform:translate3d(-4%,0,0) scale(.85);opacity:.28}to{transform:translate3d(8%,3%,0) scale(1.12);opacity:.83} }
-/* Ancient Temple: warm sunlight crossing the terrace, moving golden dust and firelight. */
-.habitat-temple-ray { position:absolute; inset:0 0 42%; background:linear-gradient(128deg,transparent 10%,#ffcc751a 40%,#ffe6a133 51%,transparent 71%); animation:habitatTempleSun 14s ease-in-out infinite alternate; }
-.habitat-dust { position:absolute; width:55%; height:35%; top:45%; left:1%; background:radial-gradient(ellipse,#e7c19a20,transparent 69%); animation:habitatVeilDrift 15s ease-in-out infinite alternate; }
+.habitat-lagoon-shimmer.shimmer-second { left:25%; top:74%; animation-delay:-3s; }
+@keyframes habitatCausticDrift { from{transform:translate3d(-8%,-2%,0)}to{transform:translate3d(8%,4%,0)} }
+@keyframes habitatWaterGleam { from{transform:translate3d(-8%,0,0)}to{transform:translate3d(10%,3%,0)} }
+/* Ancient Temple: constant warm light, plus slow drifting dust. */
+.habitat-temple-ray { position:absolute; inset:0 0 42%; background:linear-gradient(128deg,transparent 10%,#ffcc7509 40%,#ffe6a114 51%,transparent 71%); }
+.habitat-dust { position:absolute; width:40%; height:22%; top:45%; left:1%; background:radial-gradient(ellipse,#e7c19a11,transparent 69%); animation:habitatVeilDrift 23s ease-in-out infinite alternate; }
 .habitat-dust.dust-second { left:44%; top:62%; animation-delay:-8s; }
-.habitat-amber-glow { position:absolute; inset:12% 20% 48%; background:radial-gradient(ellipse,#ffbd6738,transparent 74%); animation:habitatAuraPulse 6s ease-in-out infinite alternate; }
-@keyframes habitatTempleSun { from{transform:translate3d(-6%,0,0);opacity:.45}to{transform:translate3d(8%,2%,0);opacity:.78} }
-/* All new atmospheric nodes are descendants of .habitat-weather, so the existing
-   explicit pause/auto preference applies to the entire scene, not just creatures. */
+.habitat-amber-glow { position:absolute; inset:12% 20% 48%; background:radial-gradient(ellipse,#ffbd671b,transparent 74%); }
+/* Pause all moving weather; the steady lighting is never animated. */
 .habitat-map-v030.habitat-static .habitat-weather i { animation-play-state:paused!important; }
 .habitat-management,.habitat-inspector { margin-top:16px; border-color:color-mix(in srgb,var(--habitat-tint) 36%,#49314c); }
 .habitat-management .habitat-metrics>div { background:#1b1327; border-color:#513957; }
