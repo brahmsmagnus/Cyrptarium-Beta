@@ -1,0 +1,26 @@
+/* Voices of the Veil — an independent, narrow creature audio control. */
+.masthead .creature-voice-toggle{
+ display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;
+ padding:0;border:1px solid #ba925b;border-radius:50%;background:radial-gradient(circle at 50% 30%,#382145,#1c1129 74%);
+ color:#f8d9a6;box-shadow:0 0 10px #ae69e327;font-size:19px;line-height:1;
+}
+.masthead .creature-voice-toggle[aria-pressed="false"]{border-color:#756779;background:#1b1422;box-shadow:none;opacity:.82}
+.codex-card[data-cry-id],.sprite-stage[data-cry-id],.lineage-crest[data-cry-id]{cursor:pointer}
+.codex-card .codex-art .creature-cry-button{
+ position:absolute;z-index:8;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;
+ min-width:34px;width:34px;min-height:34px;height:34px;margin:0;padding:0;border:1px solid #d7ad75;
+ border-radius:50%;background:radial-gradient(circle at 50% 30%,#3c2455,#130c1d 80%);color:#fff1cd;
+ box-shadow:0 2px 8px #000a,inset 0 0 0 2px #1d1227;font-size:15px;line-height:1;touch-action:manipulation;
+}
+.codex-card .codex-art .creature-cry-button::after{content:"";position:absolute;inset:-5px;border-radius:50%}
+.codex-card .codex-art .creature-cry-button:active{transform:translateY(-50%) scale(.93)}
+.creature-voice-toggle:focus-visible,.creature-cry-button:focus-visible{outline:2px solid #fbe0ad;outline-offset:2px}
+@media(max-width:430px){
+ .masthead{gap:5px}.masthead .brand{gap:4px}.masthead .brand-mark{width:32px;height:32px;flex-basis:32px}
+ .masthead .brand h1{font-size:clamp(16px,4.7vw,22px);letter-spacing:0}
+ .masthead-profile{gap:4px}.masthead .version{font-size:8px;padding:4px}
+}
+@media(max-width:350px){
+ .masthead .brand-mark{width:28px;height:28px;flex-basis:28px}.masthead .brand h1{font-size:15px}
+ .masthead-profile{gap:3px}.masthead .version{padding:3px}
+}

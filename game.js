@@ -302,7 +302,7 @@ Object.values(P.owned).forEach(individual);Object.values(P.reserve).flat().forEa
 function addIndividual(i,o){settleHabitatIncome();if(isFabled(i))o.m=0;individual(o);if(!o.extraGenes)o.extraGenes=geneRoll();if(!P.owned[i])P.owned[i]=o;else (P.reserve[i]||(P.reserve[i]=[])).push(o);return o}
 function roster(){return Object.entries(P.owned).flatMap(([i,o])=>[{i:+i,o},...(P.reserve[i]||[]).map(o=>({i:+i,o}))])}
 function swapActiveIndividual(i,uid){const a=P.reserve[i]||[],k=a.findIndex(o=>o.uid===uid),old=P.owned[i];if(k<0||!old)return false;P.owned[i]=a[k];a[k]=old;return true}
-function activate(i,uid){if(phase==='fight'||P.pending)return;if(swapActiveIndividual(i,uid))changed()}
+function activate(i,uid){if(phase==='fight'||P.pending)return;if(swapActiveIndividual(i,uid)){playCreatureCry(i);changed()}}
 function renameCreature(uid){let r=roster().find(r=>r.o.uid===uid);if(!r)return;let n=prompt('Creature nickname',r.o.nick||D[r.i].name);if(n!==null){r.o.nick=n.slice(0,24);render()}}
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -390,8 +390,8 @@ function resetCare(uid){const v=roster().find(r=>r.o.uid===uid);if(!v||phase==='
  awardShards(-CARE_RESET_COST);delete v.o.lastCare;changed();return true}
 function careLabel(o,now=Date.now()){const left=careRemaining(o,now);return bondOf(o)>=BOND_MAX?'Eternal bond':left?'Care in '+timeRemaining(left):'Care · +'+CARE_GAIN+' bond'}
 function careActions(o){const locked=phase==='fight'||!!P.pending||bondOf(o)>=BOND_MAX,left=careRemaining(o);return `<div class="care-actions"><button data-care-uid="${o.uid}" onclick="care(${o.uid})" ${locked||left?'disabled':''}>${careLabel(o)}</button><button class="shard-button" data-care-reset="${o.uid}" onclick="resetCare(${o.uid})" ${locked||!left||shardWallet()<CARE_RESET_COST?'disabled':''}>Reset timer · ✦${CARE_RESET_COST}</button><small>✦ ${shardWallet()} available · Reset allows care immediately.</small></div>` }
-function chooseParent(which,uid){if(which===0)parentAChoice=uid;else parentBChoice=uid;hatchReveal=null;previewSelectedPair();render()}
-function chooseCare(uid){careChoice=uid;render()}
+function chooseParent(which,uid){const v=roster().find(v=>v.o.uid===uid);if(v)playCreatureCry(v.i);if(which===0)parentAChoice=uid;else parentBChoice=uid;hatchReveal=null;previewSelectedPair();render()}
+function chooseCare(uid){const v=roster().find(v=>v.o.uid===uid);if(v)playCreatureCry(v.i);careChoice=uid;render()}
 function rosterOptions(r,id){return r.map(({i,o})=>`<option value="${o.uid}" ${o.uid===id?'selected':''}>${safe(o.nick||D[i].name)} #${o.uid} · ${originLabel(D[i])}</option>`).join('')}
 function parentCard(v){return v?`<div class="parent-card">${portrait(v.i,v.o)}<b>${safe(v.o.nick||D[v.i].name)}</b><small>${variantLabel(v.o)} · ${personalities[v.o.trait][0]}</small>${passiveHtml(v.o)}<details class="parent-genes"><summary>Six genes</summary>${geneHtml(v.o)}</details></div>`:'<div class="parent-card">No parent selected</div>'}
 function eggDuration(e){return Math.max(1,e.ready-(Number.isFinite(e.created)?e.created:e.ready-60000))}
@@ -477,7 +477,7 @@ function habitatOverview(){return `<div class="section-heading"><div><h2 id="hab
 function openHabitat(j){if(!validHabitat(j))return;habitatOpen=j;habitatPage=0;habitatSelected=null;render();window.scrollTo?.({top:0,behavior:'instant'})}
 function closeHabitat(){habitatOpen=null;habitatSelected=null;render();jumpSection('habitat-section')}
 function setHabitatPage(p){if(habitatOpen===null)return;const members=habitatMembers(habitatOpen);habitatPage=Math.max(0,Math.min(Math.ceil(members.length/HABITAT_PAGE_SIZE)-1,Math.floor(p)));habitatSelected=null;render()}
-function selectHabitatCreature(uid){if(habitatOpen===null)return;const members=habitatMembers(habitatOpen),index=members.findIndex(v=>v.o.uid===uid);if(index<0)return;habitatSelected=uid;const page=Math.floor(index/HABITAT_PAGE_SIZE);if(page!==habitatPage){habitatPage=page;render();return}const el=$('habitat-creature-detail');if(el)el.innerHTML=habitatCreatureDetail(members[index]);document.querySelectorAll?.('.habitat-walker').forEach(el=>el.setAttribute?.('aria-pressed',String(+el.dataset.uid===uid)));const select=$('habitat-resident-select');if(select)select.value=String(uid)}
+function selectHabitatCreature(uid){if(habitatOpen===null)return;const members=habitatMembers(habitatOpen),index=members.findIndex(v=>v.o.uid===uid);if(index<0)return;playCreatureCry(members[index].i);habitatSelected=uid;const page=Math.floor(index/HABITAT_PAGE_SIZE);if(page!==habitatPage){habitatPage=page;render();return}const el=$('habitat-creature-detail');if(el)el.innerHTML=habitatCreatureDetail(members[index]);document.querySelectorAll?.('.habitat-walker').forEach(el=>el.setAttribute?.('aria-pressed',String(+el.dataset.uid===uid)));const select=$('habitat-resident-select');if(select)select.value=String(uid)}
 function habitatCreatureDetail(v){if(!v)return '<p class="hint">Tap a roaming creature to inspect it.</p>';const {i,o}=v,d=D[i];return `<div class="habitat-specimen">${portrait(i,o)}<div><h3>${safe(o.nick||d.name)}</h3><small>${d.name} · Lv.${o.l}${isFabled(i)?'':' · Evolution '+evolutionRoman(o)} · ${variantLabel(o)}</small>${codexSymbols(d,o)}${bondHtml(o)}</div></div>`}
 // Decorative motion is themed and independent of the battle animation setting. All motion is transform/opacity only.
 function habitatDecor(j){
@@ -556,11 +556,11 @@ function cardVariantFX(o){
 }
 function codexFrame(d,o,extra=''){
  const origins=originsOf(d),a=SYNERGY_GLYPHS[origins[0]]?.[1]||'#b8c9b6',b=SYNERGY_GLYPHS[origins[1]||origins[0]]?.[1]||a,rare=isRareVariant(o),v=variantAccent(o);
- return `class="card codex-card ${extra}${d.parents?' codex-hybrid':''}${isFabled(d.id)?' codex-fabled '+(cardMotionReduced()?'codex-still':'codex-live'):''}${rare?' codex-variant card-variant-'+variantEffect(o)+' '+(cardMotionReduced()?'codex-still':'codex-live'):''}" style="--rarity:${colors[d.rarity]};--origin-a:${a};--origin-b:${b};--variant-color:${v}"`;
+ return `class="card codex-card ${extra}${d.parents?' codex-hybrid':''}${isFabled(d.id)?' codex-fabled '+(cardMotionReduced()?'codex-still':'codex-live'):''}${rare?' codex-variant card-variant-'+variantEffect(o)+' '+(cardMotionReduced()?'codex-still':'codex-live'):''}" style="--rarity:${colors[d.rarity]};--origin-a:${a};--origin-b:${b};--variant-color:${v}"${cryCardKnown(d,o)?` data-cry-id="${d.id}"`:''}`;
 }
 function codexSymbols(d,o){return `<div class="codex-symbols" aria-label="Creature types and rarity">${[...originsOf(d),d.role].map((type,k)=>{const [glyph,color]=SYNERGY_GLYPHS[type]||['◇','#b8c9b6'];return `<span class="codex-type ${k===originsOf(d).length?'codex-role':''}" title="${type}" aria-label="${type}" style="--type-color:${color}">${glyph}<span>${type}</span></span>`}).join('')}</div>`}
 function codexArt(d,o,content,label=''){
- return `<div class="art codex-art">${cardBackdrop(d)}${content}${cardVariantFX(o)}${isFabled(d.id)?fabledCardAura():''}<div class="codex-art-top"><span class="codex-rarity">${R[d.rarity]}</span>${o&&!isFabled(d.id)?`<span class="codex-evolution" title="${FORMS[formIndex(o)]}" aria-label="Evolution tier ${evolutionRoman(o)}">${evolutionRoman(o)}</span>`:''}</div><div class="codex-art-bottom">${d.parents?'<span class="codex-hybrid-tag">✧ Hybrid</span>':isFabled(d.id)?'<span class="fabled-tag">2 team slots</span>':''}${o&&(variantOf(o)!=='natural'||o.anomaly)?`<span class="codex-variant-tag">✦ ${variantLabel(o)}</span>`:''}${label?`<span class="codex-state">${label}</span>`:''}</div></div>`;
+ return `<div class="art codex-art">${cardBackdrop(d)}${content}${cardVariantFX(o)}${isFabled(d.id)?fabledCardAura():''}<div class="codex-art-top"><span class="codex-rarity">${R[d.rarity]}</span>${o&&!isFabled(d.id)?`<span class="codex-evolution" title="${FORMS[formIndex(o)]}" aria-label="Evolution tier ${evolutionRoman(o)}">${evolutionRoman(o)}</span>`:''}</div><div class="codex-art-bottom">${d.parents?'<span class="codex-hybrid-tag">✧ Hybrid</span>':isFabled(d.id)?'<span class="fabled-tag">2 team slots</span>':''}${o&&(variantOf(o)!=='natural'||o.anomaly)?`<span class="codex-variant-tag">✦ ${variantLabel(o)}</span>`:''}${label?`<span class="codex-state">${label}</span>`:''}</div>${creatureCryButton(d,o)}</div>`;
 }
 function hybridNameKnown(i){return hasDiscovered(i)||(P.hybridPreviews||[]).includes(i)||P.eggs.some(e=>e.i===i)}
 function discoverHybridName(i){if(!isHybrid(i)||hybridNameKnown(i))return false;(P.hybridPreviews??=[]).push(i);return true}
@@ -782,7 +782,7 @@ function saveKeeperName(value){
 }
 function equipProfilePortrait(i){
  if(i!==null&&(!Number.isInteger(i)||!D[i]||!hasDiscovered(i)))return false;
- return setProfileValue('avatar',i,i===null?'Tome portrait equipped.':D[i].name+' portrait equipped.');
+ if(i!==null)playCreatureCry(i);return setProfileValue('avatar',i,i===null?'Tome portrait equipped.':D[i].name+' portrait equipped.');
 }
 function equipProfileTitle(id){
  const title=profileTitles().find(t=>t.id===id&&t.unlocked);if(!title)return false;
@@ -791,7 +791,7 @@ function equipProfileTitle(id){
 function setFavoriteCreature(uid){
  if(uid===null)return setProfileValue('favoriteUid',null,'Favorite slot cleared.');
  const favorite=Number.isInteger(uid)?roster().find(v=>v.o.uid===uid):null;if(!favorite)return false;
- return setProfileValue('favoriteUid',uid,(favorite.o.nick||D[favorite.i].name)+' is your favorite.');
+ playCreatureCry(favorite.i);return setProfileValue('favoriteUid',uid,(favorite.o.nick||D[favorite.i].name)+' is your favorite.');
 }
 function profileIcon(i){
  if(i===null)return '<span class="keeper-portrait tome-portrait"><img src="assets/brand/tome-icon.webp" alt="" width="80" height="80" decoding="async"></span>';
@@ -1032,11 +1032,11 @@ function quickDeploy(i){
  const row=D[i].range>1?7:4;
  const choices=cells.filter(p=>p.r>=4&&fitsFootprint({i},p.r,p.c,P.team,4)).sort((a,b)=>Math.abs(a.r-row)-Math.abs(b.r-row)||Math.abs(a.c-3)-Math.abs(b.c-3)||a.c-b.c);
  if(!choices.length){selectUnit(i,true);formationReject('No two adjacent free hexes. Move or bench creatures first.');return;}
- const {r,c}=choices[0];P.team.push({i,r,c});formationCommit(formationName(i)+' deployed.');
+ const {r,c}=choices[0];P.team.push({i,r,c});playCreatureCry(i);formationCommit(formationName(i)+' deployed.');
 }
 
 function card(i,extra='',o=P.owned[i]){const d=D[i];if(isFabled(i)&&!hasDiscovered(i))return '<div class="fabled-capture-encounter">'+portrait(i,o)+'<b>'+d.name+'</b>'+extra+'</div>';return `<article ${codexFrame(d,o,'capture-species-card')}>${codexArt(d,o,portrait(i,o))}<b>${d.name}${o?.anomaly?' ✦':''}</b>${isFabled(i)?'<strong class="fabled-title">'+d.title+'</strong><small class="fabled-passive-name">STALKING DREAD · 2 slots</small>':''}${o&&Number.isInteger(o.trait)?`<small>${personalities[o.trait][0]}</small>`:''}${isRareVariant(o)?`<small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}${codexSymbols(d,o)}${d.parents?`<small class="lineage-caption">${lineageLabel(d)}</small>`:''}${extra}</article>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){if(t==='Fabled'&&!fabledCount())t='Bestiary';const changedTab=tab!==t;if(t==='Sanctuary'||tab==='Sanctuary')habitatOpen=null;if(changedTab){closeRelicDialog();formationPicked=false;formationMessage='';fieldSynergyOpen=null;if(tab==='Collection'){cancelRelease();releaseNotice=''}if(t==='Shop')shopNotice='';}tab=t;if(t!=='Hunt'){stopFabledIntro();stopAnimation();stopBattleSounds();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
-function render(){daily();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
+function render(){daily();syncCreatureVoiceToggle();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
 function quest(k){daily();const entry=DAILY_QUESTS.find(q=>q[0]===k);if(entry&&P.daily[k]>=entry[2]&&!P.daily.claimed.includes(k)){P.daily.claimed.push(k);P.money+=entry[3];render();return true}return false}
 function train(i){if(!P.owned[i]||P.money<TRAIN_COST||phase==='fight'||P.pending)return false;daily();P.money-=TRAIN_COST;xp(i,TRAIN_XP);gainBond(P.owned[i],1);P.daily.training++;changed();return true}
 function manifest(i){const o=P.owned[i],c=EVOLUTION_COST[o?.m];if(!o||isFabled(i)||phase==='fight'||P.pending||o.m>=2||o.l<(o.m?6:3)||P.money<c)return false;P.money-=c;o.m++;changed();return true}
@@ -1054,7 +1054,7 @@ function hexDist(a,b){let r=a.r-b.r,q=a.c-Math.floor(a.r/2)-b.c+Math.floor(b.r/2
 function dist(a,b){if(!isFabled(a.i)&&!isFabled(b.i))return hexDist(a,b);let min=Infinity;for(const p of footprint(a))for(const q of footprint(b))min=Math.min(min,hexDist(p,q));return min}function explore(i){if(phase==='fight'||P.pending||fabledEvent()||realmActive()||P.stage<i*4+1)return;endless=false;area=i;replay=i!==current();phase='prep';delete P.defeatReport;setup();go('Hunt')}
 function selectUnit(i,showBoard=false){
  if(!formationEditable()||!Number.isInteger(i)||!P.owned[i])return;
- selected=i;formationPicked=true;formationMessage='';refreshFormation();
+ selected=i;formationPicked=true;formationMessage='';playCreatureCry(i);refreshFormation();
  if(showBoard){const el=$('board'),box=el?.getBoundingClientRect?.();if(box&&typeof window.innerHeight==='number'&&(box.bottom>window.innerHeight||box.top<0))el.scrollIntoView?.({block:'center',behavior:'instant'})}
 }
 function moveFormationTo(r,c){
@@ -1105,7 +1105,7 @@ const spritePath=(i,m=0)=>{if(isFabled(i))return 'assets/fabled/wendigo.webp';if
 function spriteFilter(o){return o?.anomaly?'hue-rotate(125deg) saturate(1.25) drop-shadow(0 0 3px #72e3ef)'+(variantOf(o)==='natural'?'':' '+VARIANTS[variantOf(o)][1]):VARIANTS[variantOf(o)][1]}
 function portrait(i,specimen=false){
  const o=typeof specimen==='boolean'?{anomaly:specimen}:specimen||{},m=isFabled(i)?0:Math.max(0,Math.min(2,o.m||0));
- if(isHybrid(i)&&!hybridArtReady(i)){const d=D[i];return `<span class="lineage-crest" role="img" aria-label="${d.name} ancestry preview">${d.parents.map(p=>`<img src="${spritePath(p,m)}" alt="${D[p].name}${isRareVariant(o)?' · '+variantLabel(o):''}" width="80" height="80" loading="lazy" decoding="async" style="filter:${spriteFilter(o)}"${portraitVariantAttrs(o)}>`).join('')}<span>Lineage preview</span></span>`}return `<span class="sprite-stage ${o.anomaly?'anomaly':''} variant-${variantOf(o)} form-${m}"><img class="pixel-creature motion-${spriteMotion(i)}" src="${spritePath(i,m)}" alt="${D[i].name}${isFabled(i)?'':' · '+FORMS[m]}${isRareVariant(o)?' · '+variantLabel(o):''}" width="128" height="128" loading="lazy" decoding="async" style="--delay:${-(i%7)*.29}s;filter:${spriteFilter(o)}"${portraitVariantAttrs(o)} onerror="this.onerror=null;this.dataset.variantBaked='';this.style.filter='${spriteFilter(o)}';this.src='${spritePath(D[i].parents?.[0]??i)}'"></span>`;
+ if(isHybrid(i)&&!hybridArtReady(i)){const d=D[i];return `<span class="lineage-crest" data-cry-id="${i}" role="img" aria-label="${d.name} ancestry preview">${d.parents.map(p=>`<img src="${spritePath(p,m)}" alt="${D[p].name}${isRareVariant(o)?' · '+variantLabel(o):''}" width="80" height="80" loading="lazy" decoding="async" style="filter:${spriteFilter(o)}"${portraitVariantAttrs(o)}>`).join('')}<span>Lineage preview</span></span>`}return `<span class="sprite-stage ${o.anomaly?'anomaly':''} variant-${variantOf(o)} form-${m}" data-cry-id="${i}"><img class="pixel-creature motion-${spriteMotion(i)}" src="${spritePath(i,m)}" alt="${D[i].name}${isFabled(i)?'':' · '+FORMS[m]}${isRareVariant(o)?' · '+variantLabel(o):''}" width="128" height="128" loading="lazy" decoding="async" style="--delay:${-(i%7)*.29}s;filter:${spriteFilter(o)}"${portraitVariantAttrs(o)} onerror="this.onerror=null;this.dataset.variantBaked='';this.style.filter='${spriteFilter(o)}';this.src='${spritePath(D[i].parents?.[0]??i)}'"></span>`;
 }
 function sprite(i,m=0){
  const key=i*3+m;
@@ -1339,6 +1339,183 @@ function battleSound(key,at=visualImpactAt??visualTime()){
  battleSoundLast.set(key,when);
  try{const [a,b,d,type]=recipe,o=battleAudio.createOscillator(),g=battleAudio.createGain(),duration=d/Math.sqrt(speed);o.type=type;o.frequency.setValueAtTime(a,when);o.frequency.exponentialRampToValueAtTime(b,when+duration);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(type==='square'||type==='sawtooth'?.018:.045,when+.012);g.gain.exponentialRampToValueAtTime(.0001,when+duration);o.connect(g);g.connect(battleAudio.destination);battleSoundVoices++;battleSoundNodes.add(o);o.onended=()=>{if(battleSoundNodes.delete(o))battleSoundVoices=Math.max(0,battleSoundVoices-1);o.disconnect();g.disconnect()};o.start(when);o.stop(when+duration+.015)}catch{}
 }
+
+// Bestiary voices — original deterministic, multi-layer vocal sound synthesis.
+// Each note: timbre, onset, length, start/end pitch (Hz), intensity, resonator size.
+// The source is generated only when selected; no network requests or battle RNG.
+const CRY_RATE=24000,CRY_TAU=Math.PI*2;
+const CRY_TIMBRES={
+ growl:[.84,.34,.68,17,[260,690,1450],.08,.13],
+ howl:[.75,.15,.18,5.4,[410,1050,2040],.085,.16],
+ hiss:[.045,1,.28,31,[1150,2750,5100],.045,.13],
+ screech:[.62,.33,.28,8.3,[980,2350,4030],.035,.10],
+ chirp:[.78,.25,.16,24,[1300,3000,4980],.022,.075],
+ whinny:[.70,.34,.40,12,[680,1450,2880],.045,.15],
+ wail:[.74,.22,.12,5.8,[470,1350,2550],.085,.23],
+ water:[.55,.48,.45,7.5,[230,630,1380],.08,.22],
+ hoot:[.91,.10,.07,4.8,[390,880,1900],.05,.11],
+ bark:[.76,.46,.42,20,[550,1220,2350],.022,.10],
+ caw:[.54,.65,.48,18,[900,1890,3500],.025,.10],
+ chime:[.96,.09,.04,4,[700,1850,3900],.028,.27],
+ click:[.13,.95,.40,38,[1500,3200,5500],.009,.07],
+ stone:[.52,.80,.66,24,[220,580,1820],.04,.17],
+ alien:[.74,.30,.33,20,[650,1780,3600],.045,.15]
+};
+const CRY_RECIPES=[
+ ['Forest giant roar',[['growl',0,.44,85,137,.80,.84],['growl',.29,.78,124,62,1,.70],['bark',.06,.19,130,92,.30,.70]]], // Bigfoot
+ ['Winged chitter',[['click',0,.19,850,1330,.52,1.20],['chirp',.09,.21,740,1540,.8,1.10],['screech',.23,.62,1330,620,.82,1.08],['hiss',.18,.48,280,420,.25,.91]]], // Mothman
+ ['Predatory rattle',[['growl',0,.39,154,105,.64,1.00],['hiss',.15,.68,330,150,1,.91],['click',.24,.20,980,580,.35,.94]]], // Chupacabra
+ ['Startled jackrabbit',[['chirp',0,.17,890,1600,.95,1.12],['chirp',.19,.24,1280,710,.72,1.16],['bark',.36,.16,360,230,.36,1.14]]], // Jackalope
+ ['Infernal shriek',[['whinny',0,.28,240,540,.68,.88],['screech',.21,.79,620,1240,1,.85],['growl',.29,.62,102,65,.40,.68]]], // Jersey Devil
+ ['Hound of the night',[['bark',0,.25,138,85,.85,.83],['bark',.25,.23,160,102,.70,.91],['howl',.46,.73,226,128,.88,.82]]], // Black Shuck
+ ['Drowned whinny',[['whinny',0,.68,235,735,1,.96],['whinny',.54,.35,625,260,.65,.91],['water',.27,.65,89,58,.31,.78]]], // Kelpie
+ ['Lament beyond the veil',[['wail',0,1.22,265,655,1,1.02],['wail',.31,1.17,368,213,.50,.95],['hiss',.48,.83,200,168,.19,.70]]], // Banshee
+ ['Loch-born bellow',[['water',0,1.10,78,148,1,.70],['howl',.27,.72,126,86,.48,.76]]], // Nessie
+ ['Foxfire yips',[['bark',0,.16,430,220,1,1.20],['chirp',.20,.26,710,1130,.78,1.20],['bark',.48,.17,340,240,.71,1.12]]], // Kitsune
+ ['Extraterrestrial warble',[['alien',0,.88,267,780,1,.91],['alien',.14,.65,462,178,.60,1.26],['click',.8,.19,880,1100,.31,1.10]]], // Flatwoods Monster
+ ['Three-headed snarl',[['growl',0,.81,95,49,1,.73],['bark',.09,.45,140,82,.88,.80],['howl',.31,.99,175,96,.76,.68]]], // Cerberus
+ ['Many-serpent hiss',[['hiss',0,.66,210,160,1,.75],['hiss',.13,.91,450,210,.87,1.15],['growl',.29,.65,85,66,.43,.79],['click',.54,.28,1300,770,.25,1.14]]], // Hydra
+ ['Abyssal gurgle',[['water',0,1.20,62,91,1,.64],['water',.29,.79,101,47,.72,.83],['stone',.55,.66,54,40,.30,.53]]], // Kraken
+ ['Ember-wing cry',[['screech',0,.79,760,1470,1,1.17],['chirp',.65,.34,1480,880,.70,1.22],['hiss',.20,.71,260,510,.30,.95]]], // Phoenix
+ ['Nocturnal clicks',[['click',0,.12,1100,820,.80,1.15],['click',.13,.13,860,1420,.64,1.00],['alien',.26,.38,385,165,.67,1.08],['click',.65,.19,1200,470,.43,1.11]]], // Nightcrawler
+ ['Storm raptor',[['screech',0,.74,410,970,1,.98],['caw',.60,.36,720,305,.74,.91],['stone',.03,.90,64,38,.36,.65]]], // Thunderbird
+ ['Shadow owl',[['hoot',0,.31,218,178,.9,.90],['hoot',.36,.25,192,245,.75,.93],['hoot',.65,.40,252,142,1,.85]]], // Owlman
+ ['Venomous warning',[['hiss',0,.86,240,110,1,1.10],['click',.08,.25,1370,970,.40,1.22],['hiss',.68,.27,380,170,.70,1.25]]], // Basilisk
+ ['Seal song',[['bark',0,.23,280,339,.90,1.09],['bark',.25,.24,320,185,1,1.05],['water',.49,.47,179,111,.64,1.05]]], // Selkie
+ ['Mountain crow',[['caw',0,.28,440,890,1,1.0],['caw',.32,.26,740,355,.80,1.08],['chirp',.61,.20,970,610,.45,1.02]]], // Tengu
+ ['Wisp whisper',[['chime',0,.69,620,990,.65,1.12],['wail',.13,.77,435,725,.40,1.21],['chime',.46,.67,867,1300,.58,1.30]]], // Will-o'-the-Wisp
+ ['Lion-eagle cry',[['growl',0,.64,119,78,.81,.80],['screech',.33,.72,525,920,1,.94],['caw',.88,.25,780,420,.38,.93]]], // Griffin
+ ['Ogre war bellow',[['growl',0,.32,135,188,.67,.91],['growl',.19,.97,175,79,1,.79],['bark',.36,.41,136,72,.48,.69]]], // Oni
+ ['Gargoyle stone rasp',[['stone',0,.85,86,46,1,.76],['growl',.17,.64,113,72,.65,.82],['click',.52,.31,510,170,.39,.64]]], // Gargoyle
+ ['Trickster chatter',[['chirp',0,.20,680,340,.83,1.15],['bark',.17,.14,430,210,.56,1.18],['whinny',.35,.53,360,720,.88,1.05]]], // Púca
+ ['Deep ocean leviathan',[['water',0,1.45,51,104,1,.58],['howl',.22,1.17,91,47,.68,.61],['growl',.84,.59,70,42,.39,.60]]], // Leviathan
+ ['Ancient lion rumble',[['growl',0,.64,111,86,.82,.80],['growl',.37,.87,143,63,1,.75],['howl',.48,.58,156,108,.33,.77]]] // Sphinx
+];
+const WENDIGO_CRY=['The eternal hunger',[['growl',0,.88,70,45,.76,.63],['wail',.22,1.37,186,690,1,.82],['screech',.56,.83,477,218,.57,.78],['hiss',.86,.66,180,95,.34,.66]]];
+const cryPreset=i=>i===WENDIGO_ID?WENDIGO_CRY:CRY_RECIPES[i];
+const cryClamped=(v,a,b)=>Math.max(a,Math.min(b,v));
+function cryRandom(seed){return ()=>{seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296}}
+function cryBand(freq,q){
+ const w=CRY_TAU*cryClamped(freq,60,CRY_RATE*.44)/CRY_RATE,alpha=Math.sin(w)/(2*q),inv=1/(1+alpha),a1=-2*Math.cos(w)*inv,a2=(1-alpha)*inv,b=alpha*inv;
+ let x1=0,x2=0,y1=0,y2=0;
+ return x=>{const y=b*(x-x2)-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;return y};
+}
+function cryNormalize(data){
+ let peak=0,ss=0;for(const v of data){peak=Math.max(peak,Math.abs(v));ss+=v*v}
+ const rms=Math.sqrt(ss/Math.max(1,data.length)),scale=Math.min(.80/Math.max(.00001,peak),.18/Math.max(.00001,rms)),fade=Math.min(480,Math.floor(data.length/4));
+ for(let n=0;n<data.length;n++)data[n]=data[n]*scale*Math.min(1,n/Math.max(1,fade), (data.length-1-n)/Math.max(1,fade));
+ return data;
+}
+function cryLayer(out,note,seed){
+ const [type,offset,duration,startPitch,endPitch,weight,size]=note,[harm,noise,rough,flutter,formants,attack,release]=CRY_TIMBRES[type];
+ const rand=cryRandom(seed),f1=cryBand(formants[0]*size,3.2),f2=cryBand(formants[1]*size,4.4),f3=cryBand(formants[2]*size,3.5);
+ const n0=Math.round(offset*CRY_RATE),length=Math.min(out.length-n0,Math.ceil(duration*CRY_RATE)),ratio=endPitch/startPitch;
+ let phase=rand()*CRY_TAU,low=0,smooth=0,prev=0,jitter=0;
+ for(let j=0;j<length;j++){
+  const t=j/CRY_RATE,q=j/Math.max(1,length-1),white=rand()*2-1;
+  low+=.10*(white-low);smooth+=.018*(white-smooth);jitter+=.045*(white-jitter);
+  const wobble=Math.sin(t*CRY_TAU*flutter),bend=Math.sin(q*Math.PI);
+  const freq=startPitch*Math.pow(ratio,q)*(1+.035*bend+.031*wobble+rough*(.07*Math.sin(t*CRY_TAU*(flutter*2.33))+.13*jitter));
+  phase+=CRY_TAU*freq/CRY_RATE;
+  // Voiced glottal harmonics, noisy breath/turbulence and nonlinear growl subharmonics.
+  const p=phase+.38*rough*Math.sin(phase*.53)+.12*Math.sin(phase*2.07);
+  let voiced=Math.sin(p)+.47*Math.sin(2*p)+.25*Math.sin(3*p)+.13*Math.sin(4*p)+.07*Math.sin(5*p);
+  if(type==='growl'||type==='stone'||type==='water')voiced=.68*voiced+.36*Math.sin(phase*.50+.37)+.22*Math.sin(phase*.71);
+  if(type==='hoot')voiced=Math.sin(p)+.16*Math.sin(2*p)+.058*Math.sin(3*p);
+  if(type==='chime')voiced=Math.sin(p)+.35*Math.sin(p*2.013)+.12*Math.sin(p*3.52);
+  if(type==='alien')voiced=Math.sin(p+1.9*Math.sin(phase*1.55))+.35*Math.sin(phase*.69);
+  const air=type==='water'||type==='growl'||type==='stone'?.55*low+1.15*smooth+.4*white: .84*(white-low)+.40*low;
+  let pulse=1-rough*.4+rough*.4*(.5+.5*wobble);
+  if(type==='click')pulse=Math.pow(Math.max(0,Math.sin(t*CRY_TAU*flutter)),4)*.9+.06;
+  if(type==='chirp')pulse=.53+.47*Math.pow(.5+.5*wobble,2);
+  if(type==='hiss')pulse=.58+.42*(.5+.5*Math.sin(t*CRY_TAU*flutter*.32));
+  if(type==='water')pulse=.42+.58*Math.pow(.5+.5*Math.sin(t*CRY_TAU*(flutter+.3*bend)),2);
+  const src=(voiced*harm+air*noise)*pulse;
+  const res=f1(src)*1.0+f2(src)*.74+f3(src)*.49;
+  const raw=res*.72+src*.23;
+  const clean=raw-.92*prev;prev=raw;
+  const edge=Math.min(1,t/attack,Math.max(0,duration-t)/release),env=Math.pow(Math.max(0,edge),.65)*(.77+.23*bend);
+  out[n0+j]+=Math.tanh((raw*.67+clean*.33)*1.6)*weight*env;
+ }
+}
+const baseCryCache=new Map();
+function baseCryPCM(i){
+ if(baseCryCache.has(i))return baseCryCache.get(i);const recipe=cryPreset(i);if(!recipe)return null;
+ const notes=recipe[1],duration=Math.max(...notes.map(n=>n[1]+n[2]))+.13;
+ const out=new Float32Array(Math.ceil(duration*CRY_RATE));
+ notes.forEach((note,k)=>cryLayer(out,note,realmHash('creature-cry-v027',i,k)));
+ // Subdued short reflections lend air to distant calls without a second audio voice.
+ const echo1=Math.round(CRY_RATE*.046),echo2=Math.round(CRY_RATE*.091),echoGain=i===WENDIGO_ID?.22:[7,8,13,21,26].includes(i)?.18:.09;
+ for(let j=echo2;j<out.length;j++)out[j]+=out[j-echo1]*echoGain+out[j-echo2]*echoGain*.45;
+ cryNormalize(out);baseCryCache.set(i,out);return out;
+}
+function creatureCryPCM(i){
+ if(!Number.isInteger(i)||!D[i])return null;if(!isHybrid(i))return baseCryPCM(i);
+ const [a,b]=D[i].parents,one=baseCryPCM(a),two=baseCryPCM(b),rand=cryRandom(realmHash('hybrid-voice-v027',i,a,b));
+ if(!one||!two)return null;
+ const rateA=.86+rand()*.26,rateB=.90+rand()*.25,offset=Math.round((.08+rand()*.21)*CRY_RATE),balance=.52+rand()*.16;
+ const total=Math.ceil(Math.max(one.length/rateA,offset+two.length/rateB))+.06*CRY_RATE,out=new Float32Array(Math.floor(total));
+ const mix=(src,rate,start,amp)=>{for(let j=0;j<Math.floor(src.length/rate)-1&&j+start<out.length;j++){const p=j*rate,k=Math.floor(p),f=p-k;out[j+start]+=(src[k]*(1-f)+(src[k+1]||0)*f)*amp}};
+ mix(one,rateA,0,balance);mix(two,rateB,offset,1-balance+.12);
+ return cryNormalize(out);
+}
+// Creature selection audio is a separate, user-controlled, monophonic channel.
+let creatureVoiceOn=true,creatureVoiceAudio=null,creatureVoicePlaying=null,creatureVoiceToken=0,creatureVoiceLast=-Infinity,creatureVoiceId=-1;
+try{creatureVoiceOn=localStorage.getItem('cryptarium-beta-creature-voices')!=='off'}catch{}
+const cryBufferCache=new Map();
+function syncCreatureVoiceToggle(){
+ const b=$('creature-voice-toggle');if(!b)return;
+ b.textContent=creatureVoiceOn?'🔊':'🔇';b.setAttribute?.('aria-pressed',String(creatureVoiceOn));b.title=creatureVoiceOn?'Mute creature voices':'Enable creature voices';
+}
+function stopCreatureCry(){
+ creatureVoiceToken++;
+ const active=creatureVoicePlaying;creatureVoicePlaying=null;if(!active)return;
+ try{const now=creatureVoiceAudio.currentTime;active.gain.gain.cancelScheduledValues?.(now);active.gain.gain.setTargetAtTime?.(.0001,now,.012);active.source.stop(now+.04)}catch{try{active.source.stop()}catch{}}
+}
+function toggleCreatureVoices(){
+ creatureVoiceOn=!creatureVoiceOn;if(!creatureVoiceOn)stopCreatureCry();
+ creatureVoiceLast=-Infinity;creatureVoiceId=-1;
+ try{if(!GAME_PREVIEW)localStorage.setItem('cryptarium-beta-creature-voices',creatureVoiceOn?'on':'off')}catch{}
+ syncCreatureVoiceToggle();return creatureVoiceOn;
+}
+function cryAudioBuffer(i){
+ if(cryBufferCache.has(i)){const cached=cryBufferCache.get(i);cryBufferCache.delete(i);cryBufferCache.set(i,cached);return cached}
+ const samples=creatureCryPCM(i);if(!samples)return null;
+ const buf=creatureVoiceAudio.createBuffer(1,samples.length,CRY_RATE);buf.getChannelData(0).set(samples);
+ cryBufferCache.set(i,buf);while(cryBufferCache.size>24)cryBufferCache.delete(cryBufferCache.keys().next().value);
+ return buf;
+}
+function playCreatureCry(i){
+ if(!creatureVoiceOn||document.hidden||!Number.isInteger(i)||!D[i])return false;
+ const now=performance.now();if(now-creatureVoiceLast<(i===creatureVoiceId?360:90))return false;
+ try{
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;
+  if(!creatureVoiceAudio||creatureVoiceAudio.state==='closed'){creatureVoiceAudio=new A();cryBufferCache.clear()}
+  stopCreatureCry();const token=creatureVoiceToken;creatureVoiceLast=now;creatureVoiceId=i;
+  const begin=()=>{
+   if(token!==creatureVoiceToken||!creatureVoiceOn||document.hidden||creatureVoiceAudio.state!=='running')return;
+   try{
+    const buf=cryAudioBuffer(i);if(!buf)return;const source=creatureVoiceAudio.createBufferSource(),gain=creatureVoiceAudio.createGain();
+    source.buffer=buf;gain.gain.value=.48;source.connect(gain);gain.connect(creatureVoiceAudio.destination);
+    const active={source,gain};creatureVoicePlaying=active;
+    source.onended=()=>{if(creatureVoicePlaying===active)creatureVoicePlaying=null;try{source.disconnect();gain.disconnect()}catch{}};
+    source.start();
+   }catch{}
+  };
+  if(creatureVoiceAudio.state==='running')begin();else{const resumed=creatureVoiceAudio.resume();if(resumed?.then)resumed.then(begin).catch(()=>{});else begin()}
+  return true;
+ }catch{return false}
+}
+// Delegation handles inspection taps even when cards are rebuilt. Native controls
+// are excluded because their own selection handlers play the voice once.
+function creatureVoiceTap(event){
+ const el=event.target;if(!el?.closest||el.closest('button,a,input,select,textarea,summary,label,[role="button"],[contenteditable]'))return;
+ const target=el.closest('[data-cry-id]');if(target)playCreatureCry(Number(target.dataset.cryId));
+}
+function cryCardKnown(d,o){return !!d&&(!!o||hasDiscovered(d.id))}
+function creatureCryButton(d,o){return cryCardKnown(d,o)?`<button type="button" class="creature-cry-button" aria-label="Hear ${safe(d.name)}" title="Hear ${safe(d.name)}" onclick="playCreatureCry(${d.id})">🔊</button>`:''}
+document.addEventListener('click',creatureVoiceTap,true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCreatureCry()});
 
 let animFrame=0,lastFrame=0,frameDeadline=0,visualAt=null,visualDuration=0,visualImpactAt=null;
 const frameQuality={scale:1,slow:0,fast:0,lastAt:0};
@@ -1881,7 +2058,7 @@ function tick(){if(phase!=='fight')return;round++;const at=performance.now(),int
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
 
-function start(){if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!fabledEvent()&&maybeStartFabled())return;delete P.defeatReport;unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render()}
+function start(){if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!fabledEvent()&&maybeStartFabled())return;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render()}
 function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits,u.visualHealth])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio;for(const v of Object.values(u.conditions))if(v.visibleAt>now)v.visibleAt=now+(v.visibleAt-now)*ratio}stopBattleSounds();for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
 function faster(){const previous=speed;speed=speed%3+1;if(phase==='fight'){retimeVisuals(previous,speed);clearInterval(timer);timer=setInterval(tick,650/speed);const b=$('battle-speed');if(b)b.textContent=speed+'×';updateCombatHud()}else render()}
 function reset(){if(P.pending||phase==='fight')return;phase='prep';delete P.defeatReport;round=0;logs=[];setup();render()}
@@ -1971,7 +2148,7 @@ function captureRitual(p){
 }
 function capture(){const p=P.pending;if(!p)return;if(p.result){const ritual=captureRitual(p);captureFxFresh=false;$('reward').innerHTML=`<div class="panel capture-result ${p.result} ${ritual?'capture-with-ritual':''}">${ritual}<div class="binding-receipt">${Number.isInteger(p.chosen)?`<div class="capture-reveal capture-card-reveal">${card(p.chosen,'',capturedSpecimen(p)||{anomaly:!!p.anomaly,variant:p.variant})}</div>`:''}<h2>${p.result==='success'?'Creature bonded!':p.result==='skip'?'Released':'Creature escaped'}</h2>${p.result==='success'?`<p>${variantLabel(p)}${passiveOf(p)?' · '+PASSIVES[p.passive][0]:''}</p>${captureVariantControls(p)}`:''}${typeof p.finalChance==='number'?`<small>Binding chance: ${p.finalChance}%</small>`:''}${p.usedAid!==undefined?`<small class="used-aid">${aidIcon(aidById(p.usedAid)||TRAPS[0])}${(aidById(p.usedAid)||TRAPS[0]).name} · ${p.usedAid===0?'Free':'1 consumed'}</small>`:p.trapPaid>0?`<small>Binding cost: ◈${p.trapPaid}</small>`:''}<div>${btn(p.fabled?'Return to the hunt':'Continue','next()')}</div></div></div>`;return}
  if(!p.ids.includes(choice))choice=p.ids.includes(p.selected)?p.selected:p.ids[0];if(!aidById(seal)||aidQuantity(seal)<1){seal=0;if(p.trap)p.trap=0;}const c=captureOdds(choice);$('reward').innerHTML=`<div class="panel capture-planner"><h2>Choose one creature to capture</h2><p class="hint">Rarity sets base odds. A creature that survives below 40% HP earns +10%, or below 20% earns +15%. Fear, frost, curse or a mark adds +5%. One attempt per victory (95% maximum, except Eternal covenant). If a species appeared more than once, the rarest encountered variant is offered.</p><div class="cards capture-cards">${p.ids.map(i=>{const v=captureOdds(i);return `<div class="capture-option ${i===choice?'selected':''}">${card(i,`<div class="capture-odds">${v.chance}%<small>${v.w?`+${v.w} weakened`:''}${v.c?` · +${v.c} controlled`:''}</small></div>${btn(i===choice?'✓ Selected':'Choose',`choose(${i})`)}`,{variant:p.variants?.[i]||'natural'})}</div>`}).join('')}</div><div class="capture-breakdown"><div><small>Base · ${R[D[choice].rarity]}</small><b>${c.base}%</b></div><div><small>Weakened</small><b>+${c.w}%</b></div><div><small>Controlled</small><b>+${c.c}%</b></div><div><small>Trap bonus</small><b>+${c.extra}%</b></div></div><div class="capture-total"><span>Capture chance: <b>${c.chance}%</b></span><div class="meter"><i style="width:${c.chance}%"></i></div></div><div class="capture-aid-heading"><h3>Capture bag</h3><button onclick="go('Shop')">Visit shop</button></div><div class="capture-aid-grid" role="group" aria-label="Binding method">${TRAPS.map(t=>`<button type="button" class="capture-aid-choice ${t.id===seal?'aid-selected':''}" style="--aid-color:${t.color}" aria-label="${t.name}, ${aidStock(t)}, ${captureOdds(choice,t.id).chance}% capture chance" aria-pressed="${t.id===seal}" onclick="selectTrap(${t.id})" ${aidQuantity(t.id)<1?'disabled':''}>${aidIcon(t)}<b>${t.name}</b><small>${aidStock(t)} · ${captureOdds(choice,t.id).chance}%</small></button>`).join('')}</div><small class="selected-aid-info">${c.trap.desc} · ${c.trap.id===0?'Free':'Uses 1 owned item whether capture succeeds or fails'}</small><div class="row">${btn(`Bind · ${c.chance}%`,'bindCreature()',aidQuantity(seal)<1).replace('<button ','<button class="primary" ')}${btn('Release','release()')}</div></div>`}
-function choose(i){if(!P.pending||P.pending.result||!P.pending.ids.includes(i))return;choice=i;P.pending.selected=i;save();capture()}
+function choose(i){if(!P.pending||P.pending.result||!P.pending.ids.includes(i))return;playCreatureCry(i);choice=i;P.pending.selected=i;save();capture()}
 function selectTrap(i){const t=TRAPS.find(t=>t.id===i);if(!P.pending||P.pending.result||!t||aidQuantity(i)<1)return false;seal=i;P.pending.trap=i;save();capture()}
 function capturedSpecimen(p){return p?.capturedUid?roster().find(v=>v.i===p.chosen&&v.o.uid===p.capturedUid)?.o:null}
 function captureVariantControls(p){
