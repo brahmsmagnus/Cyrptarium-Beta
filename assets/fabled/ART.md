@@ -1,0 +1,5 @@
+# The Eternal Hunger — original Fabled artwork
+
+- `wendigo.webp`: 448 × 448 transparent WebP (original ImageGen isolated game sprite). Prompt: premium dark-fantasy pixel-art RPG forest predator, massive hunched gaunt body, elaborate branching antlers, skull-like face, icy eyes, charcoal fur and bark-like bony armor, full-body sharp readable silhouette, no text or background. Trimmed transparent margins, fitted into a padded square, exported as WebP. Evolution reuses the art and increases the sprite scale.
+- `wendigo-arena.webp`: 1450 × 1150 WebP (original ImageGen landscape). Prompt: hyper-detailed oblique tactical arena, ancient winter woodland, twisted dead spruce, moonlit sky, frosted fractured forest ground, spacious unobstructed playable center, cold silver/charcoal atmosphere, no creatures or UI. Resized/cropped to battlefield aspect and exported as WebP.
+- Animated fog, depth layers, motes, Fabled aura and ability effects are authored in Canvas/CSS by the game rather than baked into the images. Both assets are original and no external art is downloaded at runtime.

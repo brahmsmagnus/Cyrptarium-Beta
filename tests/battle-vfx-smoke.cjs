@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),{session}=require('./living-smoke.cjs');
 const s=session(),r=s.run,J=x=>JSON.parse(r('JSON.stringify('+x+')'));
 r('go("Hunt");phase="fight";Math.random=()=>.65;');
-assert.equal(r('SPELL_VFX.length'),28);assert.equal(r('new Set(SPELL_VFX.map(v=>v[0])).size'),28);
+assert.equal(r('SPELL_VFX.filter(Boolean).length'),29);assert.equal(r('new Set(SPELL_VFX.filter(Boolean).map(v=>v[0])).size'),29);
 assert.equal(r('Object.keys(STATUS).every(k=>STATUS_GLYPHS[k]&&STATUS_ORDER.includes(k)&&AUDIO_RECIPES[k])'),true);
 assert.match(s.elements.view.innerHTML,/Sound off/);assert.match(s.elements.view.innerHTML,/Battle effect icons/);
 for(let id=0;id<28;id++){
@@ -34,7 +34,7 @@ assert(Math.abs(r('visualHealthAt(victim,visualImpactAt).hp')-initial*.6)<1e-7);
 // Status icons are visible across each status, freeze prevents action, and expiry clears glyphs.
 r('victim.conditions={};victim.hp=victim.max;round=1;visualImpactAt=performance.now()+200;for(const k of Object.keys(STATUS))condition(victim,k,2,1);victim.shield=20');
 assert.deepEqual(J('visibleStatuses(victim,visualImpactAt-1)'),['shield']);
-assert.equal(r('visibleStatuses(victim,visualImpactAt).length'),16);
+assert.equal(r('visibleStatuses(victim,visualImpactAt).length'),17);
 r('round=4;victim.shield=0;beginRound(victim)');assert.equal(r('visibleStatuses(victim).length'),0);
 r('round=1;visualImpactAt=null;condition(victim,"freeze",1)');
 assert.equal(r('statusDisplay("freeze")'),'Frozen · stunned');
@@ -53,4 +53,4 @@ for(let i=0;i<6;i++){
 r('let notes=0;window.AudioContext=class{constructor(){this.state="running";this.currentTime=5;this.destination={}}createOscillator(){return {frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){},start(){notes++},stop(){}}}createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}}}};let beforeSave=JSON.stringify(P);setBattleSound();battleSound("freeze",performance.now());battleSound("freeze",performance.now())');
 assert.equal(r('notes'),1);assert.equal(s.saved.get('cryptarium-beta-battle-sound'),'on');assert.equal(r('JSON.stringify(P)'),r('beforeSave'));
 r('setBattleSound();battleSound("burn")');assert.equal(r('notes'),1);assert.equal(r('battleSoundVoices'),0);
-console.log('PASS: 28 unique signature effects, actual recipients, hybrid alternation, hit-timed health/trailing damage, 16 status icons, expiry and reduced motion, retiming, sound opt-in/mute and throttling.');
+console.log('PASS: 29 registered signature effects, actual recipients, hybrid alternation, hit-timed health/trailing damage, 17 status icons, expiry and reduced motion, retiming, sound opt-in/mute and throttling.');
