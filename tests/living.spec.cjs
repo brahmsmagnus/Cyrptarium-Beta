@@ -28,6 +28,19 @@ const {chromium}=require('playwright');
  await page.reload();await page.waitForSelector('#stats');
  const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));assert.deepEqual(restored,prior);
  await page.getByRole('button',{name:'Collection',exact:true}).click();assert.match(await page.locator('body').innerText(),/Old friend/);
+ // Per-individual release with a real confirmation dialog and no changes on cancel.
+ await page.evaluate(()=>{addIndividual(0,{l:1,x:0,m:0,e:-1,nick:'Test duplicate',trait:0,genes:[100,100]});render()});
+ const review=page.getByRole('button',{name:/Review release of Test duplicate/});
+ const releaseBalance=await page.evaluate(()=>P.money);
+ await review.click();assert(await page.locator('#release-dialog').evaluate(d=>d.open));
+ assert.match(await page.locator('#release-review').innerText(),/20 Essence/);
+ await page.getByRole('button',{name:'Keep creature',exact:true}).click();
+ assert.equal(await page.evaluate(()=>P.money),releaseBalance);
+ await review.click();await page.getByRole('button',{name:'Release for ◈20',exact:true}).click();
+ assert.equal(await page.evaluate(()=>P.money),releaseBalance+20);
+ assert.equal(await page.evaluate(()=>roster().some(v=>v.o.nick==='Test duplicate')),false);
+ assert(await page.locator('.release-notice').isVisible());
+
  await page.evaluate(()=>{D.slice(0,BASE_COUNT).forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,anomaly:false})});go('Bestiary')});
  await page.locator('.pixel-creature').evaluateAll(imgs=>Promise.all(imgs.map(im=>{im.loading='eager';return im.decode()})));
  assert.equal(await page.locator('.pixel-creature').count(),28);
@@ -41,6 +54,15 @@ const {chromium}=require('playwright');
  assert.equal(await page.locator('#terrain').evaluate(el=>el.width),await page.evaluate(()=>boardPixels(document.querySelector('#board'),1,true)[0]));
  assert.match(await page.locator('.scene-guide').innerText(),/Your deployment zone/);
  assert.equal(await page.evaluate(()=>cells.every(p=>cellAt(p.x,p.y)===p)),true);
+ // Active-only battlefield synergy overlay uses real tier bonuses and does not move the board.
+ const glyph=page.getByRole('button',{name:/Cryptid synergy, tier 2/});
+ assert(await glyph.isVisible());await glyph.click();
+ assert.match(await page.locator('#field-synergy-detail').innerText(),/\+13 dodge, \+8% ATK/);
+ assert.equal(await glyph.getAttribute('aria-expanded'),'true');
+ await page.getByRole('button',{name:'Close synergy details'}).click();
+ assert.equal(await glyph.getAttribute('aria-expanded'),'false');
+ assert(await page.locator('.field-synergy-btn').evaluateAll(nodes=>nodes.every(b=>b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44)));
+
  // The live formation editor: direct board selection, explicit bench action and quick deploy.
  const firstCreature=await page.evaluate(()=>P.team[0].i);
  await page.locator('#board').scrollIntoViewIfNeeded();
