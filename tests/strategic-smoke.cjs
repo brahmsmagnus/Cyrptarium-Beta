@@ -3,14 +3,14 @@ const assert=require('node:assert/strict');
 const {session}=require('./living-smoke.cjs');
 const s=session(null,true), run=s.run, json=expr=>JSON.parse(run(`JSON.stringify(${expr})`));
 const getSave=()=>JSON.parse(s.saved.get('cryptarium-beta-standalone'));
-assert.equal(run('signatures.length'),28);assert.equal(run('new Set(signatures.map(s=>s[0])).size'),28);assert.equal(run('tacticalStats.length'),28);
+assert.equal(run('signatures.slice(0,BASE_COUNT).length'),28);assert.equal(run('new Set(signatures.slice(0,BASE_COUNT).map(s=>s[0])).size'),28);assert.equal(run('tacticalStats.slice(0,BASE_COUNT).length'),28);
 assert.equal(run('D.every(d=>originRules[d.origin]&&roleRules[d.role])'),true);
 assert.equal(run('units.filter(u=>!u.team).every(u=>u.dodge>=tacticalStats[u.i][4]+13)'),true);
 assert.match(run('synergyPanel()'),/Cryptid 3/);assert.match(run('synergyPanel()'),/13 dodge/);
 run("go('Hunt')");assert.match(s.elements.view.innerHTML,/Earthshaker/);assert.match(s.elements.view.innerHTML,/Formation synergies/);
 run("let priorWeather=weather;changed()");assert.equal(run('weather===priorWeather'),true);
-run("D.forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,trait:0,genes:[100,100]})});go('Bestiary')");
-for(const title of json('signatures.map(s=>s[0])'))assert(s.elements.view.innerHTML.includes(title),title);
+run("D.slice(0,BASE_COUNT).forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,trait:0,genes:[100,100]})});go('Bestiary')");
+for(const title of json('signatures.slice(0,BASE_COUNT).map(s=>s[0])'))assert(s.elements.view.innerHTML.includes(title),title);
 // Exercise all 28 signatures individually with valid targets and injured allies; no NaN or invalid health/mana.
 for(let i=0;i<28;i++){
  run(`round=1;units=[make(${i},4,3,0,false),make(0,4,2,0,false),make(3,3,3,1,false),make(8,3,2,1,false),make(2,4,4,1,false)];units[0].energy=100;units[0].hp*=.6;units[1].hp*=.55;units[2].energy=75;units[3].energy=25;Math.random=()=>.9`);

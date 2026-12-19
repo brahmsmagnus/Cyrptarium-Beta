@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/ANCIENT BLOODLINES/);
+ assert.match(await page.locator('body').innerText(),/INFINITE BLOODLINES/);
  const initial=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));
  assert.equal(initial.money,150);assert.equal(Object.keys(initial.owned).length,3);
  // Seed a real, old-version save with a reserve, nickname, anomaly, breeding and expedition data.
@@ -16,7 +16,7 @@ const {chromium}=require('playwright');
  await page.reload();await page.waitForSelector('#stats');
  const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));assert.deepEqual(restored,prior);
  await page.getByRole('button',{name:'Collection',exact:true}).click();assert.match(await page.locator('body').innerText(),/Old friend/);
- await page.evaluate(()=>{D.forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,anomaly:false})});go('Bestiary')});
+ await page.evaluate(()=>{D.slice(0,BASE_COUNT).forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,anomaly:false})});go('Bestiary')});
  await page.locator('.pixel-creature').evaluateAll(imgs=>Promise.all(imgs.map(im=>{im.loading='eager';return im.decode()})));
  assert.equal(await page.locator('.pixel-creature').count(),28);
  assert.equal(await page.locator('.pixel-creature').evaluateAll(imgs=>imgs.filter(i=>i.naturalWidth===160).length),28);
