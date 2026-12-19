@@ -1,6 +1,8 @@
 'use strict';
+// Explicit sandbox URL: cloned in-memory save, no progression writes.
+const FABLED_PREVIEW=/(?:^|[?&])preview=fabled(?:&|$)/.test(window.location?.search||'');
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
-const D=raw.map(([name,origin,role,rarity,art,hp,atk,range,skill],id)=>({id,name,origin,role,rarity,art,hp,atk,range,skill})), R=['Common','Rare','Epic','Legendary'], odds=[85,55,30,12], colors=['#b8c9b6','#85b9ef','#c5a0eb','#f3c66e'];
+const D=raw.map(([name,origin,role,rarity,art,hp,atk,range,skill],id)=>({id,name,origin,role,rarity,art,hp,atk,range,skill})), R=['Common','Rare','Epic','Legendary','Fabled'], odds=[85,55,30,12,5], colors=['#b8c9b6','#85b9ef','#c5a0eb','#f3c66e','#f4a8b5'];
 // Strategic Encounters: all numbers are round-based, independent of animation speed.
 // Stable array indices are the original creature IDs; no changes to save data.
 const signatures=[
@@ -83,7 +85,7 @@ const HYBRID_ART={
 const hybridPairs=new Map(), hybridSpecies=[];
 const pairKey=(a,b)=>[Math.min(a,b),Math.max(a,b)].join(':');
 const hybridId=(a,b)=>a===b?a:hybridPairs.get(pairKey(a,b))?.id;
-const isHybrid=i=>Number.isInteger(i)&&i>=BASE_COUNT&&i<D.length;
+const isHybrid=i=>Number.isInteger(i)&&i>=BASE_COUNT&&i<BASE_COUNT+BASE_COUNT*(BASE_COUNT-1)/2;
 const originsOf=d=>d?.origins||[d?.origin];
 const originLabel=d=>originsOf(d).join(' / ');
 for(let a=0;a<BASE_COUNT;a++)for(let b=a+1;b<BASE_COUNT;b++){
@@ -97,6 +99,17 @@ for(let a=0;a<BASE_COUNT;a++)for(let b=a+1;b<BASE_COUNT;b++){
  signatures.push([name+' · Twin Legacy','Alternates '+signatures[a][0]+' and '+signatures[b][0]+' when a target is in range. '+left.name+' / '+right.name+' bloodline.',Math.max(signatures[a][2],signatures[b][2]),'fusion']);
 }
 const HYBRID_COUNT=hybridSpecies.length;
+// Fabled IDs are appended, never inserted among the 28 originals or 378 bloodlines.
+const WENDIGO_ID=BASE_COUNT+HYBRID_COUNT,FABLED_RATE=.0005;
+const WENDIGO_LORE="Deep within the Hallow Woods, where even the bravest explorers dare not wonder, an insatiable presence lurks. those who hear it cries rarely return to tell the tale.";
+D.push({id:WENDIGO_ID,name:'The Wendigo',title:'THE ETERNAL HUNGER',origin:'Cryptid',role:'Ravager',rarity:4,art:'☠',hp:1050,atk:86,range:1,skill:'hunger',lore:WENDIGO_LORE,fabled:true});
+tacticalStats.push([46,40,.90,14,6]);
+signatures.push(['Ravenous Maw','Claws up to two foes within two hexes for 1.8× physical damage, fears them for 3 rounds and restores 25% of the damage dealt.',2,'physical']);
+const isFabled=i=>!!D[i]?.fabled;
+const fabledCount=()=>discoveredIds().filter(isFabled).length;
+const slotCost=i=>isFabled(i)?2:1;
+const teamSlots=(list=P.team)=>list.reduce((n,f)=>n+slotCost(f.i),0);
+const fabledPassive='Every combat round while alive, opponents lose 4 armor and resistance, stacking up to 40. The accumulated penalties last until the battle ends.';
 function hybridArtReady(i){return isHybrid(i)&&D[i].artIndex!==null}
 function discoveredIds(){return [...new Set([...Object.keys(P.owned).map(Number),...(P.releasedSpecies||[])])].filter(i=>Number.isInteger(i)&&!!D[i])}
 function hasDiscovered(i){return !!P.owned[i]||(P.releasedSpecies||[]).includes(i)}
@@ -124,7 +137,7 @@ const roleRules={
  Hexer:{tiers:[2,3],texts:['+1 round on negative effects','+1 effect round, +12% ability damage'],apply:(u,k)=>{u.hex=1;if(k===2)u.abilityPower*=1.12}},
  Mystic:{tiers:[2,3],texts:['+15% healing/shield power','+25% healing/shield power, +10 starting mana'],apply:(u,k)=>{u.healPower*=k===2?1.25:1.15;if(k===2)u.energy+=10}}
 };
-const STATUS={poison:['Poison','#8ed879'],burn:['Burn','#f5a251'],bleed:['Bleed','#f27582'],freeze:['Freeze','#8ce8fb'],fear:['Fear','#cda5f5'],curse:['Curse','#df8dff'],slow:['Slow','#95b4d5'],mark:['Mark','#ffdf86'],shred:['Sunder','#e38c77'],healblock:['Heal block','#f188aa'],dodge:['Mirage','#9cf2d4'],fury:['Fury','#ffac74'],haste:['Haste','#f8de93'],guard:['Stoneform','#c6c8d0'],taunt:['Taunt','#eec586']};
+const STATUS={dread:['Stalking Dread','#e5a4b7'],poison:['Poison','#8ed879'],burn:['Burn','#f5a251'],bleed:['Bleed','#f27582'],freeze:['Freeze','#8ce8fb'],fear:['Fear','#cda5f5'],curse:['Curse','#df8dff'],slow:['Slow','#95b4d5'],mark:['Mark','#ffdf86'],shred:['Sunder','#e38c77'],healblock:['Heal block','#f188aa'],dodge:['Mirage','#9cf2d4'],fury:['Fury','#ffac74'],haste:['Haste','#f8de93'],guard:['Stoneform','#c6c8d0'],taunt:['Taunt','#eec586']};
 const TRAPS=[{id:0,name:'Basic binding',cost:0,bonus:()=>0,desc:'Free'},{id:12,name:'Iron snare',cost:25,bonus:(i,w)=>w>=10?18:5,desc:'+18% if weakened; otherwise +5%'},{id:15,name:'Silver seal',cost:30,bonus:()=>15,desc:'+15% any creature'},{id:22,name:'Spirit trap',cost:50,bonus:i=>['Spectral','Fae','Yokai'].includes(D[i].origin)?26:8,desc:'+26% Spectral, Fae or Yokai; otherwise +8%'},{id:30,name:'Arcane seal',cost:70,bonus:()=>30,desc:'+30% any creature'}];
 function activeTier(rule,count){return rule.tiers.filter(n=>count>=n).length}
 function synergyCounts(list,field){const counts={};for(const u of list){const d=D[u.i];if(d)for(const k of field==='origin'?originsOf(d):[d[field]])counts[k]=(counts[k]||0)+1}return counts}
@@ -184,13 +197,13 @@ function realmShuffle(pool,seed){const copy=[...new Set(pool)];for(let j=copy.le
 function realmOptions(r){const b=BIOMES[r.region];if(r.step===0)return [{key:'trail',title:b.trail,kind:'normal',desc:'Native creatures · steady rewards'},{key:'risk',title:b.elite,kind:'elite',desc:'Stronger enemies · bonus Essence'},{key:'shrine',title:b.shrine,kind:'discovery',desc:'Investigate a hidden clue; gain 12 starting mana for this expedition.'}];if(r.step===1)return [{key:'deep',title:b.deep,kind:'normal',desc:'Native creatures · steady rewards'},{key:'hard',title:b.hard,kind:'elite',desc:'Stronger enemies · bonus Essence'},{key:'secret',title:r.clue?b.secret:'Hidden passage',kind:'secret',locked:!r.clue,desc:r.clue?'Unusual creatures · secret discovery':'Find a clue on the trailhead to unlock.'}];return [{key:'boss',title:b.bossTitle,kind:'boss',desc:b.affix}]}
 function realmSeed(r,key){return realmHash(r.id,r.region,r.step,key,r.seed)}
 function newEncounter(r,o){const b=BIOMES[r.region],native=regions[r.region][1],seed=realmSeed(r,o.key),count=Math.min(6,3+r.region),level=Math.max(1,Math.ceil((r.region*4+1)/3))+(o.kind==='elite'||o.kind==='boss'?1:0),pool=realmShuffle(native,seed);let ids=pool.slice(0,count);if(o.kind==='elite'){const rare=[...pool].sort((a,b)=>D[b].rarity-D[a].rarity);ids=[...new Set([...rare,...pool])].slice(0,count)}if(o.kind==='secret'){const special=realmShuffle(b.hidden,seed);ids=[...new Set([...special,...pool])].slice(0,count)}if(o.kind==='boss'){const bossId=regions[r.region][2];ids=[bossId,...pool.filter(i=>i!==bossId)].slice(0,count)}const weather=b.weather[seed%b.weather.length];return {key:o.key,title:o.title,kind:o.kind,ids,level,scale:o.kind==='elite'?1.10:o.kind==='secret'?1.07:o.kind==='boss'?1.03:.94,weather,reward:70+r.region*20+(o.kind==='elite'?35:o.kind==='secret'?40:o.kind==='boss'?90:0)}}
-function startRealm(i){if(phase==='fight'||P.pending||realmActive()||!Number.isInteger(i)||i<0||i>=regions.length||P.stage<i*4+1)return;const s=getRealms();const id=++s.serial;s.active={id,region:i,step:0,seed:realmHash(i,id,P.stage),clue:false,boon:false,history:[],encounter:null};endless=false;replay=true;area=i;phase='prep';delete P.defeatReport;round=0;logs=[];save();go('World')}
+function startRealm(i){if(phase==='fight'||P.pending||fabledEvent()||realmActive()||!Number.isInteger(i)||i<0||i>=regions.length||P.stage<i*4+1)return;const s=getRealms();const id=++s.serial;s.active={id,region:i,step:0,seed:realmHash(i,id,P.stage),clue:false,boon:false,history:[],encounter:null};endless=false;replay=true;area=i;phase='prep';delete P.defeatReport;round=0;logs=[];save();go('World')}
 function resumeRealm(){const r=realmActive();if(!r)return;go(P.pending||r.encounter?'Hunt':'World')}
-function chooseWaypoint(key){const r=realmActive();if(!r||r.encounter||P.pending||phase==='fight')return;const o=realmOptions(r).find(v=>v.key===key&&!v.locked);if(!o)return;if(o.kind==='discovery'){r.clue=true;r.boon=true;r.history.push({step:r.step,title:o.title,kind:o.kind});r.step++;save();go('World');return}r.encounter=newEncounter(r,o);endless=false;replay=true;area=r.region;phase='prep';delete P.defeatReport;round=0;logs=[];save();setup();go('Hunt')}
-function abandonRealm(){if(!realmActive()||phase==='fight'||P.pending)return;if(typeof window.confirm==='function'&&!window.confirm('Abandon this expedition? Captured creatures and previously earned Essence will be kept, but the route and temporary boon will be lost.'))return;getRealms().active=null;endless=false;replay=false;area=current();phase='prep';delete P.defeatReport;round=0;logs=[];save();setup();go('World')}
+function chooseWaypoint(key){const r=realmActive();if(fabledEvent()||!r||r.encounter||P.pending||phase==='fight')return;const o=realmOptions(r).find(v=>v.key===key&&!v.locked);if(!o)return;if(o.kind==='discovery'){r.clue=true;r.boon=true;r.history.push({step:r.step,title:o.title,kind:o.kind});r.step++;save();go('World');return}r.encounter=newEncounter(r,o);endless=false;replay=true;area=r.region;phase='prep';delete P.defeatReport;round=0;logs=[];save();setup();go('Hunt')}
+function abandonRealm(){if(fabledEvent()||!realmActive()||phase==='fight'||P.pending)return;if(typeof window.confirm==='function'&&!window.confirm('Abandon this expedition? Captured creatures and previously earned Essence will be kept, but the route and temporary boon will be lost.'))return;getRealms().active=null;endless=false;replay=false;area=current();phase='prep';delete P.defeatReport;round=0;logs=[];save();setup();go('World')}
 function applyRealmRewards(p){const r=realmActive(),e=r?.encounter;if(!r||!e||p.realmRun!==r.id||p.realmStep!==r.step)return false;const s=getRealms(),record=writeRecord(r.region);r.history.push({step:r.step,title:e.title,kind:e.kind});if(e.kind==='secret'){record.secrets++;record.secretSeen=true}if(r.step===0&&realmSeed(r,e.key)%3===0)r.clue=true;if(e.kind==='boss'){record.bosses++;record.clears++;const first=!record.crest;record.crest=true;const bonus=p.report?.realmBonus||(p.legacyRealmBonus?110+r.region*25+(first?75:0):realmCompletionBonus(r.region,first)),shards=first?2:0;P.money+=bonus;awardShards(shards);const relic=BIOMES[r.region].relic;let relicGift=null;if(first&&!P.relics.includes(relic)){P.relics.push(relic);relicGift=relicDef(relic).name}s.last={region:r.region,bonus,shards,first,relic:relicGift,history:r.history.map(h=>({...h})),secret:r.history.some(h=>h.kind==='secret')};s.active=null}else{r.step++;r.encounter=null}return true}
 function realmBossPulse(u){
- const e=realmEncounter(),r=realmActive();if(!e||e.kind!=='boss'||!u.boss||!u.hp||!r)return;
+ if(fabledEvent())return;const e=realmEncounter(),r=realmActive();if(!e||e.kind!=='boss'||!u.boss||!u.hp||!r)return;
  const foes=units.filter(v=>v.hp>0&&v.team!==u.team).sort((a,b)=>dist(u,a)-dist(u,b));
  if(r.region===3){
   if(u.hp/u.max<.5&&!u.realmRage){u.realmRage=true;u.atk*=1.20;realmAffixVisual(u,23,[u],'Wrath');log('World boss · Wrath awakens')}
@@ -206,7 +219,7 @@ function realmAffixVisual(u,id,recipients,label){const action=actVisual(u,recipi
 function realmRoutePanel(){const r=realmActive();if(!r)return '';const b=BIOMES[r.region],e=r.encounter,opts=realmOptions(r);return `<div class="realm-route">${biomeBanner(r.region,`<small>Expedition · Leg ${r.step+1}/3</small>`)}<div class="panel route-panel"><div class="route-steps">${STAGE_NAMES.map((v,k)=>`<div class="route-step ${k<r.step?'visited':k===r.step?'current':''}"><span class="route-dot">${k<r.step?'✓':k+1}</span><b>${v}</b><small>${k<r.step?`Completed`:k===r.step?'Current':'Ahead'}</small></div>`).join('')}</div>${r.history.length?`<div class="route-history">${r.history.map(h=>`<span>✓ ${h.title}</span>`).join('')}</div>`:''}<div class="realm-buffs">${r.clue?'<span>Secret clue found</span>':''}${r.boon?'<span>Lantern blessing · +12 starting mana</span>':''}${!r.clue&&!r.boon?'<small>Seek hidden signs and choose your route.</small>':''}</div>${e?`<div class="active-encounter"><h3>${e.title}</h3><p>${e.kind==='boss'?b.affix:`${e.kind==='secret'?'Secret':e.kind==='elite'?'Elite':'Wild'} encounter · Enemy Lv.${e.level}`}</p><small>${climates[e.weather][0]} · ◈${realmHuntReward(e)} victory reward</small><button class="gold" onclick="go('Hunt')">${P.pending?'Resolve capture':phase==='fight'?'Return to battle':'Prepare encounter'}</button></div>`:`<h3>${r.step===2?'Face the world boss':'Choose your path'}</h3><div class="route-options">${opts.map(o=>`<button class="route-option ${o.kind}" onclick="chooseWaypoint('${o.key}')" ${o.locked?'disabled':''}><span class="route-symbol">${o.kind==='boss'?'♛':o.kind==='secret'?'✦':o.kind==='elite'?'⚔':o.kind==='discovery'?'◈':'➜'}</span><span><b>${o.title}</b><small>${o.desc}</small></span><span class="route-arrow">${o.locked?'Locked':'›'}</span></button>`).join('')}</div>`}${btn('Abandon expedition','abandonRealm()',phase==='fight'||!!P.pending)}</div></div>`}
 function realmJournal(){const found=BIOMES.map((b,i)=>({b,i,record:realmRecord(i)})).filter(x=>x.record.crest||x.record.secretSeen);if(!found.length)return '';return `<details class="panel realm-journal"><summary>Discovery journal · ${found.length} realms</summary>${found.map(({b,i,record})=>`<div class="journal-entry"><b>${regions[i][0]}</b>${record.crest?`<p>♛ ${b.bossTitle} · ${record.bosses} defeated</p>`:''}${record.secretSeen?`<p>✦ ${b.secret} · ${b.lore}</p>`:''}</div>`).join('')}</details>`}
 function realmCompletion(){const last=P.realms?.last;if(!last)return '';return `<div class="panel realm-complete"><h2>${last.first?'Realm crest earned':'Expedition completed'}</h2><p>${regions[last.region][0]} · ◈${last.bonus} completion bonus${last.shards?' · ✦'+last.shards+' Soulshards':''}${last.relic?' · Relic: '+safe(last.relic):''}</p>${last.secret?'<small>Secret discovery added to your journal.</small>':''}<div class="route-history">${last.history.map(h=>`<span>✓ ${h.title}</span>`).join('')}</div></div>`}
-function worldPanel(){const r=realmActive();const lock=phase==='fight'||!!P.pending||!!r;return `<div class="world-heading"><h2>Atlas of the Unseen</h2><small>${BIOMES.filter((b,i)=>realmRecord(i).crest).length}/6 realm crests</small></div>${r?realmRoutePanel():realmCompletion()}<div class="world-regions">${regions.map((reg,i)=>{const b=BIOMES[i],rec=realmRecord(i),unlocked=P.stage>=i*4+1;return `<section class="realm-card ${!unlocked?'locked':''}">${biomeBanner(i,rec.crest?'<small class="crest">♛ Crest earned</small>':'')}<div class="realm-card-body"><p>${b.intro}</p><div class="realm-progress"><span>${reg[1].filter(j=>P.owned[j]).length}/${reg[1].length} natives collected</span><span>${rec.clears} expedition${rec.clears===1?'':'s'} cleared</span></div><small>World boss: ${b.bossTitle} · ${D[reg[2]].name} · Lv.${Math.max(1,Math.ceil((i*4+1)/3))+1}</small><div class="row">${btn(unlocked?'Start expedition':`Unlock at stage ${i*4+1}`,`startRealm(${i})`,!unlocked||lock)}${btn('Classic hunt',`explore(${i})`,!unlocked||lock)}</div></div></section>`}).join('')}</div>${realmJournal()}`}
+function worldPanel(){if(fabledEvent())return '<section class="panel fabled-encounter-banner"><small>FABLED ENCOUNTER</small><h2>The Eternal Hunger</h2><p>Your original hunt is waiting. Resolve the rare encounter to return.</p><button class="primary" onclick="go(\'Hunt\')">Resume encounter</button></section>';const r=realmActive();const lock=phase==='fight'||!!P.pending||!!r;return `<div class="world-heading"><h2>Atlas of the Unseen</h2><small>${BIOMES.filter((b,i)=>realmRecord(i).crest).length}/6 realm crests</small></div>${r?realmRoutePanel():realmCompletion()}<div class="world-regions">${regions.map((reg,i)=>{const b=BIOMES[i],rec=realmRecord(i),unlocked=P.stage>=i*4+1;return `<section class="realm-card ${!unlocked?'locked':''}">${biomeBanner(i,rec.crest?'<small class="crest">♛ Crest earned</small>':'')}<div class="realm-card-body"><p>${b.intro}</p><div class="realm-progress"><span>${reg[1].filter(j=>P.owned[j]).length}/${reg[1].length} natives collected</span><span>${rec.clears} expedition${rec.clears===1?'':'s'} cleared</span></div><small>World boss: ${b.bossTitle} · ${D[reg[2]].name} · Lv.${Math.max(1,Math.ceil((i*4+1)/3))+1}</small><div class="row">${btn(unlocked?'Start expedition':`Unlock at stage ${i*4+1}`,`startRealm(${i})`,!unlocked||lock)}${btn('Classic hunt',`explore(${i})`,!unlocked||lock)}</div></div></section>`}).join('')}</div>${realmJournal()}`}
 function realmEncounterHeader(){const r=realmActive(),e=r?.encounter;if(!e)return '';return `<div class="realm-encounter-banner" style="background-image:linear-gradient(90deg,#101820ee,#10182077),url('${biomePath(r.region)}')"><div><small>LEG ${r.step+1}/3 · ${e.kind.toUpperCase()}</small><h2>${e.title}</h2><p>${climates[e.weather][0]} · Enemy Lv.${e.level} · ◈${realmHuntReward(e)}</p>${e.kind==='boss'?`<b>${BIOMES[r.region].affix}</b><div id="realm-boss-hp" class="world-boss-meter"></div>`:''}${r.boon?'<small>Lantern blessing · +12 starting mana</small>':''}</div></div>`}
 
 // Relic Arsenal: indices 0–4 are immutable legacy save/realm reward IDs.
@@ -231,7 +244,7 @@ const relicEffect=(u,key)=>relicDef(u?.e)?.effect?.key===key?relicDef(u.e).effec
 const RELIC_STATS={atkPct:'ATK',hpPct:'HP',armor:'Armor',resist:'Resist',speedPct:'Speed',crit:'Crit chance',dodge:'Dodge chance',abilityPct:'Ability power'};
 function relicBonusLabels(id){const item=relicDef(id);return Object.entries(item?.stats||{}).map(([key,value])=>({name:RELIC_STATS[key],value:'+'+Math.round(key.endsWith('Pct')?value*100:value)+(key.endsWith('Pct')||['crit','dodge'].includes(key)?'%':'')}))}
 const habitats=[['Woodland Grove',['Cryptid','Fae']],['Spirit Hollow',['Spectral','Yokai','Anomalous']],['Moonlit Lagoon',['Abyssal']],['Ancient Temple',['Mythic','Celestial','Infernal']]];
-const today=()=>new Date().toDateString(), fresh=()=>({date:today(),wins:0,captures:0,training:0,claimed:[]});let P={money:150,stage:1,wins:0,owned:{0:{l:1,x:0,m:0,e:-1},1:{l:1,x:0,m:0,e:-1},2:{l:1,x:0,m:0,e:-1}},team:[{i:0,r:4,c:3},{i:1,r:6,c:2},{i:2,r:5,c:4}],pending:null,relics:[],habitats:{},daily:fresh()};try{let p=JSON.parse(localStorage.getItem('cryptarium-beta-standalone'));if(p?.owned&&p.team)P=p}catch{}let storage=true;function save(){try{localStorage.setItem('cryptarium-beta-standalone',JSON.stringify(P))}catch{storage=false}}function daily(){if(P.daily.date!==today())P.daily=fresh()}
+const today=()=>new Date().toDateString(), fresh=()=>({date:today(),wins:0,captures:0,training:0,claimed:[]});let P={money:150,stage:1,wins:0,owned:{0:{l:1,x:0,m:0,e:-1},1:{l:1,x:0,m:0,e:-1},2:{l:1,x:0,m:0,e:-1}},team:[{i:0,r:4,c:3},{i:1,r:6,c:2},{i:2,r:5,c:4}],pending:null,relics:[],habitats:{},daily:fresh()};try{let p=JSON.parse(localStorage.getItem('cryptarium-beta-standalone'));if(p?.owned&&p.team)P=p}catch{}let storage=true;function save(){if(FABLED_PREVIEW)return;try{localStorage.setItem('cryptarium-beta-standalone',JSON.stringify(P))}catch{storage=false}}function daily(){if(P.daily.date!==today())P.daily=fresh()}
 const personalities=[['Bold',1,1.12],['Stalwart',1.15,1],['Swift',.95,1.08],['Calm',1.08,1.04],['Wild',.95,1.18]];
 const rollTrait=()=>Math.floor(Math.random()*personalities.length);
 function blood(o){if(!Number.isInteger(o.trait))o.trait=rollTrait();if(typeof o.anomaly!=='boolean')o.anomaly=false;return o}
@@ -285,7 +298,7 @@ function renameCreature(uid){let r=roster().find(r=>r.o.uid===uid);if(!r)return;
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 // Release is performed per UID, with a two-step review and a single save mutation.
-const RELEASE_BASE=[10,20,35,55];
+const RELEASE_BASE=[10,20,35,55,100];
 let releaseChoice=null,releaseNotice='';
 function releaseValue(i,o){return (RELEASE_BASE[D[i].rarity]||10)+Math.min(15,Math.max(0,Math.floor(Number(o.l)||1)-1)*3)+Math.min(2,Math.max(0,Math.floor(Number(o.m)||0)))*8}
 function releasePlan(uid){
@@ -339,6 +352,7 @@ function shardInfo(){return 'Earn 1 Soulshard at 5, 10 and 15 hunt wins each day
 let parentAChoice=null,parentBChoice=null,careChoice=null,hatchReveal=null;
 function compatibility(x,y){
  if(!x||!y)return {ok:false,reason:'Choose two collected creatures.'};
+ if(isFabled(x.i)||isFabled(y.i))return {ok:false,reason:'Fabled creatures can only be obtained through their rare encounters; they cannot breed.'};
  if(x.o.uid===y.o.uid)return {ok:false,reason:'Choose two different individuals.'};
  if(isHybrid(x.i)||isHybrid(y.i)){if(x.i!==y.i)return {ok:false,reason:'Only two original species can create a new hybrid. Identical hybrids can reproduce.'};}
  const a=ancestorIds(x.o),b=ancestorIds(y.o);
@@ -487,8 +501,28 @@ function sanctuaryPanel(){if(habitatOpen!==null)return habitatMapPanel(habitatOp
 }
 function nurseryClock(){if(tab!=='Sanctuary'||!document.querySelectorAll)return;const now=Date.now();document.querySelectorAll('[data-egg-clock]').forEach(el=>{const left=Math.max(0,+el.dataset.eggClock-now);el.textContent=left?timeRemaining(left)+' remaining':'Ready to hatch'});document.querySelectorAll('[data-egg-progress]').forEach(el=>{el.style.width=Math.min(100,Math.max(0,100-(+el.dataset.eggProgress-now)/Math.max(1,+el.dataset.eggDuration||60000)*100))+'%'});document.querySelectorAll('[data-egg-ready]').forEach(el=>{el.disabled=now<+el.dataset.eggReady||phase==='fight'||!!P.pending});const locked=phase==='fight'||!!P.pending;document.querySelectorAll('[data-care-uid]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careUid)?.o;if(!o)return;el.textContent=careLabel(o,now);el.disabled=locked||bondOf(o)>=BOND_MAX||!!careRemaining(o,now)});document.querySelectorAll('[data-care-reset]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careReset)?.o;el.disabled=!o||locked||bondOf(o)>=BOND_MAX||!careRemaining(o,now)||shardWallet()<CARE_RESET_COST})}
 
-function expedition(){if(phase==='fight'||P.pending||realmActive())return;endless=true;replay=true;area=(P.depth-1)%regions.length;phase='prep';delete P.defeatReport;setup();go('Hunt')}
-const $=id=>document.getElementById(id), view=$('view');let tab='Home',phase=P.pending?'win':P.defeatReport?'loss':'prep',selected=0,area=Math.min(5,Math.floor((P.stage-1)/4)),replay=false,units=[],speed=1,timer=null,round=0,logs=[],choice=null,seal=0;const current=()=>Math.min(5,Math.floor((P.stage-1)/4)),cap=()=>Math.min(6,3+Math.floor((P.stage-1)/4)),boss=()=>realmEncounter()?.kind==='boss'||(!replay&&P.stage%4===0);const power=o=>1+(o.l-1)*.12+o.m*.25;function xp(i,n){let o=P.owned[i];o.x+=n;while(o.x>=o.l*100){o.x-=o.l*100;o.l++}}function log(s){logs.unshift(s);logs=logs.slice(0,5);if(phase!=='fight'&&$('log'))$('log').textContent=logs.join(' · ')}
+const fabledEvent=()=>P.fabledEvent?.id===WENDIGO_ID?P.fabledEvent:null;
+const FABLED_INTRO='The forest falls silent. Something ancient is hungry.';
+function eventRandom(){try{const a=new Uint32Array(1);window.crypto.getRandomValues(a);return a[0]/4294967296}catch{return Math.random()}}
+function maybeStartFabled(roll){
+ if(fabledEvent()||area!==0||phase!=='prep'||P.pending||tab!=='Hunt'||realmActive()&&!realmEncounter())return false;
+ const n=roll===undefined?eventRandom():roll;if(!(n>=0&&n<FABLED_RATE))return false;
+ P.fabledEvent={id:WENDIGO_ID,intro:true,returnArea:area,returnReplay:replay,returnEndless:endless,returnWeather:weather,level:Math.max(1,Math.ceil(P.stage/6))};
+ phase='prep';round=0;logs=[];delete P.defeatReport;save();setup(false);render();return true;
+}
+let introTimer=null;
+function stopFabledIntro(){if(introTimer!==null){clearInterval(introTimer);introTimer=null}}
+function fabledIntroPanel(){return '<section class="fabled-intro" role="dialog" aria-modal="true" aria-label="Fabled encounter"><div class="fabled-intro-content"><span class="intro-sigil" aria-hidden="true">✦</span><p class="fabled-intro-text" aria-hidden="true" id="fabled-intro-text">'+FABLED_INTRO+'</p><span class="fabled-sr">'+FABLED_INTRO+'</span><button id="fabled-enter" class="fabled-enter" autofocus onclick="acceptFabledIntro()">Enter the fog</button></div></section>'}
+function typeFabledIntro(){stopFabledIntro();const el=$('fabled-intro-text');if(!el||motionReduced()||!document.querySelector)return;let n=0;el.textContent='';introTimer=setInterval(()=>{if(tab!=='Hunt'||!fabledEvent()?.intro){stopFabledIntro();return}el.textContent=FABLED_INTRO.slice(0,++n);if(n>=FABLED_INTRO.length)stopFabledIntro()},55)}
+function acceptFabledIntro(){if(!fabledEvent()?.intro||P.pending)return false;stopFabledIntro();P.fabledEvent.intro=false;save();render();return true}
+function concludeFabledEvent(){
+ const event=fabledEvent();if(!event||phase==='fight'||P.pending&&!P.pending.result)return false;
+ stopFabledIntro();P.pending=null;delete P.fabledEvent;delete P.defeatReport;area=event.returnArea;replay=!!event.returnReplay;endless=!!event.returnEndless;weather=event.returnWeather;phase='prep';round=0;logs=[];choice=null;seal=0;save();setup(false);go('Hunt');return true
+}
+function leaveFabledEncounter(){if(!fabledEvent()||phase==='fight'||P.pending)return false;if(typeof window.confirm==='function'&&!window.confirm('Leave this extremely rare Fabled encounter? It will not be available again until another event spawns.'))return false;return concludeFabledEvent()}
+function fabledEncounterHeader(){return '<section class="fabled-encounter-banner"><small>FABLED ENCOUNTER · HOLLOW WOODS</small><h2>The Wendigo</h2><strong class="fabled-title">THE ETERNAL HUNGER</strong><p>STALKING DREAD · '+fabledPassive+'</p><div id="fabled-boss-hp" class="fabled-boss-meter"><span>Health</span><div><i></i></div></div>'+(phase==='prep'?'<button class="fabled-leave" onclick="leaveFabledEncounter()">Leave encounter</button>':'')+'</section>'}
+function expedition(){if(phase==='fight'||P.pending||realmActive()||fabledEvent())return;endless=true;replay=true;area=(P.depth-1)%regions.length;phase='prep';delete P.defeatReport;setup();go('Hunt')}
+const $=id=>document.getElementById(id), view=$('view');let tab='Home',phase=P.pending?'win':P.defeatReport?'loss':'prep',selected=0,area=Math.min(5,Math.floor((P.stage-1)/4)),replay=false,units=[],speed=1,timer=null,round=0,logs=[],choice=null,seal=0;const current=()=>Math.min(5,Math.floor((P.stage-1)/4)),cap=()=>Math.min(6,3+Math.floor((P.stage-1)/4)),boss=()=>!!fabledEvent()||realmEncounter()?.kind==='boss'||(!replay&&P.stage%4===0);const power=o=>1+(o.l-1)*.12+o.m*.25;function xp(i,n){let o=P.owned[i];o.x+=n;while(o.x>=o.l*100){o.x-=o.l*100;o.l++}}function log(s){logs.unshift(s);logs=logs.slice(0,5);if(phase!=='fight'&&$('log'))$('log').textContent=logs.join(' · ')}
 let hybridFilter='all',hybridParent=-1,hybridPage=0;
 const HYBRID_PAGE_SIZE=24;
 function hybridAvailable(d){return d.parents.every(i=>!!P.owned[i])}
@@ -503,6 +537,7 @@ const cardMotionReduced=()=>cardMotionMode==='paused'||(cardMotionMode==='auto'&
 function toggleCardMotion(){cardMotionMode=cardMotionReduced()?'full':'paused';try{localStorage.setItem('cryptarium-beta-card-motion',cardMotionMode)}catch{}render()}
 const cardScenePath=i=>`assets/card-scenes/${String(i).padStart(2,'0')}.webp`;
 function cardBackdrop(d){
+ if(isFabled(d.id))return '<span class="card-scene fabled-scene" aria-hidden="true"><img class="card-scene-img" src="assets/fabled/wendigo-arena.webp" alt="" loading="lazy" decoding="async"><span class="card-scene-vignette"></span></span>';
  const locked=d.parents&&!hasDiscovered(d.id),base=locked?`assets/card-scenes/lineage-${Math.max(0,habitatHome(d.id))}.webp`:cardScenePath(d.parents?.[0]??d.id),other=d.parents&&!locked?cardScenePath(d.parents[1]):null;
  return `<span class="card-scene" aria-hidden="true"><img class="card-scene-img" src="${base}" alt="" loading="lazy" decoding="async">${other?`<img class="card-scene-img card-scene-second" src="${other}" alt="" loading="lazy" decoding="async">`:''}<span class="card-scene-vignette"></span></span>`;
 }
@@ -512,11 +547,11 @@ function cardVariantFX(o){
 }
 function codexFrame(d,o,extra=''){
  const origins=originsOf(d),a=SYNERGY_GLYPHS[origins[0]]?.[1]||'#b8c9b6',b=SYNERGY_GLYPHS[origins[1]||origins[0]]?.[1]||a,rare=isRareVariant(o),v=variantAccent(o);
- return `class="card codex-card ${extra}${d.parents?' codex-hybrid':''}${rare?' codex-variant card-variant-'+variantEffect(o)+' '+(cardMotionReduced()?'codex-still':'codex-live'):''}" style="--rarity:${colors[d.rarity]};--origin-a:${a};--origin-b:${b};--variant-color:${v}"`;
+ return `class="card codex-card ${extra}${d.parents?' codex-hybrid':''}${isFabled(d.id)?' codex-fabled '+(cardMotionReduced()?'codex-still':'codex-live'):''}${rare?' codex-variant card-variant-'+variantEffect(o)+' '+(cardMotionReduced()?'codex-still':'codex-live'):''}" style="--rarity:${colors[d.rarity]};--origin-a:${a};--origin-b:${b};--variant-color:${v}"`;
 }
 function codexSymbols(d,o){return `<div class="codex-symbols" aria-label="Creature types and rarity">${[...originsOf(d),d.role].map((type,k)=>{const [glyph,color]=SYNERGY_GLYPHS[type]||['◇','#b8c9b6'];return `<span class="codex-type ${k===originsOf(d).length?'codex-role':''}" title="${type}" aria-label="${type}" style="--type-color:${color}">${glyph}<span>${type}</span></span>`}).join('')}</div>`}
 function codexArt(d,o,content,label=''){
- return `<div class="art codex-art">${cardBackdrop(d)}${content}${cardVariantFX(o)}<div class="codex-art-top"><span class="codex-rarity">${R[d.rarity]}</span>${o?`<span class="codex-evolution" title="${FORMS[formIndex(o)]}" aria-label="Evolution tier ${evolutionRoman(o)}">${evolutionRoman(o)}</span>`:''}</div><div class="codex-art-bottom">${d.parents?'<span class="codex-hybrid-tag">✧ Hybrid</span>':''}${o&&(variantOf(o)!=='natural'||o.anomaly)?`<span class="codex-variant-tag">✦ ${variantLabel(o)}</span>`:''}${label?`<span class="codex-state">${label}</span>`:''}</div></div>`;
+ return `<div class="art codex-art">${cardBackdrop(d)}${content}${cardVariantFX(o)}${isFabled(d.id)?fabledCardAura():''}<div class="codex-art-top"><span class="codex-rarity">${R[d.rarity]}</span>${o?`<span class="codex-evolution" title="${FORMS[formIndex(o)]}" aria-label="Evolution tier ${evolutionRoman(o)}">${evolutionRoman(o)}</span>`:''}</div><div class="codex-art-bottom">${d.parents?'<span class="codex-hybrid-tag">✧ Hybrid</span>':isFabled(d.id)?'<span class="fabled-tag">✧ Fabled · 2 slots</span>':''}${o&&(variantOf(o)!=='natural'||o.anomaly)?`<span class="codex-variant-tag">✦ ${variantLabel(o)}</span>`:''}${label?`<span class="codex-state">${label}</span>`:''}</div></div>`;
 }
 function hybridNameKnown(i){return hasDiscovered(i)||(P.hybridPreviews||[]).includes(i)||P.eggs.some(e=>e.i===i)}
 function discoverHybridName(i){if(!isHybrid(i)||hybridNameKnown(i))return false;(P.hybridPreviews??=[]).push(i);return true}
@@ -543,7 +578,7 @@ function setHybridSearch(q){hybridSearch=String(q).slice(0,80);hybridPage=0;if(t
 
 // Keeper's Codex: presentation state only. No changes to persistent saves.
 const PRIMARY_NAV=[['Home','⌂','Home'],['World','✥','World'],['Hunt','⚔︎','Hunt'],['Bestiary','▤','Codex'],['Sanctuary','☾','Sanctuary']];
-const CODEX_TABS=['Bestiary','Hybrids','Collection','Relics'];
+const CODEX_TABS=['Bestiary','Fabled','Hybrids','Collection','Relics'];
 let bestiaryQuery='',bestiaryOwned=false,rosterQuery='',rosterFilter='all',rosterPage=0,hybridSearch='';
 const ROSTER_PAGE_SIZE=24;
 
@@ -761,7 +796,7 @@ function profileHomeBanner(){
 }
 function profileFavoriteShowcase(p){
  if(!p.favorite)return '<section class="panel keeper-favorite empty-favorite"><div class="favorite-empty-emblem" aria-hidden="true">☆</div><div><h3>Favorite creature</h3><p>Showcase a creature from your collection.</p><button onclick="openProfileSection(\'favorite\')">Choose favorite</button></div></section>';
- const {i,o}=p.favorite,d=D[i];return '<section class="keeper-favorite panel"><div class="favorite-heading"><h3>Favorite creature</h3><button onclick="openProfileSection(\'favorite\')">Change</button></div><article '+codexFrame(d,o,'keeper-favorite-card')+'>'+codexArt(d,o,portrait(i,o))+'<div class="favorite-info"><h3>'+safe(o.nick||d.name)+'</h3><small>'+safe(d.name)+' · #'+o.uid+' · Lv. '+o.l+'</small>'+codexSymbols(d,o)+'<div class="favorite-bond"><b>'+bondName(o)+'</b><small>'+bondOf(o)+'/'+BOND_MAX+' bond</small></div>'+(d.parents&&!hybridArtReady(i)?'<small>Lineage preview</small>':'')+'</div></article></section>';
+ const {i,o}=p.favorite,d=D[i];return '<section class="keeper-favorite panel"><div class="favorite-heading"><h3>Favorite creature</h3><button onclick="openProfileSection(\'favorite\')">Change</button></div><article '+codexFrame(d,o,'keeper-favorite-card')+'>'+codexArt(d,o,portrait(i,o))+'<div class="favorite-info"><h3>'+safe(o.nick||d.name)+'</h3>'+(isFabled(i)?'<strong class="fabled-title">'+d.title+'</strong>':'')+'<small>'+safe(d.name)+' · #'+o.uid+' · Lv. '+o.l+'</small>'+codexSymbols(d,o)+'<div class="favorite-bond"><b>'+bondName(o)+'</b><small>'+bondOf(o)+'/'+BOND_MAX+' bond</small></div>'+(d.parents&&!hybridArtReady(i)?'<small>Lineage preview</small>':'')+'</div></article></section>';
 }
 function profilePager(section,page,max){
  if(max===0)return '';
@@ -771,14 +806,14 @@ function profilePortraitResults(){
  const p=keeperProfile(),discovered=new Set(discoveredIds()),q=profilePortraitQuery.toLocaleLowerCase().trim();
  const rows=[null,...D.map(d=>d.id)].filter(i=>{
   if(i===null)return (profilePortraitFilter==='unlocked'||profilePortraitFilter==='all')&&'cryptarium tome default'.includes(q);
-  if(profilePortraitFilter==='unlocked'&&!discovered.has(i)||profilePortraitFilter==='originals'&&isHybrid(i)||profilePortraitFilter==='hybrids'&&!isHybrid(i))return false;
-  const d=D[i],known=discovered.has(i)||isHybrid(i)&&hybridNameKnown(i);
+  if(profilePortraitFilter==='unlocked'&&!discovered.has(i)||profilePortraitFilter==='originals'&&i>=BASE_COUNT||profilePortraitFilter==='hybrids'&&!isHybrid(i)||profilePortraitFilter==='fabled'&&!isFabled(i))return false;
+  const d=D[i],known=discovered.has(i)||isFabled(i)||isHybrid(i)&&hybridNameKnown(i);
   return (known?d.name+' '+originLabel(d):'undiscovered '+(isHybrid(i)?'hybrid':'creature')).toLocaleLowerCase().includes(q);
  });
  const max=Math.max(0,Math.ceil(rows.length/PROFILE_PAGE_SIZE)-1);profilePortraitPage=Math.min(profilePortraitPage,max);
  return '<small class="profile-results-count">'+rows.length+' portraits · '+ (discovered.size+1)+'/'+(D.length+1)+' unlocked</small><div class="profile-portrait-grid">'+rows.slice(profilePortraitPage*PROFILE_PAGE_SIZE,(profilePortraitPage+1)*PROFILE_PAGE_SIZE).map(i=>{
-  const unlocked=i===null||discovered.has(i),selected=p.avatar===i,name=i===null?'Cryptarium tome':unlocked||isHybrid(i)&&hybridNameKnown(i)?D[i].name:'Undiscovered '+(isHybrid(i)?'hybrid':'creature');
-  return '<button type="button" class="profile-portrait-option '+(selected?'is-equipped':'')+(unlocked?'':' is-locked')+'" aria-label="'+(unlocked?'Equip ':'Locked ')+safe(name)+' portrait" aria-pressed="'+selected+'" '+(unlocked?'onclick="equipProfilePortrait('+i+')"':'disabled')+'>'+profileIcon(i)+'<b>'+safe(name)+'</b><small>'+(selected?'Equipped':unlocked?'Available':isHybrid(i)?'Hatch to unlock':'Capture to unlock')+'</small></button>';
+  const unlocked=i===null||discovered.has(i),selected=p.avatar===i,name=i===null?'Cryptarium tome':unlocked||isFabled(i)||isHybrid(i)&&hybridNameKnown(i)?D[i].name:'Undiscovered '+(isHybrid(i)?'hybrid':'creature');
+  return '<button type="button" class="profile-portrait-option '+(selected?'is-equipped':'')+(unlocked?'':' is-locked')+'" aria-label="'+(unlocked?'Equip ':'Locked ')+safe(name)+' portrait" aria-pressed="'+selected+'" '+(unlocked?'onclick="equipProfilePortrait('+i+')"':'disabled')+'>'+profileIcon(i)+'<b>'+safe(name)+'</b><small>'+(selected?'Equipped':unlocked?'Available':isHybrid(i)?'Hatch to unlock':isFabled(i)?'Rare encounter':'Capture to unlock')+'</small></button>';
  }).join('')+'</div>'+(rows.length?'':'<p class="hint">No portraits match your search.</p>')+profilePager('portraits',profilePortraitPage,max);
 }
 function profileTitleResults(){
@@ -799,7 +834,7 @@ function profileFavoriteResults(){
 function profilePicker(){
  if(profileSection==='titles')return '<section class="panel profile-picker"><div class="profile-picker-heading"><div><h3>Achievement titles</h3><p>Earn titles by completing milestones. Claim Essence separately in Achievements.</p></div><button onclick="go(\'Achievements\')">Achievements</button></div><label class="profile-filter">Show<select onchange="filterProfileTitles(this.value)">'+[['all','All titles'],['unlocked','Unlocked'],['locked','Locked']].map(([v,n])=>'<option value="'+v+'" '+(profileTitleFilter===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label><div id="profile-results">'+profileTitleResults()+'</div></section>';
  if(profileSection==='favorite')return '<section class="panel profile-picker"><h3>Choose your companion</h3><p>Choose any owned individual, including reserves. Its appearance follows its evolution and variant.</p><label class="profile-filter">Search creatures<input type="search" autocomplete="off" placeholder="Name, nickname or variant…" value="'+safe(profileFavoriteQuery)+'" oninput="searchProfileFavorite(this.value)"></label><div id="profile-results">'+profileFavoriteResults()+'</div></section>';
- return '<section class="panel profile-picker"><h3>Creature portraits</h3><p>Collect a species to unlock its portrait permanently. Hatch hybrids to reveal their portraits.</p><div class="profile-portrait-controls"><label class="profile-filter">Search<input type="search" autocomplete="off" placeholder="Creature name…" value="'+safe(profilePortraitQuery)+'" oninput="searchProfilePortraits(this.value)"></label><label class="profile-filter">Show<select onchange="filterProfilePortraits(this.value)">'+[['unlocked','Unlocked'],['originals','Originals'],['hybrids','Hybrids'],['all','All portraits']].map(([v,n])=>'<option value="'+v+'" '+(profilePortraitFilter===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="profile-results">'+profilePortraitResults()+'</div></section>';
+ return '<section class="panel profile-picker"><h3>Creature portraits</h3><p>Collect a species to unlock its portrait permanently. Hatch hybrids to reveal their portraits.</p><div class="profile-portrait-controls"><label class="profile-filter">Search<input type="search" autocomplete="off" placeholder="Creature name…" value="'+safe(profilePortraitQuery)+'" oninput="searchProfilePortraits(this.value)"></label><label class="profile-filter">Show<select onchange="filterProfilePortraits(this.value)">'+[['unlocked','Unlocked'],['originals','Originals'],['hybrids','Hybrids'],['fabled','Fabled'],['all','All portraits']].map(([v,n])=>'<option value="'+v+'" '+(profilePortraitFilter===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="profile-results">'+profilePortraitResults()+'</div></section>';
 }
 function profilePanel(){
  const p=keeperProfile(),titleCount=profileTitles().filter(t=>t.unlocked).length;
@@ -808,7 +843,7 @@ function profilePanel(){
 function openProfileSection(section){if(!['portraits','titles','favorite'].includes(section))return;profileSection=section;profileNotice='';if(tab!=='Profile'){go('Profile');return}render();jumpSection('profile-picker')}
 function refreshProfileResults(){if(tab==='Profile')$('profile-results').innerHTML=profileSection==='titles'?profileTitleResults():profileSection==='favorite'?profileFavoriteResults():profilePortraitResults()}
 function searchProfilePortraits(q){profilePortraitQuery=String(q).slice(0,80);profilePortraitPage=0;refreshProfileResults()}
-function filterProfilePortraits(f){if(!['unlocked','originals','hybrids','all'].includes(f))return;profilePortraitFilter=f;profilePortraitPage=0;refreshProfileResults()}
+function filterProfilePortraits(f){if(!['unlocked','originals','hybrids','fabled','all'].includes(f))return;profilePortraitFilter=f;profilePortraitPage=0;refreshProfileResults()}
 function searchProfileFavorite(q){profileFavoriteQuery=String(q).slice(0,80);profileFavoritePage=0;refreshProfileResults()}
 function filterProfileTitles(f){if(!['all','unlocked','locked'].includes(f))return;profileTitleFilter=f;refreshProfileResults()}
 function setProfilePage(section,page){if(!Number.isInteger(page)||profileSection!==section)return;if(section==='portraits')profilePortraitPage=Math.max(0,page);else if(section==='favorite')profileFavoritePage=Math.max(0,page);else return;refreshProfileResults();jumpSection('profile-picker')}
@@ -818,19 +853,24 @@ function codexTabs(){return `<div class="codex-tabs" role="group" aria-label="Co
 function jumpSection(id){$(id)?.scrollIntoView?.({block:'start',behavior:reducedMotion.matches?'instant':'smooth'})}
 function keeperStats(){return `<div class="resource essence"><span class="resource-icon" aria-hidden="true">◈</span><div><small>Essence</small><b>${P.money.toLocaleString('en-US')}</b></div></div><div class="resource soulshards" title="Rare currency for breeding and resetting care"><span class="resource-icon" aria-hidden="true">✦</span><div><small>Soulshards</small><b>${shardWallet().toLocaleString('en-US')}</b></div></div><div class="resource"><small>Keeper level</small><b>${1+Math.floor(P.wins/3)}</b></div><div class="resource"><small>Originals</small><b>${speciesCount()}<span>/28</span></b></div><div class="resource"><small>Hybrids</small><b>${hybridCount()}<span>/${HYBRID_COUNT}</span></b></div>`}
 function homePanel(){
- const run=realmActive(),region=run?.region??current(),questLabels=DAILY_QUESTS,ready=P.eggs.filter(e=>Date.now()>=e.ready).length;
- const objective=P.pending?'Resolve capture':phase==='loss'?'Review defeat':run?'Resume realm expedition':'Continue campaign';const readyCount=readyAchievements().length;
- return `<div class="keeper-hub"><div class="emblem-hero"><img class="game-emblem" src="assets/brand/cryptarium-emblem.webp" alt="Cryptarium emblem: a gilded tome, violet magic, moon phases and a bloodline crest" width="1536" height="1024" fetchpriority="high" decoding="async"></div><section class="keeper-hero" style="--hero-bg:url('${biomePath(region)}')"><div class="hero-copy"><span class="hero-context">${run?'Expedition · Leg '+(run.step+1)+'/3':'Campaign · Stage '+P.stage}</span><h2>${regions[region][0]}</h2><p>${P.pending?'A creature awaits your binding ritual.':run?'Your expedition is still in progress.':BIOMES[region].intro}</p><button class="primary hero-cta" onclick="${run?'resumeRealm()':"go('Hunt')"}">${objective} <span aria-hidden="true">›</span></button></div></section></div>${profileHomeBanner()}<div class="home-links"><button class="home-link menu-collection" aria-label="Collection" aria-describedby="home-collection-count" onclick="go('Collection')"><span class="home-link-glyph" aria-hidden="true">▤</span><span class="home-link-copy"><b>Collection</b><small id="home-collection-count">${roster().length} individuals</small></span><span class="home-link-arrow" aria-hidden="true">›</span></button><button class="home-link menu-hybrids" aria-label="Hybrids" aria-describedby="home-hybrid-count" onclick="go('Hybrids')"><span class="home-link-glyph" aria-hidden="true">✧</span><span class="home-link-copy"><b>Hybrids</b><small id="home-hybrid-count">${hybridCount()}/${HYBRID_COUNT} discovered</small></span><span class="home-link-arrow" aria-hidden="true">›</span></button><button class="home-link menu-nursery" aria-label="Nursery" aria-describedby="home-nursery-count" onclick="go('Sanctuary');jumpSection('nursery-section')"><span class="home-link-glyph" aria-hidden="true">◈</span><span class="home-link-copy"><b>Nursery</b><small id="home-nursery-count">${ready?ready+' ready to hatch':P.eggs.length+'/3 eggs'}</small></span><span class="home-link-arrow" aria-hidden="true">›</span></button><button class="home-link achievement-home-link menu-achievements" aria-label="Achievements" aria-describedby="home-achievement-count" onclick="go('Achievements')"><span class="home-link-glyph" aria-hidden="true">♜</span><span class="home-link-copy"><b>Achievements</b><small id="home-achievement-count">${readyCount?readyCount+' rewards ready':(P.achievements?.claimed||[]).length+'/'+ACHIEVEMENTS.length+' claimed'}</small></span><span class="home-link-arrow" aria-hidden="true">›</span></button></div><section class="panel daily-panel"><div class="section-heading"><h2>Daily quests</h2><small>${P.daily.claimed.length}/3 claimed</small></div>${questLabels.map(([k,name,n,v])=>{const progress=Math.min(n,P.daily[k]),claimed=P.daily.claimed.includes(k);return `<div class="quest-row"><div><b>${name}</b><small>${progress}/${n} · ◈ ${v}</small><div class="meter"><i style="width:${progress/n*100}%"></i></div></div>${btn(claimed?'Claimed':'Claim',`quest('${k}',${n},${v})`,progress<n||claimed)}</div>`}).join('')}</section><section class="panel shard-panel"><div class="section-heading"><h2>✦ Earn Soulshards</h2><small>${Math.min(15,P.daily.wins)}/15 daily wins</small></div><div class="shard-milestones">${[5,10,15].map(n=>'<span class="'+(P.daily.wins>=n?'reached':'')+'">'+(P.daily.wins>=n?'✓':'✦')+' '+n+' wins</span>').join('')}</div><p>${shardInfo()}</p></section><section class="panel endless-card"><div><h2>Endless expeditions</h2><p>Depth ${P.depth} · Record ${P.bestDepth}</p></div>${btn('Enter the endless veil','expedition()',phase==='fight'||!!P.pending||!!run)}</section>${run?`<section class="panel active-expedition"><h2>Active expedition</h2><p>${regions[run.region][0]} · Leg ${run.step+1}/3</p>${btn('View route','resumeRealm()')}</section>`:''}<p class="save-note">${storage?'Local save enabled':'Session only: storage unavailable'}</p>`
+ const run=realmActive(),region=fabledEvent()?0:run?.region??current(),questLabels=DAILY_QUESTS,ready=P.eggs.filter(e=>Date.now()>=e.ready).length;
+ const objective=P.pending?'Resolve capture':phase==='loss'?'Review defeat':fabledEvent()?'Resume Fabled encounter':run?'Resume realm expedition':'Continue campaign';const readyCount=readyAchievements().length;
+ return `<div class="keeper-hub"><div class="emblem-hero"><img class="game-emblem" src="assets/brand/cryptarium-emblem.webp" alt="Cryptarium emblem: a gilded tome, violet magic, moon phases and a bloodline crest" width="1536" height="1024" fetchpriority="high" decoding="async"></div><section class="keeper-hero" style="--hero-bg:url('${biomePath(region)}')"><div class="hero-copy"><span class="hero-context">${run?'Expedition · Leg '+(run.step+1)+'/3':'Campaign · Stage '+P.stage}</span><h2>${regions[region][0]}</h2><p>${P.pending?'A creature awaits your binding ritual.':run?'Your expedition is still in progress.':BIOMES[region].intro}</p><button class="primary hero-cta" onclick="${run&&!fabledEvent()?'resumeRealm()':"go('Hunt')"}">${objective} <span aria-hidden="true">›</span></button></div></section></div>${profileHomeBanner()}<div class="home-links"><button class="home-link menu-collection" aria-label="Collection" aria-describedby="home-collection-count" onclick="go('Collection')"><span class="home-link-glyph" aria-hidden="true">▤</span><span class="home-link-copy"><b>Collection</b><small id="home-collection-count">${roster().length} individuals</small></span><span class="home-link-arrow" aria-hidden="true">›</span></button><button class="home-link menu-hybrids" aria-label="Hybrids" aria-describedby="home-hybrid-count" onclick="go('Hybrids')"><span class="home-link-glyph" aria-hidden="true">✧</span><span class="home-link-copy"><b>Hybrids</b><small id="home-hybrid-count">${hybridCount()}/${HYBRID_COUNT} discovered</small></span><span class="home-link-arrow" aria-hidden="true">›</span></button><button class="home-link menu-nursery" aria-label="Nursery" aria-describedby="home-nursery-count" onclick="go('Sanctuary');jumpSection('nursery-section')"><span class="home-link-glyph" aria-hidden="true">◈</span><span class="home-link-copy"><b>Nursery</b><small id="home-nursery-count">${ready?ready+' ready to hatch':P.eggs.length+'/3 eggs'}</small></span><span class="home-link-arrow" aria-hidden="true">›</span></button><button class="home-link achievement-home-link menu-achievements" aria-label="Achievements" aria-describedby="home-achievement-count" onclick="go('Achievements')"><span class="home-link-glyph" aria-hidden="true">♜</span><span class="home-link-copy"><b>Achievements</b><small id="home-achievement-count">${readyCount?readyCount+' rewards ready':(P.achievements?.claimed||[]).length+'/'+ACHIEVEMENTS.length+' claimed'}</small></span><span class="home-link-arrow" aria-hidden="true">›</span></button></div><section class="panel daily-panel"><div class="section-heading"><h2>Daily quests</h2><small>${P.daily.claimed.length}/3 claimed</small></div>${questLabels.map(([k,name,n,v])=>{const progress=Math.min(n,P.daily[k]),claimed=P.daily.claimed.includes(k);return `<div class="quest-row"><div><b>${name}</b><small>${progress}/${n} · ◈ ${v}</small><div class="meter"><i style="width:${progress/n*100}%"></i></div></div>${btn(claimed?'Claimed':'Claim',`quest('${k}',${n},${v})`,progress<n||claimed)}</div>`}).join('')}</section><section class="panel shard-panel"><div class="section-heading"><h2>✦ Earn Soulshards</h2><small>${Math.min(15,P.daily.wins)}/15 daily wins</small></div><div class="shard-milestones">${[5,10,15].map(n=>'<span class="'+(P.daily.wins>=n?'reached':'')+'">'+(P.daily.wins>=n?'✓':'✦')+' '+n+' wins</span>').join('')}</div><p>${shardInfo()}</p></section><section class="panel endless-card"><div><h2>Endless expeditions</h2><p>Depth ${P.depth} · Record ${P.bestDepth}</p></div>${btn('Enter the endless veil','expedition()',phase==='fight'||!!P.pending||!!run||!!fabledEvent())}</section>${run?`<section class="panel active-expedition"><h2>Active expedition</h2><p>${regions[run.region][0]} · Leg ${run.step+1}/3</p>${btn('View route','resumeRealm()')}</section>`:''}<p class="save-note">${FABLED_PREVIEW?'Preview only · game progress is not saved':storage?'Local save enabled':'Session only: storage unavailable'}</p>`
 }
 function matchesSearch(d,q,o){return [d.name,originLabel(d),d.role,R[d.rarity],o?.nick||'',o?variantLabel(o):'',d.parents?lineageLabel(d):''].join(' ').toLocaleLowerCase().includes(q.toLocaleLowerCase().trim())}
 function bestiaryResults(){const list=D.slice(0,BASE_COUNT).filter(d=>(!bestiaryOwned||P.owned[d.id])&&matchesSearch(d,bestiaryQuery,P.owned[d.id]));return `<div class="results-count">${list.length} of ${BASE_COUNT} species</div><div class="cards bestiary-cards">${list.map(d=>P.owned[d.id]?ownedSpeciesCard(d):hasDiscovered(d.id)?`<article ${codexFrame(d,null,'released-discovery-card')}>${codexArt(d,null,portrait(d.id))}<b>${d.name}</b>${codexSymbols(d)}<small class="released-discovery">Discovered · not owned</small></article>`:`<article ${codexFrame(d,null,'undiscovered')}>${codexArt(d,null,'<span aria-hidden="true">?</span>')}<b>Undiscovered</b>${codexSymbols(d)}</article>`).join('')||'<p class="empty-state">No matching species.</p>'}</div>`}
 function setBestiaryQuery(q){bestiaryQuery=String(q).slice(0,80);if(tab==='Bestiary')$('bestiary-results').innerHTML=bestiaryResults()}
 function setBestiaryOwned(v){bestiaryOwned=v==='owned';if(tab==='Bestiary')$('bestiary-results').innerHTML=bestiaryResults()}
+function fabledCardAura(){return '<span class="fabled-aura" aria-hidden="true"><i class="fabled-aura-ring"></i><i class="fabled-aura-ring second"></i><i class="fabled-fog"></i>'+Array.from({length:10},(_,i)=>'<i class="fabled-ember" style="--fx:'+((i*31+9)%91)+'%;--fd:'+(-i*.73)+'s;--ft:'+(3.4+i%4*.7)+'s"></i>').join('')+'</span>'}
+function fabledPanel(){
+ const d=D[WENDIGO_ID],o=P.owned[d.id],known=hasDiscovered(d.id);
+ return '<div class="section-heading codex-heading"><div><h2>Fabled</h2><small>'+fabledCount()+'/1 discovered</small></div></div><section class="panel fabled-codex-intro"><h3>The Fabled</h3><p>Beyond Legendary. Fabled creatures occupy two adjacent hexes and two formation slots. They cannot be bred.</p></section><div class="fabled-codex-grid">'+(o?ownedSpeciesCard(d)+'<section class="panel"><p class="fabled-lore">'+d.lore+'</p><div class="fabled-passive"><b>STALKING DREAD</b><small>'+fabledPassive+'</small></div><small>Event appearance: 0.05% per Hollow Woods hunt (1 in 2,000).</small></section>':'<article '+codexFrame(d,null,'fabled-legend-card')+'>'+codexArt(d,null,portrait(d.id))+'<h2>'+d.name+'</h2><strong class="fabled-title">'+d.title+'</strong>'+codexSymbols(d)+'<p class="fabled-lore">'+d.lore+'</p><small>'+ (known?'Discovered · not currently owned':'Undiscovered · rare Hollow Woods encounter')+'</small><div class="fabled-passive"><b>STALKING DREAD</b><small>'+fabledPassive+'</small></div><small>Event appearance: 0.05% per Hollow Woods hunt (1 in 2,000).</small></article>')+'</div>';
+}
 function bestiaryPanel(){return `<div class="section-heading codex-heading"><div><h2>Bestiary</h2><small>${speciesCount()}/${BASE_COUNT} original species discovered</small></div></div><div class="codex-controls"><label>Search<input type="search" autocomplete="off" placeholder="Name, origin, role…" value="${safe(bestiaryQuery)}" oninput="setBestiaryQuery(this.value)"></label><label>Collection<select onchange="setBestiaryOwned(this.value)"><option value="all" ${!bestiaryOwned?'selected':''}>All species</option><option value="owned" ${bestiaryOwned?'selected':''}>Currently owned</option></select></label></div><div id="bestiary-results">${bestiaryResults()}</div>`}
 function rosterResults(){
  const list=roster().filter(({i,o})=>matchesSearch(D[i],rosterQuery,o)&&(rosterFilter==='all'||rosterFilter==='active'&&P.owned[i]===o||rosterFilter==='reserve'&&P.owned[i]!==o||rosterFilter==='hybrids'&&isHybrid(i)||rosterFilter==='variants'&&isRareVariant(o)));
  const max=Math.max(0,Math.ceil(list.length/ROSTER_PAGE_SIZE)-1);rosterPage=Math.min(rosterPage,max);const page=list.slice(rosterPage*ROSTER_PAGE_SIZE,(rosterPage+1)*ROSTER_PAGE_SIZE);
- return `<div class="results-count">${list.length} individuals · Page ${rosterPage+1} of ${max+1}</div><div class="cards blood-roster">${page.map(({i,o})=>`<article ${codexFrame(D[i],o,'individual-card')}>${codexArt(D[i],o,portrait(i,o),P.owned[i]===o?'Active':'Reserve')}<b class="creature-name">${safe(o.nick||D[i].name)}</b><small>${D[i].name} #${o.uid} · Lv.${o.l}</small>${codexSymbols(D[i],o)}<p class="creature-subline">${personalities[o.trait][0]}</p><details class="creature-details"><summary>Bloodline &amp; bond</summary>${individualDetails(o)}${unitStatsHtml(D[i],o)}</details>${relicSlot(i,o)}<div class="card-actions">${btn('Nickname','renameCreature('+o.uid+')')}${btn(P.owned[i]===o?'Active':'Activate','activate('+i+','+o.uid+')',P.owned[i]===o||phase==='fight'||!!P.pending)}${releaseButton(i,o)}</div></article>`).join('')||'<p class="empty-state">No matching individuals.</p>'}</div><div class="hybrid-pager">${btn('Previous','setRosterPage('+(rosterPage-1)+')',rosterPage===0)}${btn('Next','setRosterPage('+(rosterPage+1)+')',rosterPage>=max)}</div>`
+ return `<div class="results-count">${list.length} individuals · Page ${rosterPage+1} of ${max+1}</div><div class="cards blood-roster">${page.map(({i,o})=>`<article ${codexFrame(D[i],o,'individual-card')}>${codexArt(D[i],o,portrait(i,o),P.owned[i]===o?'Active':'Reserve')}<b class="creature-name">${safe(o.nick||D[i].name)}</b>${isFabled(i)?'<strong class="fabled-title">'+D[i].title+'</strong>':''}<small>${D[i].name} #${o.uid} · Lv.${o.l}</small>${codexSymbols(D[i],o)}<p class="creature-subline">${personalities[o.trait][0]}</p><details class="creature-details"><summary>Bloodline &amp; bond</summary>${individualDetails(o)}${unitStatsHtml(D[i],o)}</details>${relicSlot(i,o)}<div class="card-actions">${btn('Nickname','renameCreature('+o.uid+')')}${btn(P.owned[i]===o?'Active':'Activate','activate('+i+','+o.uid+')',P.owned[i]===o||phase==='fight'||!!P.pending)}${releaseButton(i,o)}</div></article>`).join('')||'<p class="empty-state">No matching individuals.</p>'}</div><div class="hybrid-pager">${btn('Previous','setRosterPage('+(rosterPage-1)+')',rosterPage===0)}${btn('Next','setRosterPage('+(rosterPage+1)+')',rosterPage>=max)}</div>`
 }
 function setRosterQuery(q){rosterQuery=String(q).slice(0,80);rosterPage=0;if(tab==='Collection')$('roster-results').innerHTML=rosterResults()}
 function setRosterFilter(f){if(!['all','active','reserve','hybrids','variants'].includes(f))return;rosterFilter=f;rosterPage=0;if(tab==='Collection')$('roster-results').innerHTML=rosterResults()}
@@ -839,31 +879,42 @@ function rosterPanel(){return `<div class="section-heading codex-heading"><div><
 function showSpeciesVariants(i){rosterFilter='variants';rosterQuery=D[i].name;rosterPage=0;go('Collection')}
 function ownedSpeciesCard(d){
  const o=P.owned[d.id],stats=combatStats(d.id,o),reserveVariants=(P.reserve[d.id]||[]).filter(isRareVariant).length;
- return `<article ${codexFrame(d,o,'species-card')}>${codexArt(d,o,portrait(d.id,o))}<b class="creature-name">${d.name}${o.anomaly?' ✦':''}</b>${codexSymbols(d,o)}${reserveVariants?`<button class="reserve-variant-link" onclick="showSpeciesVariants(${d.id})">✦ ${reserveVariants} variant${reserveVariants===1?'':'s'} in reserve</button>`:''}<div class="level-line"><b>Lv.${o.l}</b><small>${FORMS[o.m]}</small></div><div class="meter xp-meter"><i style="width:${o.x/(o.l*100)*100}%"></i></div><div class="stat-pair"><span>HP <b>${Math.round(stats.max)}</b></span><span>ATK <b>${Math.round(stats.atk)}</b></span></div>${d.parents?`<small class="lineage-caption">${lineageLabel(d)}${hybridArtReady(d.id)?'':' · Artwork pending'}</small>`:''}<div class="card-actions">${btn('Train · ◈'+TRAIN_COST,'train('+d.id+')',P.money<TRAIN_COST||phase==='fight'||!!P.pending)}${o.m<2?btn((o.m?'Ascend':'Awaken')+' · ◈'+EVOLUTION_COST[o.m],'manifest('+d.id+')',o.l<(o.m?6:3)||P.money<EVOLUTION_COST[o.m]||phase==='fight'||!!P.pending):'<span class="max-form">Ascendant</span>'}</div><details class="creature-details"><summary>Stats &amp; bloodline</summary>${d.parents?`<p class="hybrid-lore">${d.lore}</p>`:''}${individualDetails(o)}${unitStatsHtml(d,o)}</details>${relicSlot(d.id,o)}</article>`
+ return `<article ${codexFrame(d,o,'species-card')}>${codexArt(d,o,portrait(d.id,o))}<b class="creature-name">${d.name}${o.anomaly?' ✦':''}</b>${isFabled(d.id)?'<strong class="fabled-title">'+d.title+'</strong>':''}${codexSymbols(d,o)}${reserveVariants?`<button class="reserve-variant-link" onclick="showSpeciesVariants(${d.id})">✦ ${reserveVariants} variant${reserveVariants===1?'':'s'} in reserve</button>`:''}<div class="level-line"><b>Lv.${o.l}</b><small>${FORMS[o.m]}</small></div><div class="meter xp-meter"><i style="width:${o.x/(o.l*100)*100}%"></i></div><div class="stat-pair"><span>HP <b>${Math.round(stats.max)}</b></span><span>ATK <b>${Math.round(stats.atk)}</b></span></div>${d.parents?`<small class="lineage-caption">${lineageLabel(d)}${hybridArtReady(d.id)?'':' · Artwork pending'}</small>`:''}<div class="card-actions">${btn('Train · ◈'+TRAIN_COST,'train('+d.id+')',P.money<TRAIN_COST||phase==='fight'||!!P.pending)}${o.m<2?btn((o.m?'Ascend':'Awaken')+' · ◈'+EVOLUTION_COST[o.m],'manifest('+d.id+')',o.l<(o.m?6:3)||P.money<EVOLUTION_COST[o.m]||phase==='fight'||!!P.pending):'<span class="max-form">Ascendant</span>'}</div><details class="creature-details"><summary>Stats &amp; bloodline</summary>${d.parents||isFabled(d.id)?`<p class="hybrid-lore">${d.lore}</p>`:''}${individualDetails(o)}${unitStatsHtml(d,o)}</details>${relicSlot(d.id,o)}</article>`
 }
 // Formation editor: selected species and bench search are UI-only, never stored in the save.
 let formationPicked=false,formationMessage='',benchQuery='',benchPage=0;
 const BENCH_PAGE_SIZE=18;
 const formationEditable=()=>phase==='prep'&&!P.pending;
 const formationMember=i=>P.team.find(f=>f.i===i);
+const footprint=(u)=>isFabled(u.i)?[{r:u.r,c:u.c},{r:u.r,c:u.c+1}]:[{r:u.r,c:u.c}];
+const occupies=(u,r,c)=>u.r===r&&(u.c===c||isFabled(u.i)&&u.c+1===c);
+const formationAt=(r,c)=>P.team.find(f=>occupies(f,r,c));
+function fitsFootprint(u,r,c,others,minRow=0){
+ const pair=footprint({i:u.i,r,c});
+ return pair.every(p=>Number.isInteger(p.r)&&Number.isInteger(p.c)&&p.r>=minRow&&p.r<8&&p.c>=0&&p.c<7&&!others.some(v=>occupies(v,p.r,p.c)));
+}
+function validFormation(list=P.team){
+ return teamSlots(list)<=cap()&&new Set(list.map(f=>f.i)).size===list.length&&list.every((f,i)=>P.owned[f.i]&&fitsFootprint(f,f.r,f.c,list.filter((_,j)=>j!==i),4));
+}
+function formationReject(message){formationMessage=message;const el=$('formation-instruction');if(el)el.textContent=message;return false}
 const formationName=i=>P.owned[i]?.nick||D[i]?.name||'Creature';
 function formationInstruction(){
  if(!formationPicked)return formationMessage||'Tap a creature or select a bench card.';
  const name=formationName(selected),deployed=formationMember(selected);
- return deployed?name+' selected. Tap an empty marker to move, or another creature to swap.'
-  :P.team.length>=cap()?name+' selected. Tap a deployed creature to replace it.'
-  :name+' selected. Tap a marker to deploy, or a creature to replace it.';
+ return deployed?name+' selected. Tap an empty marker to move, or another creature to swap.'+(isFabled(selected)?' Needs two adjacent hexes.':'')
+  :teamSlots()+slotCost(selected)>cap()?name+' selected. Tap a deployed creature to replace it, or bench another creature to free slots.'
+  :name+' selected. Tap a marker to deploy, or a creature to replace it.'+(isFabled(selected)?' Needs two adjacent hexes.':'');
 }
 const formationQuickLabel=()=>formationMember(selected)?'Bench':'Deploy';
-const formationQuickVisible=()=>formationPicked&&(!!formationMember(selected)||P.team.length<cap());
-function formationQuickAction(){if(!formationEditable()||!formationPicked)return;if(formationMember(selected))removeDeployed(selected);else if(P.team.length<cap())quickDeploy(selected)}
+const formationQuickVisible=()=>formationPicked&&(!!formationMember(selected)||teamSlots()+slotCost(selected)<=cap());
+function formationQuickAction(){if(!formationEditable()||!formationPicked)return;if(formationMember(selected))removeDeployed(selected);else if(teamSlots()+slotCost(selected)<=cap())quickDeploy(selected)}
 function formationStatus(){return `<div class="formation-instructions"><span id="formation-instruction" role="status" aria-live="polite">${safe(formationInstruction())}</span><div class="formation-status-actions"><button id="formation-quick" type="button" ${formationQuickVisible()?'':'hidden'} onclick="formationQuickAction()">${formationQuickLabel()}</button><button id="formation-clear" type="button" ${formationPicked?'':'hidden'} onclick="clearFormationPick()">Cancel</button></div></div>`}
 function formationCard(i,onField){
- const o=P.owned[i],d=D[i],picked=formationPicked&&selected===i,full=P.team.length>=cap(),name=safe(formationName(i));
- return `<article class="formation-card ${picked?'is-picked':''}" style="--unit-rarity:${colors[d.rarity]}"><button type="button" class="formation-pick" id="formation-pick-${i}" aria-label="Select ${name}" aria-pressed="${picked}" onclick="selectUnit(${i},true)"><span class="formation-portrait">${cardBackdrop(d)}${portrait(i,o)}</span><span class="formation-name">${name}</span><small>Lv.${o.l} · ${d.role}</small>${isRareVariant(o)?`<span class="formation-variant" style="--variant-color:${variantAccent(o)}">✦ ${variantLabel(o)}</span>`:''}</button>${relicSlot(i,o,true)}<button type="button" id="formation-action-${i}" class="formation-action ${onField?'send-bench':'send-field'}" aria-label="${onField?'Bench':full?'Choose replacement for':'Deploy'} ${name}" onclick="${onField?'removeDeployed':'quickDeploy'}(${i})">${onField?'↙ Bench':full?'Choose slot':'＋ Deploy'}</button></article>`
+ const o=P.owned[i],d=D[i],picked=formationPicked&&selected===i,full=teamSlots()+slotCost(i)>cap(),name=safe(formationName(i));
+ return `<article class="formation-card ${isFabled(i)?'fabled-formation-card ':''}${picked?'is-picked':''}" style="--unit-rarity:${colors[d.rarity]}"><button type="button" class="formation-pick" id="formation-pick-${i}" aria-label="Select ${name}" aria-pressed="${picked}" onclick="selectUnit(${i},true)"><span class="formation-portrait">${cardBackdrop(d)}${portrait(i,o)}</span><span class="formation-name">${name}</span><small>Lv.${o.l} · ${d.role}</small>${isFabled(i)?'<span class="fabled-slot-label">Fabled · 2 slots</span>':''}${isRareVariant(o)?`<span class="formation-variant" style="--variant-color:${variantAccent(o)}">✦ ${variantLabel(o)}</span>`:''}</button>${relicSlot(i,o,true)}<button type="button" id="formation-action-${i}" class="formation-action ${onField?'send-bench':'send-field'}" aria-label="${onField?'Bench':full?'Choose replacement for':'Deploy'} ${name}" onclick="${onField?'removeDeployed':'quickDeploy'}(${i})">${onField?'↙ Bench':full?'Choose slot':'＋ Deploy'}</button></article>`
 }
 function deployedCards(){
- return P.team.map(f=>formationCard(f.i,true)).join('')+Array.from({length:Math.max(0,cap()-P.team.length)},()=>'<div class="formation-empty"><span aria-hidden="true">＋</span><small>Empty slot</small></div>').join('')
+ return P.team.map(f=>formationCard(f.i,true)).join('')+Array.from({length:Math.max(0,cap()-teamSlots())},()=>'<div class="formation-empty"><span aria-hidden="true">＋</span><small>Empty slot</small></div>').join('')
 }
 function benchResults(){
  const bench=Object.keys(P.owned).map(Number).filter(i=>!formationMember(i)&&matchesSearch(D[i],benchQuery,P.owned[i])).sort((a,b)=>P.owned[b].l-P.owned[a].l||D[b].rarity-D[a].rarity||a-b);
@@ -877,14 +928,14 @@ function formationStats(){
  if(!P.owned[selected])return '';
  const d=D[selected];return `<details class="selected-species"><summary>${safe(formationName(selected))} · Combat stats</summary>${unitStatsHtml(d,P.owned[selected])}</details>`
 }
-function deploymentPanel(){return `<section class="panel deploy-panel formation-editor"><div class="section-heading"><h3>Formation</h3><small id="formation-count">${P.team.length}/${cap()} deployed</small></div><div id="formation-team" class="formation-strip">${deployedCards()}</div><div class="section-heading bench-heading"><h3>Bench <small id="bench-count">${Object.keys(P.owned).length-P.team.length}</small></h3></div><label class="bench-search">Find a creature<input id="bench-search" type="search" placeholder="Search name, role, rarity…" autocomplete="off" value="${safe(benchQuery)}" oninput="setBenchQuery(this.value)"></label><div id="bench-results">${benchResults()}</div><div id="formation-stats">${formationStats()}</div><details class="combat-help"><summary>How combat works</summary><p>Basic attacks grant 24 mana; taking damage grants 7. At 100 mana a creature uses its signature ability. Speed is actions per round, armor mitigates physical damage, resistance mitigates magic damage, and basic attacks can crit or be dodged. Freeze prevents actions; fear reduces damage; curse reduces healing.</p>${btn('Reset encounter preview','reset()')}</details></section>`}
+function deploymentPanel(){return `<section class="panel deploy-panel formation-editor"><div class="section-heading"><h3>Formation</h3><small id="formation-count">${teamSlots()}/${cap()} deployed</small></div><div id="formation-team" class="formation-strip">${deployedCards()}</div><div class="section-heading bench-heading"><h3>Bench <small id="bench-count">${Object.keys(P.owned).length-P.team.length}</small></h3></div><label class="bench-search">Find a creature<input id="bench-search" type="search" placeholder="Search name, role, rarity…" autocomplete="off" value="${safe(benchQuery)}" oninput="setBenchQuery(this.value)"></label><div id="bench-results">${benchResults()}</div><div id="formation-stats">${formationStats()}</div><details class="combat-help"><summary>How combat works</summary><p>Basic attacks grant 24 mana; taking damage grants 7. At 100 mana a creature uses its signature ability. Speed is actions per round, armor mitigates physical damage, resistance mitigates magic damage, and basic attacks can crit or be dodged. Freeze prevents actions; fear reduces damage; curse reduces healing.</p>${btn('Reset encounter preview','reset()')}</details></section>`}
 function refreshFormation(updateTeam=false){
  if(tab!=='Hunt'||!formationEditable())return;
  const instruction=$('formation-instruction'),clear=$('formation-clear');if(instruction)instruction.textContent=formationInstruction();if(clear)clear.hidden=!formationPicked;const quick=$('formation-quick');if(quick){quick.hidden=!formationQuickVisible();quick.textContent=formationQuickLabel()}
  const focused=document.activeElement?.id;const team=$('formation-team'),bench=$('bench-results');if(team){const left=team.scrollLeft;team.innerHTML=deployedCards();team.scrollLeft=left||0}if(bench){const top=bench.scrollTop;bench.innerHTML=benchResults();bench.scrollTop=top||0}
  if($('formation-stats'))$('formation-stats').innerHTML=formationStats();
  if(updateTeam){
-  if($('formation-count'))$('formation-count').textContent=P.team.length+'/'+cap()+' deployed';
+  if($('formation-count'))$('formation-count').textContent=teamSlots()+'/'+cap()+' deployed';
   if($('bench-count'))$('bench-count').textContent=Object.keys(P.owned).length-P.team.length;
   if($('begin-hunt'))$('begin-hunt').disabled=!P.team.length;
   if($('formation-synergy'))$('formation-synergy').innerHTML=synergyPanel();refreshFieldSynergies();
@@ -901,15 +952,15 @@ function removeDeployed(i){
 }
 function quickDeploy(i){
  if(!formationEditable()||!P.owned[i]||formationMember(i))return;
- if(P.team.length>=cap()){selectUnit(i,true);return}
+ if(teamSlots()+slotCost(i)>cap()){selectUnit(i,true);return}
  const row=D[i].range>1?7:4;
- const choices=cells.filter(p=>p.r>=4&&!P.team.some(f=>f.r===p.r&&f.c===p.c)).sort((a,b)=>Math.abs(a.r-row)-Math.abs(b.r-row)||Math.abs(a.c-3)-Math.abs(b.c-3)||a.c-b.c);
- if(!choices.length)return;
+ const choices=cells.filter(p=>p.r>=4&&fitsFootprint({i},p.r,p.c,P.team,4)).sort((a,b)=>Math.abs(a.r-row)-Math.abs(b.r-row)||Math.abs(a.c-3)-Math.abs(b.c-3)||a.c-b.c);
+ if(!choices.length){selectUnit(i,true);formationReject('No two adjacent free hexes. Move or bench creatures first.');return;}
  const {r,c}=choices[0];P.team.push({i,r,c});formationCommit(formationName(i)+' deployed.');
 }
 
-function card(i,extra='',o=P.owned[i]){const d=D[i];return `<article ${codexFrame(d,o,'capture-species-card')}>${codexArt(d,o,portrait(i,o))}<b>${d.name}${o?.anomaly?' ✦':''}</b>${o&&Number.isInteger(o.trait)?`<small>${personalities[o.trait][0]}</small>`:''}${isRareVariant(o)?`<small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}${codexSymbols(d,o)}${d.parents?`<small class="lineage-caption">${lineageLabel(d)}</small>`:''}${extra}</article>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){const changedTab=tab!==t;if(t==='Sanctuary'||tab==='Sanctuary')habitatOpen=null;if(changedTab){closeRelicDialog();formationPicked=false;formationMessage='';fieldSynergyOpen=null;if(tab==='Collection'){cancelRelease();releaseNotice=''}}tab=t;if(t!=='Hunt'){stopAnimation();stopBattleSounds();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
-function render(){daily();$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else hunt();save()}
+function card(i,extra='',o=P.owned[i]){const d=D[i];return `<article ${codexFrame(d,o,'capture-species-card')}>${codexArt(d,o,portrait(i,o))}<b>${d.name}${o?.anomaly?' ✦':''}</b>${isFabled(i)?'<strong class="fabled-title">'+d.title+'</strong><small class="fabled-passive-name">STALKING DREAD · 2 slots</small>':''}${o&&Number.isInteger(o.trait)?`<small>${personalities[o.trait][0]}</small>`:''}${isRareVariant(o)?`<small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}${codexSymbols(d,o)}${d.parents?`<small class="lineage-caption">${lineageLabel(d)}</small>`:''}${extra}</article>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){const changedTab=tab!==t;if(t==='Sanctuary'||tab==='Sanctuary')habitatOpen=null;if(changedTab){closeRelicDialog();formationPicked=false;formationMessage='';fieldSynergyOpen=null;if(tab==='Collection'){cancelRelease();releaseNotice=''}}tab=t;if(t!=='Hunt'){stopFabledIntro();stopAnimation();stopBattleSounds();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
+function render(){daily();if(FABLED_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">Fabled test preview · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else hunt();save()}
 function quest(k){daily();const entry=DAILY_QUESTS.find(q=>q[0]===k);if(entry&&P.daily[k]>=entry[2]&&!P.daily.claimed.includes(k)){P.daily.claimed.push(k);P.money+=entry[3];render();return true}return false}
 function train(i){if(!P.owned[i]||P.money<TRAIN_COST||phase==='fight'||P.pending)return false;daily();P.money-=TRAIN_COST;xp(i,TRAIN_XP);gainBond(P.owned[i],1);P.daily.training++;changed();return true}
 function manifest(i){const o=P.owned[i],c=EVOLUTION_COST[o?.m];if(!o||phase==='fight'||P.pending||o.m>=2||o.l<(o.m?6:3)||P.money<c)return false;P.money-=c;o.m++;changed();return true}
@@ -923,7 +974,8 @@ const cells=Array.from({length:56},(_,i)=>{
 });
 const cellNeighbors=cells.map(p=>cells.filter(n=>dist(n,p)===1).map(n=>n.r*7+n.c));
 function cellAt(x,y){const p=cells.reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a);return Math.hypot((p.x-x)/34,(p.y-y)/27)<=1.10?p:null}
-function dist(a,b){let r=a.r-b.r,q=a.c-Math.floor(a.r/2)-b.c+Math.floor(b.r/2);return(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2}function explore(i){if(phase==='fight'||P.pending||realmActive()||P.stage<i*4+1)return;endless=false;area=i;replay=i!==current();phase='prep';delete P.defeatReport;setup();go('Hunt')}
+function hexDist(a,b){let r=a.r-b.r,q=a.c-Math.floor(a.r/2)-b.c+Math.floor(b.r/2);return(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2}
+function dist(a,b){if(!isFabled(a.i)&&!isFabled(b.i))return hexDist(a,b);let min=Infinity;for(const p of footprint(a))for(const q of footprint(b))min=Math.min(min,hexDist(p,q));return min}function explore(i){if(phase==='fight'||P.pending||fabledEvent()||realmActive()||P.stage<i*4+1)return;endless=false;area=i;replay=i!==current();phase='prep';delete P.defeatReport;setup();go('Hunt')}
 function selectUnit(i,showBoard=false){
  if(!formationEditable()||!Number.isInteger(i)||!P.owned[i])return;
  selected=i;formationPicked=true;formationMessage='';refreshFormation();
@@ -931,20 +983,25 @@ function selectUnit(i,showBoard=false){
 }
 function moveFormationTo(r,c){
  if(!formationEditable()||!formationPicked||!P.owned[selected]||!Number.isInteger(r)||!Number.isInteger(c)||r<4||r>7||c<0||c>6)return false;
- const old=formationMember(selected),occ=P.team.find(f=>f.r===r&&f.c===c),name=formationName(selected);
+ const old=formationMember(selected),occ=formationAt(r,c),name=formationName(selected);
  if(old&&occ===old){clearFormationPick();return false}
- if(old){if(occ){occ.r=old.r;occ.c=old.c}old.r=r;old.c=c;formationCommit(occ?name+' swapped with '+formationName(occ.i)+'.':name+' moved.');return true}
- if(occ){const previous=formationName(occ.i);occ.i=selected;formationCommit(name+' deployed; '+previous+' benched.');return true}
- if(P.team.length>=cap()){formationMessage='Formation full.';const el=$('formation-instruction');if(el)el.textContent='Formation full. Tap a deployed creature to replace it.';return false}
- P.team.push({i:selected,r,c});formationCommit(name+' deployed.');return true
+ if(occ){r=occ.r;c=occ.c}
+ const list=P.team.map(f=>({...f})),oldIndex=list.findIndex(f=>f.i===selected),occIndex=occ?list.findIndex(f=>f.i===occ.i):-1;
+ let message;
+ if(old){if(occ){list[occIndex].r=old.r;list[occIndex].c=old.c}list[oldIndex].r=r;list[oldIndex].c=c;message=occ?name+' swapped with '+formationName(occ.i)+'.':name+' moved.'}
+ else if(occ){list[occIndex]={i:selected,r,c};message=name+' deployed; '+formationName(occ.i)+' benched.'}
+ else{list.push({i:selected,r,c});message=name+' deployed.'}
+ if(teamSlots(list)>cap())return formationReject('Formation full. Bench a creature to free '+slotCost(selected)+' slot'+(slotCost(selected)>1?'s':'')+', or replace a deployed creature.');
+ if(!validFormation(list))return formationReject('Not enough free adjacent hexes for that placement. Choose a clear space.');
+ P.team=list;formationCommit(message);return true
 }
 function formationTarget(x,y){
  const p=cellAt(x,y);
  const atTile=p&&p.r>=4&&Math.hypot(x-p.x,y-p.y)<15;
  // Exact ground markers win, otherwise allow taps on the visible creature body.
- if(atTile&&(formationPicked||P.team.some(f=>f.r===p.r&&f.c===p.c)))return p;
- const hits=P.team.map(f=>({f,p:cells[f.r*7+f.c]})).filter(({p,f})=>{const k=depthScale(p.y),scale=evolutionScale(P.owned[f.i]);return Math.abs(x-p.x)<28*k*scale&&y>=p.y-52*k*scale&&y<=p.y+12*k}).sort((a,b)=>b.p.y-a.p.y);
- return hits[0]?.p||p;
+ if(atTile&&(formationPicked||formationAt(p.r,p.c)))return p;
+ const hits=P.team.map(f=>({f,p:point(f)})).filter(({p,f})=>{const k=depthScale(p.y),scale=evolutionScale(P.owned[f.i])*(isFabled(f.i)?1.72:1);return Math.abs(x-p.x)<28*k*scale&&y>=p.y-52*k*scale&&y<=p.y+12*k}).sort((a,b)=>b.p.y-a.p.y);
+ return hits[0]?cells[hits[0].f.r*7+hits[0].f.c]:p;
 }
 function place(e){
  if(tab!=='Hunt')return;
@@ -953,7 +1010,7 @@ function place(e){
  if(!formationEditable())return;
  const p=formationTarget(x,y);
  if(!p||p.r<4)return;
- const occ=P.team.find(f=>f.r===p.r&&f.c===p.c);
+ const occ=formationAt(p.r,p.c);
  if(!formationPicked){if(occ)selectUnit(occ.i);return}
  moveFormationTo(p.r,p.c);
 }
@@ -968,7 +1025,7 @@ const flying=new Set([1,4,14,16,17,20,22,24,27]);
 const floating=new Set([7,10,21]);
 const swimming=new Set([6,8,12,13,18,19,26]);
 const spriteMotion=i=>{const ids=D[i].parents||[i];return ids.some(v=>flying.has(v))?'winged':ids.some(v=>floating.has(v))?'floating':ids.some(v=>swimming.has(v))?'swimming':'grounded'};
-const spritePath=(i,m=0)=>{if(isHybrid(i)){if(hybridArtReady(i))return `assets/hybrids/${String(D[i].artIndex).padStart(2,'0')}-${m}.webp`;i=D[i].parents[0]}return m>0?`assets/evolved/${String(i).padStart(2,'0')}-${m}.webp`:`assets/living/${String(i).padStart(2,'0')}.webp`};
+const spritePath=(i,m=0)=>{if(isFabled(i))return 'assets/fabled/wendigo.webp';if(isHybrid(i)){if(hybridArtReady(i))return `assets/hybrids/${String(D[i].artIndex).padStart(2,'0')}-${m}.webp`;i=D[i].parents[0]}return m>0?`assets/evolved/${String(i).padStart(2,'0')}-${m}.webp`:`assets/living/${String(i).padStart(2,'0')}.webp`};
 function spriteFilter(o){return o?.anomaly?'hue-rotate(125deg) saturate(1.25) drop-shadow(0 0 3px #72e3ef)'+(variantOf(o)==='natural'?'':' '+VARIANTS[variantOf(o)][1]):VARIANTS[variantOf(o)][1]}
 function portrait(i,specimen=false){
  const o=typeof specimen==='boolean'?{anomaly:specimen}:specimen||{},m=Math.max(0,Math.min(2,o.m||0));
@@ -980,7 +1037,7 @@ function sprite(i,m=0){
  return portraits[key];
 }
 const ease=t=>t*t*(3-2*t),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-const point=u=>cells[u.r*7+u.c];
+const point=u=>{const p=cells[u.r*7+u.c];if(!isFabled(u.i)||u.c===6)return p;const q=cells[u.r*7+u.c+1];return {r:u.r,c:u.c,x:(p.x+q.x)/2,y:p.y}};
 const fx=[],floaters=[];
 // v0.21 — presentation only: one authored effect and cast pose per signature ID.
 // Hybrid casts use the actual selected parental signature, not the hybrid art index.
@@ -993,11 +1050,12 @@ const SPELL_VFX=[
  ['gale','sweep','#c2f4ef','wind'],['guiding','rise','#91caff','magic'],['pounce','pounce','#e8b66e','slash'],['demon','roar','#e86780','roar'],
  ['stoneform','guard','#c5d2df','stone'],['trickster','fade','#d08fff','arcane'],['tidalcrush','slam','#65e1e5','water'],['riddle','gaze','#ffd18b','arcane']
 ];
-const STATUS_GLYPHS={poison:'●',burn:'♨',bleed:'♦',freeze:'↻',fear:'!',curse:'☾',slow:'⌛',mark:'⊙',shred:'⌁',healblock:'✚',dodge:'≋',fury:'↑',haste:'»',guard:'⬟',taunt:'!',shield:'◇'};
+SPELL_VFX[WENDIGO_ID]=['ravenous-maw','pounce','#e3b2c7','roar'];
+const STATUS_GLYPHS={dread:'✦',poison:'●',burn:'♨',bleed:'♦',freeze:'↻',fear:'!',curse:'☾',slow:'⌛',mark:'⊙',shred:'⌁',healblock:'✚',dodge:'≋',fury:'↑',haste:'»',guard:'⬟',taunt:'!',shield:'◇'};
 const STATUS_NAMES={freeze:'Frozen · stunned',shield:'Shield'};
 const STATUS_COLOR=k=>k==='shield'?'#a9d8ff':STATUS[k]?.[1]||'#fff';
 const statusDisplay=k=>STATUS_NAMES[k]||STATUS[k]?.[0]||k;
-const STATUS_ORDER=['freeze','fear','poison','burn','bleed','curse','slow','mark','shred','healblock','taunt','shield','dodge','fury','haste','guard'];
+const STATUS_ORDER=['freeze','dread','fear','poison','burn','bleed','curse','slow','mark','shred','healblock','taunt','shield','dodge','fury','haste','guard'];
 function visibleStatuses(u,now=performance.now()){return STATUS_ORDER.filter(k=>k==='shield'?u.shield>0:status(u,k)&&(motionReduced()||!u.conditions[k].visibleAt||now>=u.conditions[k].visibleAt))}
 function statusGlyph(k){return STATUS_GLYPHS[k]||'·'}
 function statusLegend(){return '<details class="battle-status-legend"><summary>Battle effect icons</summary><div>'+STATUS_ORDER.map(k=>'<span style="--status:'+STATUS_COLOR(k)+'"><b>'+statusGlyph(k)+'</b> '+statusDisplay(k)+'</span>').join('')+'</div></details>'}
@@ -1014,7 +1072,7 @@ function spellRecipients(id,u,targets,weak){
  case 9:list=weak.slice(0,1);break;
  case 14:list=[weak[0],t&&dist(u,t)<=4?t:null];break;
  case 19:case 21:list=weak.slice(0,2);break;
- case 20:list=targets.slice(0,2);break;
+ case 20:case WENDIGO_ID:list=targets.slice(0,2);break;
  case 24:list=[u];break;
  case 27:list=[...targets].sort((a,b)=>b.energy-a.energy).slice(0,1);break;
  default:list=[t];
@@ -1083,6 +1141,9 @@ function drawSignatureFX(c,f,now,ground=false){
  case 24:vfxWard(c,x,y,18+q*7,q);for(let i=0;i<6;i++){const a=i*Math.PI/3+q*.8;c.fillRect(x+Math.cos(a)*(17+q*5)-3,y+Math.sin(a)*(17+q*5)-3,6,6)}if(!pre)vfxSparks(c,x,y,30,q,8,'rock');break;
  case 25:for(const p of targets){if(pre){vfxRune(c,x,y,13,q,true);vfxBolt(c,x,y,p.x,p.y-18,q,'orb')}else{vfxRune(c,p.x,p.y-18,19+q*8,q,true);vfxSlash(c,p.x,p.y-18,26,q*2,2);vfxSparks(c,p.x,p.y-18,25,q,7)}}break;
  case 26:for(const p of targets){if(pre)vfxRing(c,p.x,p.y,11+q*12,.45,2);else{for(let i=0;i<3;i++)vfxSlash(c,p.x,p.y-7,25+q*19+i*5,-.2+i*.16,3);vfxSparks(c,p.x,p.y-10,37,q,9,'bubble')}}if(!pre)vfxWard(c,x,y,18,q);break;
+ case WENDIGO_ID:
+ if(pre){vfxRing(c,x,f.y+5,20+q*25,.36,3);vfxRune(c,x,y-25,19+q*12,q,true);for(const p of targets)vfxBolt(c,x,y-20,p.x,p.y-20,q,'orb')}
+ else{for(const p of targets){c.strokeStyle='#e9cad9';for(let i=0;i<4;i++)vfxSlash(c,p.x+i*6-9,p.y-22,25+q*17,-.9,3.8);vfxSparks(c,p.x,p.y-20,42,q,10);vfxRing(c,p.x,p.y+2,20+q*22,.4,2)}vfxWard(c,x,y,24,q)}break;
  case 27:for(const p of targets){vfxRune(c,p.x,p.y-20,17+q*7,q,true);if(pre)vfxBolt(c,x,y,p.x,p.y-20,q,'orb');else{vfxBolt(c,p.x,p.y-20,x,y,q,'orb');c.font='bold 19px system-ui';c.textAlign='center';c.fillText('?',p.x,p.y-18-q*7);vfxSparks(c,p.x,p.y-20,28,q,6)}}break;
  }
  // Tiny title on the caster's ground plane; not over health/relic icons.
@@ -1143,6 +1204,7 @@ function drawStatusGlyph(c,key,size){
  c.scale(size/12,size/12);c.lineWidth=1.25;c.lineJoin='round';c.lineCap='round';
  const line=pts=>vfxLine(c,pts,1.25),dot=(x,y,r)=>vfxOrb(c,x,y,r),ring=(x,y,r)=>vfxRing(c,x,y,r,1,1.2);
  switch(key){
+ case 'dread':line([[-4,-1],[0,-4],[4,-1],[2,3],[-2,3],[-4,-1]]);dot(-1.5,-.4,1);dot(1.5,-.4,1);line([[-1,2],[1,2]]);break;
  case 'freeze':c.beginPath();c.arc(0,0,3.4,-Math.PI*.25,Math.PI*1.45);c.stroke();line([[-4,-3],[-.5,-4],[-1.5,-.7]]);break;
  case 'poison':dot(0,-1,3);dot(-2.7,3,1);dot(2.7,3,1);break;
  case 'burn':vfxFlame(c,0,3.2,3.4,.4);break;
@@ -1180,13 +1242,14 @@ function drawConditionAura(c,u,p,layout,now,moving){
  if(keys.includes('freeze')){c.strokeStyle='#b4f0ff';c.fillStyle='#e4faff';c.globalAlpha=.86;const r=14*k,y0=layout.top+12;vfxRing(c,x,y0,r,.37,1.4);for(let i=0;i<3;i++){const a=t*3+i*Math.PI*2/3;vfxStar(c,x+Math.cos(a)*r,y0+Math.sin(a)*r*.35,2.7*k,a)}}
  const dot=keys.find(v=>['burn','poison','bleed'].includes(v));if(dot){c.fillStyle=STATUS_COLOR(dot);c.strokeStyle=c.fillStyle;c.globalAlpha=.72;
   for(let i=0;i<3;i++){const q=(t*.8+i/3)%1,xx=x+(i-1)*8*k+Math.sin(q*4+i)*3,yy=y+13-q*19*k;if(dot==='burn')vfxFlame(c,xx,yy,3*k,q);else if(dot==='poison')vfxRing(c,xx,yy,2.4*k,1,1.3);else{vfxOrb(c,xx,yy+q*7,2.1*k)}}}
+ if(keys.includes('dread')){c.globalAlpha=.56;c.strokeStyle='#dca0b6';vfxRing(c,x,p.y+5,22*k,.35,1.6);for(let i=0;i<4;i++){const a=t*.9+i*Math.PI/2;c.fillStyle='#e5a4b7';vfxStar(c,x+Math.cos(a)*20*k,p.y+3+Math.sin(a)*7*k,2*k,a)}}
  if(keys.includes('shield')||keys.includes('guard')){c.globalAlpha=.46;c.strokeStyle=keys.includes('guard')?'#d5dae3':'#adddff';vfxRing(c,x,p.y+6,19*k,.33,1.8)}
  c.restore()
 }
 // Opt-in, procedural Web Audio effects, no external media or RNG used in combat.
 let battleSoundOn=false,battleAudio=null,battleSoundVoices=0,battleSoundLast=new Map(),battleSoundNodes=new Set();
 try{battleSoundOn=localStorage.getItem('cryptarium-beta-battle-sound')==='on'}catch{}
-const AUDIO_RECIPES={impact:[115,43,.16,'triangle'],slash:[360,95,.12,'sawtooth'],arrow:[820,170,.10,'triangle'],fire:[185,55,.23,'sawtooth'],roar:[90,62,.24,'triangle'],water:[320,100,.20,'sine'],spectral:[660,315,.22,'sine'],magic:[480,930,.18,'sine'],arcane:[294,660,.20,'triangle'],beam:[630,240,.16,'sawtooth'],heal:[440,880,.20,'sine'],thunder:[75,35,.25,'sawtooth'],stone:[145,51,.16,'square'],wind:[560,145,.18,'triangle'],damage:[175,75,.095,'triangle'],critical:[480,140,.15,'triangle'],block:[900,380,.115,'triangle'],dodge:[760,480,.09,'sine'],poison:[240,130,.13,'sine'],burn:[165,65,.15,'sawtooth'],bleed:[240,95,.12,'triangle'],freeze:[880,440,.16,'sine'],fear:[112,64,.17,'triangle'],curse:[270,135,.18,'triangle'],slow:[380,160,.15,'sine'],mark:[570,720,.09,'triangle'],shred:[540,80,.12,'square'],healblock:[440,170,.14,'triangle'],fury:[130,290,.12,'triangle'],haste:[500,990,.13,'sine'],guard:[200,105,.12,'triangle'],taunt:[120,200,.14,'triangle'],rebirth:[330,990,.30,'sine']};
+const AUDIO_RECIPES={dread:[110,40,.23,'triangle'],impact:[115,43,.16,'triangle'],slash:[360,95,.12,'sawtooth'],arrow:[820,170,.10,'triangle'],fire:[185,55,.23,'sawtooth'],roar:[90,62,.24,'triangle'],water:[320,100,.20,'sine'],spectral:[660,315,.22,'sine'],magic:[480,930,.18,'sine'],arcane:[294,660,.20,'triangle'],beam:[630,240,.16,'sawtooth'],heal:[440,880,.20,'sine'],thunder:[75,35,.25,'sawtooth'],stone:[145,51,.16,'square'],wind:[560,145,.18,'triangle'],damage:[175,75,.095,'triangle'],critical:[480,140,.15,'triangle'],block:[900,380,.115,'triangle'],dodge:[760,480,.09,'sine'],poison:[240,130,.13,'sine'],burn:[165,65,.15,'sawtooth'],bleed:[240,95,.12,'triangle'],freeze:[880,440,.16,'sine'],fear:[112,64,.17,'triangle'],curse:[270,135,.18,'triangle'],slow:[380,160,.15,'sine'],mark:[570,720,.09,'triangle'],shred:[540,80,.12,'square'],healblock:[440,170,.14,'triangle'],fury:[130,290,.12,'triangle'],haste:[500,990,.13,'sine'],guard:[200,105,.12,'triangle'],taunt:[120,200,.14,'triangle'],rebirth:[330,990,.30,'sine']};
 function unlockBattleSound(){
  if(!battleSoundOn)return;
  try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!battleAudio)battleAudio=new A();if(battleAudio.state==='suspended')battleAudio.resume()?.catch?.(()=>{})}catch{}
@@ -1251,7 +1314,7 @@ function motionPoint(u,now){
  return p;
 }
 function stepVisual(u,r,c){
- const at=visualTime(),dest=cells[r*7+c],p=motionPoint(u,at),moveDuration=visualDuration||650/speed*.78;
+ const at=visualTime(),dest=point({i:u.i,r,c}),p=motionPoint(u,at),moveDuration=visualDuration||650/speed*.78;
  if(!motionReduced()&&tab==='Hunt'){
   const moves=u.visualMoves??=[];trimVisual(moves,performance.now());
   // Queue rather than overwrite a second move in the same simulation round.
@@ -1305,6 +1368,8 @@ function requestBattleDraw(){if(tab!=='Hunt'||document.hidden||!$('board'))retur
 const ARENA_ART=['mosswood','drowned-stone','red-frontier','spirit-court','oracle-ruins','abyssal-reef'];
 const ARENA_PALETTES=[['#1a332a','#53684b','#b8e99a'],['#183446','#577375','#a7e4e5'],['#3b2425','#65513e','#ff9770'],['#263842','#6c6371','#ffc3d7'],['#422d24','#86734e','#ffc778'],['#0a2633','#396477','#70f0e7']];
 const arenaImages=new Map(),arenaPreviews=new Map();
+let wendigoArenaImage=null;
+function readyBattleArena(){if(!fabledEvent())return readyArena(area);if(!wendigoArenaImage){wendigoArenaImage=new Image();wendigoArenaImage.onload=()=>requestBattleDraw();wendigoArenaImage.src='assets/fabled/wendigo-arena.webp'}return wendigoArenaImage}
 const arenaPath=i=>`assets/arenas/hd-${ARENA_ART[i]||ARENA_ART[0]}.webp`;
 function arenaImage(i){
  if(!arenaImages.has(i)){
@@ -1320,7 +1385,7 @@ function readyArena(i){const hi=arenaImage(i);return hi.complete&&hi.naturalWidt
 
 function seededVisual(i){return ((Math.imul(i+173,2654435761)>>>0)%10007)/10007}
 function sceneGround(c,now){
- const palette=ARENA_PALETTES[area]||ARENA_PALETTES[0],im=readyArena(area);
+ const palette=fabledEvent()?['#202b39','#53616c','#d6eaff']:ARENA_PALETTES[area]||ARENA_PALETTES[0],im=readyBattleArena();
  c.imageSmoothingEnabled=true;c.fillStyle=palette[0];c.fillRect(0,0,BOARD_W,BOARD_H);
  if(im.complete&&im.naturalWidth)c.drawImage(im,0,0,BOARD_W,BOARD_H);
  else {const g=c.createLinearGradient(0,0,0,BOARD_H);g.addColorStop(0,palette[0]);g.addColorStop(1,palette[1]);c.fillStyle=g;c.fillRect(0,0,BOARD_W,BOARD_H);
@@ -1406,7 +1471,29 @@ function arenaLife(c,now,near){
  if(area===4){for(let i=0;i<2;i++){const a=.56+.16*Math.sin(t*4.5+i)+.08*Math.sin(t*9+i*3);glow(c,'brazier',i?482:115,95,134,175,'#ffa644a5',a);glow(c,'flamecore',i?482:115,87+Math.sin(t*6+i)*4,22,48,'#ffdea8ce',a)}}
 }
 let ambientSeeds=[];
+function fabledFog(c,now,near){
+ const moving=!motionReduced(),t=moving?now/1000:0,count=Math.max(4,Math.round((near?9:15)*frameQuality.scale));
+ const tex=effectTexture('wendigoFog',[[0,'#c9e3ef80'],[.32,'#a9c9e963'],[.68,'#7a9bb63a'],[1,'#526a8100']]);
+ const veil=effectTexture('wendigoVeil',[[0,'#b8d2e200'],[.45,'#c4d9ef81'],[.65,'#a5bac956'],[1,'#b8d2e200']],true);
+ c.save();c.imageSmoothingEnabled=true;
+ if(veil){c.globalAlpha=near?.40:.61;c.drawImage(veil,-120+Math.sin(t*.26)*96,near?265+Math.sin(t*.31)*34:50+Math.sin(t*.22)*21,800,near?100:145);if(!near){c.globalAlpha=.32;c.drawImage(veil,-180+Math.cos(t*.39)*40,155,880,75)}}
+ for(let i=0;i<count;i++){
+  const seed=i+(near?100:0),a=seededVisual(seed*3),b=seededVisual(seed*3+1),rate=seededVisual(seed*3+2),w=140+rate*185,h=31+rate*47;
+  const x=((a*(BOARD_W+340)+t*(near?24+rate*21:11+rate*17))%(BOARD_W+340))-170,y=(near?160:42)+b*(near?250:240)+Math.sin(t*.6+seed)*18;
+  c.globalAlpha=(near?.28:.47)*(.65+.35*Math.sin(t*.68+seed)**2);if(tex)c.drawImage(tex,x-w/2,y-h/2,w,h);else{c.fillStyle='#9fb8cf40';c.beginPath();c.ellipse(x,y,w/2,h/2,0,0,Math.PI*2);c.fill()}
+ }
+ if(moving&&!near){c.globalAlpha=.4;c.fillStyle='#d8e8f5';for(let i=0;i<Math.round(25*frameQuality.scale);i++){const x=(seededVisual(i+330)*BOARD_W+now*.021)%BOARD_W,y=(seededVisual(i+640)*BOARD_H+now*.009)%BOARD_H;c.fillRect(x,y,1.5,1.5)}}
+ c.restore();
+}
+function drawFabledUnitAura(c,u,x,y,k,now,moving){
+ const t=moving?now/1000:0,pulse=.5+.5*Math.sin(t*2.1),r=42*k;
+ c.save();c.globalAlpha=.6+.18*pulse;c.strokeStyle='#e6b1c4';vfxRing(c,x,y+7,r,.31,2);c.strokeStyle='#9dabc8';vfxRing(c,x,y+7,r+8*k,.37,1.2);
+ if(phase==='prep'){for(const p of footprint(u)){const g=cells[p.r*7+p.c];c.strokeStyle='#f4c5d4';vfxRing(c,g.x,g.y+5,23*k,.45,1.6)}}
+ for(let i=0;i<6;i++){const a=t*.75+i*Math.PI/3;c.fillStyle=i%2?'#b6cce2':'#f4a8b5';vfxStar(c,x+Math.cos(a)*r,y+Math.sin(a)*14*k-5,2.9*k,a)}
+ c.restore();
+}
 function atmosphere(c,now,near=false){
+ if(fabledEvent()){fabledFog(c,now,near);return}
  drawProps(c,now,near);if(motionReduced())return;
  const t=now/1000,palette=ARENA_PALETTES[area]||ARENA_PALETTES[0];
  arenaLife(c,now,near);c.save();
@@ -1437,8 +1524,8 @@ function atmosphere(c,now,near=false){
 }
 function drawFormationTargets(c){
  if(!formationEditable()||!formationPicked)return;
- const member=formationMember(selected),full=P.team.length>=cap();
- c.save();for(const p of cells){if(p.r<4)continue;const occ=P.team.find(f=>f.r===p.r&&f.c===p.c),own=occ?.i===selected;if(!member&&full&&!occ)continue;
+ const member=formationMember(selected),full=teamSlots()+slotCost(selected)>cap();
+ c.save();for(const p of cells){if(p.r<4)continue;const occ=formationAt(p.r,p.c),own=occ?.i===selected;if(!member&&full&&!occ)continue;if(isFabled(selected)&&!occ&&!fitsFootprint({i:selected},p.r,p.c,P.team.filter(f=>f.i!==selected),4))continue;
   const k=depthScale(p.y);c.beginPath();c.ellipse(p.x,p.y+2,22*k,12*k,0,0,Math.PI*2);
   c.fillStyle=own?'#d4b66d55':occ?'#e5b57633':'#70d6a22a';c.fill();
   c.strokeStyle=own?'#ffe29a':occ?'#f2c37e':'#a5f3c0';c.lineWidth=own?2.6:1.6;c.stroke();
@@ -1462,7 +1549,7 @@ function boardPixels(cv,quality=1,terrain=false){
 }
 function cachedGround(cv,now){
  const bg=$('terrain');if(!bg)return false;
- const [w,h]=boardPixels(cv,1,true),im=readyArena(area),stamp=[area,weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
+ const [w,h]=boardPixels(cv,1,true),im=readyBattleArena(),stamp=[area,!!fabledEvent(),weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
  if(bg===terrainCanvas&&terrainStamp===stamp)return true;
  if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h}
  const c=bg.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);sceneGround(c,now);
@@ -1523,10 +1610,10 @@ function relicImage(id){
  if(!relicDef(id))return null;if(!relicImages.has(id)){const im=new Image();im.onload=()=>requestBattleDraw();im.src=relicPath(id);relicImages.set(id,im)}return relicImages.get(id);
 }
 function unitBarLayout(u,p){
- const k=depthScale(p.y),foot=p.y+8*k,bar=32*k,badgeWidth=Math.max(12,13*k),badgeHeight=Math.max(9,10*k),gap=2;
+ const k=depthScale(p.y),foot=p.y+8*k,bar=(isFabled(u.i)?46:32)*k,badgeWidth=Math.max(12,13*k),badgeHeight=Math.max(9,10*k),gap=2;
  const hasItem=!!relicDef(u.e),variant=isRareVariant(u),iconSize=Math.max(16,18*k),variantLabelText=variant?(variantOf(u)!=='natural'?VARIANTS[variantOf(u)][0]:'Anomaly'):'',variantW=variant?Math.max(35,variantLabelText.length*4.5+7):0;
  const rowW=(hasItem?iconSize:0)+(variant&&hasItem?2:0)+variantW;
- const top=Math.max(hasItem?iconSize+4:variant?15:8,foot-63*k*evolutionScale(u)-7);
+ const top=Math.max(hasItem?iconSize+4:variant?15:8,foot-63*k*evolutionScale(u)*(isFabled(u.i)?1.74:1)-7);
  const barX=clamp(p.x-bar/2,3,BOARD_W-bar-badgeWidth-gap-3),tierX=barX+bar+gap,tierY=top-2;
  const rowX=clamp(p.x-rowW/2,2,BOARD_W-rowW-2);
  return {k,foot,bar,badgeWidth,badgeHeight,top,barX,tierX,tierY,iconSize,iconX:rowX,iconY:top-iconSize-2,variantW,variantX:rowX+(hasItem?iconSize+2:0),variantY:top-(hasItem?(iconSize+9)/2:9)-2,variantLabelText};
@@ -1568,7 +1655,7 @@ function draw(now=performance.now()){
   if(moving)for(const f of fx)if(f.kind==='signature')drawSignatureFX(c,f,now,true);
   let active=units.filter(u=>u.hp>0||moving&&u.visualDeathAt!=null&&now<u.visualDeathAt+280).map(u=>({u,p:motionPoint(u,now),opacity:u.hp>0?1:clamp(1-(now-u.visualDeathAt)/280,0,1)})).sort((a,b)=>a.p.y-b.p.y);
   for(let {u,p,opacity} of active){
-    c.save();c.globalAlpha=opacity;let x=p.x,y=p.y,kDepth=depthScale(y),formScale=evolutionScale(u),size=63*kDepth*formScale,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
+    c.save();c.globalAlpha=opacity;let x=p.x,y=p.y,kDepth=depthScale(y),formScale=evolutionScale(u)*(isFabled(u.i)?1.74:1),size=63*kDepth*formScale,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
     if(moving){
       if(kind==='floating'){bob=Math.sin(t*2.7)*5.4-2;sy=1+Math.sin(t*2.7)*.035;}
       else if(kind==='winged'){bob=Math.sin(t*4.2)*4.2-1;sx=1+Math.sin(t*4.2)*.095;sy=1-Math.sin(t*4.2)*.046;angle=Math.sin(t*2.1)*.025;}
@@ -1583,10 +1670,10 @@ function draw(now=performance.now()){
       if(hit&&hit.kind==='damage'){const k=(now-hit.at)/hit.duration;shiftX+=Math.sin(k*Math.PI*3)*2.8*(1-k)}
 
     }
-    unitShadow(c,u,x+shiftX,footY+shiftY,kDepth*formScale);drawVariantAura(c,u,x+shiftX,footY+shiftY,kDepth*formScale,now,moving);
+    unitShadow(c,u,x+shiftX,footY+shiftY,kDepth*formScale);if(isFabled(u.i))drawFabledUnitAura(c,u,x+shiftX,y+shiftY,kDepth,now,moving);drawVariantAura(c,u,x+shiftX,footY+shiftY,kDepth*formScale,now,moving);
     let im=sprite(u.i,u.m||0);
     if(isHybrid(u.i)&&!hybridArtReady(u.i)){const d=D[u.i],other=sprite(d.parents[1],u.m||0);c.save();c.translate(x,footY);c.scale(kDepth*formScale,kDepth*formScale);c.fillStyle='#182b3b';c.strokeStyle='#c7a879';c.lineWidth=1.5;c.beginPath();c.ellipse(0,-26,24,23,0,0,Math.PI*2);c.fill();c.stroke();if(im.complete&&im.naturalWidth){const art=styledSprite(im,u,spritePath(d.parents[0],u.m||0));c.filter=art===im?spriteFilter(u):'none';c.drawImage(art,-21,-48,31,31)}if(other.complete&&other.naturalWidth){const art=styledSprite(other,u,spritePath(d.parents[1],u.m||0));c.filter=art===other?spriteFilter(u):'none';c.drawImage(art,-2,-29,28,28)}c.restore()}
-    else if(im.complete&&im.naturalWidth){c.save();c.translate(x+shiftX,footY+bob+shiftY);c.rotate(angle);c.scale(sx,sy);const art=styledSprite(im,u);if(art===im)c.filter=spriteFilter(u);c.drawImage(art,-size/2,-size+3*kDepth,size,size);c.restore();}
+    else if(im.complete&&im.naturalWidth){c.save();c.translate(x+shiftX,footY+bob+shiftY);c.rotate(angle);c.scale(sx,sy);const art=styledSprite(im,u);if(art===im)c.filter=spriteFilter(u);if(isFabled(u.i))c.imageSmoothingEnabled=true;c.drawImage(art,-size/2,-size+3*kDepth,size,size);c.restore();}
     else {c.font=Math.round(22*formScale*kDepth)+'px sans-serif';c.textAlign='center';c.fillText(D[u.i].art,x,footY-9);}
     const hit=currentVisual(u.visualHits,now);
     if(moving&&hit){const k=(now-hit.at)/hit.duration;c.save();c.globalAlpha=opacity*.65*(1-k);c.strokeStyle=hit.kind==='heal'?'#99f7bf':'#ffb080';c.lineWidth=1.5;c.beginPath();c.arc(x,y-7,9+k*15,0,Math.PI*2);c.stroke();c.restore()}
@@ -1607,7 +1694,7 @@ function draw(now=performance.now()){
    if(u.hp<=0&&!moving)continue;const gauge=smoothGauge(u,now);const layout=unitBarLayout(u,p),{k,foot,top,bar,barX}=layout,x=p.x,y=p.y;
    drawHealthGauge(c,u,gauge,layout);
    drawFormBadge(c,u,layout);drawVariantBadge(c,u,layout);if(u.hp>0)drawRelicBadge(c,u,layout);drawStatusBadges(c,u,p,layout,now,moving);
-   c.font='bold '+Math.max(9,10*k)+'px system-ui';c.textAlign='center';c.lineWidth=2.6;c.strokeStyle='#101820';const name=(isRareVariant(u)?'✦ ':'')+D[u.i].name;
+   c.font='bold '+Math.max(9,10*k)+'px system-ui';c.textAlign='center';c.lineWidth=2.6;c.strokeStyle='#101820';const name=(isFabled(u.i)?'✧ ':isRareVariant(u)?'✦ ':'')+D[u.i].name;
    c.strokeText(name,x,foot+12,65);c.fillStyle=isRareVariant(u)?variantAccent(u):'#eee8d8';c.fillText(name,x,foot+12,65);
 
   }
@@ -1616,13 +1703,14 @@ function draw(now=performance.now()){
 // Combat state is ephemeral. All existing persistent creature records still use the same fields.
 function combatStats(i,o,team=0,b=false,withWeather=false){
  const d=D[i],base=tacticalStats[i],p=team?[1,1]:personalities[blood(o).trait].slice(1),g=team?[100,100,100,100,100,100]:genomeOf(o),bond=BOND_TIERS[team?0:bondTier(o)],passive=team?null:passiveOf(o);
- const scale=power(o)*(team ? .82 : 1)*(b?1.65:1)*(team&&endless?1+P.depth*.12:1)*(team?(realmEncounter()?.scale||1):1);
+ const special=team&&isFabled(i)&&fabledEvent(),scale=power(o)*(team ? .82 : 1)*(b&&!special?1.65:1)*(team&&endless&&!special?1+P.depth*.12:1)*(team&&!special?(realmEncounter()?.scale||1):1);
  const bonus=relicDef(o.e)?.stats||{};
  return {max:d.hp*scale*(1+(bonus.hpPct||0))*p[0]*g[0]/100*(1+bond.hp)*(passive==='vital'?1.04:1),atk:d.atk*scale*(1+(bonus.atkPct||0))*p[1]*g[1]/100*(withWeather&&originsOf(d).includes(climates[weather][1])?1.15:1)*(1+bond.atk),armor:Math.round(base[0]*g[2]/100)+(passive==='ironhide'?5:0)+(bonus.armor||0)+bond.armor,resist:Math.round(base[1]*g[2]/100)+(passive==='ward'?5:0)+(bonus.resist||0)+bond.resist,as:base[2]*(!team&&o.trait===2?1.08:1)*g[3]/100*(passive==='quickstep'?1.05:1)*(1+(bonus.speedPct||0))*(1+bond.speed),crit:Math.max(0,base[3]+(!team&&o.trait===4?4:0)+Math.round((g[5]-100)*.15)+(passive==='keen'?4:0)+(bonus.crit||0)+bond.crit),dodge:Math.max(0,base[4]+Math.round((g[5]-100)*.15)+(bonus.dodge||0)+bond.dodge),abilityPower:g[4]/100*(1+(bonus.abilityPct||0)),healPower:g[4]/100,lifesteal:0,hex:0,startMana:bond.mana+(passive==='focus'?8:0)};
 }
-function make(i,r,c,team,b){const o=team?{l:realmEncounter()?.level??Math.max(1,Math.ceil((replay?area*4+1:P.stage)/3)),m:0,e:-1,variant:wildVariant(i,r,c)}:P.owned[i];const stats=combatStats(i,o,team,b,true);return {i,r,c,team,...stats,hp:stats.max,energy:stats.startMana,e:o.e,m:o.m,variant:variantOf(o),anomaly:!!o.anomaly,revived:false,relicTriggered:false,conditions:{},shield:0,shieldUntil:0,tempo:0,minLiving:1,bound:false,boss:!!b,damageDone:0,healingDone:0,casts:0}}
-function unitStatsHtml(d,o){const v=combatStats(d.id,o);return `<div class="combat-stat-grid"><span>HP <b>${Math.round(v.max)}</b></span><span>ATK <b>${Math.round(v.atk)}</b></span><span>Armor <b>${v.armor}</b></span><span>Resist <b>${v.resist}</b></span><span title="Actions per combat round">Speed <b>${v.as.toFixed(2)}</b></span><span>Crit <b>${v.crit}%</b></span><span>Dodge <b>${v.dodge}%</b></span><span>Range <b>${d.range}</b></span><span>Ability power <b>${Math.round(v.abilityPower*100)}%</b></span></div><div class="signature"><b>${signatures[d.id][0]} · 100 mana</b><small>${signatures[d.id][1]}</small></div>`}
-function setup(rollWeather=true){stopBattleSounds();fieldRelicTargets.length=0;fx.length=0;floaters.length=0;const run=realmActive(),enc=realmEncounter();if(run){area=run.region;replay=true;endless=false;}if(enc)weather=enc.weather;else if(rollWeather)weather=Math.floor(Math.random()*climates.length);let a=regions[area][1],k=(P.stage-1)%a.length,ids=Array.from({length:Math.min(cap(),a.length)},(_,j)=>a[(k+j)%a.length]);if(enc)ids=enc.ids.slice();else if(endless)ids=Array.from({length:Math.min(cap(),6)},(_,j)=>(P.depth*7+j*11)%BASE_COUNT);if(!enc&&boss())ids=[regions[area][2],...ids.filter(i=>i!==regions[area][2])].slice(0,cap());units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),...ids.map((i,k)=>make(i,1+Math.floor(k/3),1+(k%3)*2,1,boss()&&k===0))];applySynergies(units);if(enc&&run.boon)for(const u of units.filter(u=>!u.team))mana(u,12)}
+function make(i,r,c,team,b){const o=team?{l:isFabled(i)&&fabledEvent()?fabledEvent().level:realmEncounter()?.level??Math.max(1,Math.ceil((replay?area*4+1:P.stage)/3)),m:0,e:-1,variant:isFabled(i)?'natural':wildVariant(i,r,c)}:P.owned[i];const stats=combatStats(i,o,team,b,true);return {i,r,c,team,...stats,hp:stats.max,energy:stats.startMana,e:o.e,m:o.m,variant:variantOf(o),anomaly:!!o.anomaly,revived:false,relicTriggered:false,conditions:{},shield:0,shieldUntil:0,tempo:0,minLiving:1,bound:false,boss:!!b,damageDone:0,healingDone:0,casts:0}}
+function applyStalkingDread(){for(const u of units.filter(v=>v.hp>0&&isFabled(v.i)))for(const v of units.filter(v=>v.hp>0&&v.team!==u.team)){const old=value(v,'dread');if(old<40)condition(v,'dread',150,Math.min(40,old+4),u)}}
+function unitStatsHtml(d,o){const v=combatStats(d.id,o);return `<div class="combat-stat-grid"><span>HP <b>${Math.round(v.max)}</b></span><span>ATK <b>${Math.round(v.atk)}</b></span><span>Armor <b>${v.armor}</b></span><span>Resist <b>${v.resist}</b></span><span title="Actions per combat round">Speed <b>${v.as.toFixed(2)}</b></span><span>Crit <b>${v.crit}%</b></span><span>Dodge <b>${v.dodge}%</b></span><span>Range <b>${d.range}</b></span><span>Ability power <b>${Math.round(v.abilityPower*100)}%</b></span></div><div class="signature"><b>${signatures[d.id][0]} · 100 mana</b><small>${signatures[d.id][1]}</small></div>${isFabled(d.id)?'<div class="fabled-passive"><b>STALKING DREAD</b><small>'+fabledPassive+'</small></div>':''}`}
+function setup(rollWeather=true){stopBattleSounds();fieldRelicTargets.length=0;fx.length=0;floaters.length=0;if(fabledEvent()){area=0;replay=true;endless=false;weather=2;units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),make(WENDIGO_ID,2,2,1,true)];applySynergies(units);return;}const run=realmActive(),enc=realmEncounter();if(run){area=run.region;replay=true;endless=false;}if(enc)weather=enc.weather;else if(rollWeather)weather=Math.floor(Math.random()*climates.length);let a=regions[area][1],k=(P.stage-1)%a.length,ids=Array.from({length:Math.min(cap(),a.length)},(_,j)=>a[(k+j)%a.length]);if(enc)ids=enc.ids.slice();else if(endless)ids=Array.from({length:Math.min(cap(),6)},(_,j)=>(P.depth*7+j*11)%BASE_COUNT);if(!enc&&boss())ids=[regions[area][2],...ids.filter(i=>i!==regions[area][2])].slice(0,cap());units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),...ids.map((i,k)=>make(i,1+Math.floor(k/3),1+(k%3)*2,1,boss()&&k===0))];applySynergies(units);if(enc&&run.boon)for(const u of units.filter(u=>!u.team))mana(u,12)}
 function status(u,key){const v=u.conditions[key];return v&&round<=v.until?v:null}
 function value(u,key){return status(u,key)?.val||0}
 function condition(u,key,duration,val=1,source=null){if(!u.hp)return;const old=status(u,key),extra=source?.hex&&['poison','burn','bleed','freeze','fear','curse','slow','mark','shred','healblock'].includes(key)?source.hex:0;let v=Math.max(val,old?.val||0);u.conditions[key]={until:Math.max(round+duration+extra,old?.until||0),val:v,applied:old?.applied??round,source:old&&old.val>val?old.source:source,visibleAt:old?.visibleAt??(visualImpactAt??visualTime())};if(!old)battleSound(key);if(['freeze','curse','fear','mark'].includes(key))u.bound=true}
@@ -1635,7 +1723,7 @@ function hurt(u,n,basic=false,source=null,type='physical',opts={}){
  if(!u.hp||n<=0)return 0;
  if(basic&&!opts.noDodge&&Math.random()*100<clamp(u.dodge+value(u,'dodge'),0,55)){battleSound('dodge');floater(u,'DODGE','#b9d7ea');const echo=relicEffect(u,'dodgeMana');if(echo&&!u.relicTriggered){u.relicTriggered=true;mana(u,echo.amount);relicProc(u,echo)}return 0}
  const stat=type==='magic'?u.resist:u.armor;
- const defense=Math.max(0,stat+value(u,'guard')-value(u,'shred'));
+ const defense=Math.max(0,stat+value(u,'guard')-value(u,'shred')-value(u,'dread'));
  let critical=opts.critical||basic&&source&&Math.random()*100<clamp(source.crit,0,65);
  let damage=n*(type==='true'?1:100/(100+defense))*(critical?1.5:1)*(1+value(u,'mark'));
  const beforeHP=u.hp,blocked=Math.min(u.shield,damage);u.shield-=blocked;damage-=blocked;
@@ -1650,13 +1738,13 @@ function heal(u,n,source=u){if(!u.hp||n<=0||status(u,'healblock'))return 0;const
 function relicProc(u,effect){log(D[u.i].name+' · '+effect.name);floater(u,'✦ '+effect.name,relicRarity(u.e).color)}
 function nearby(u,foes,range){return foes.filter(v=>v.hp>0&&dist(u,v)<=range).sort((a,b)=>dist(u,a)-dist(u,b)||a.hp/a.max-b.hp/b.max)}
 function lowest(list){return [...list].filter(u=>u.hp>0).sort((a,b)=>a.hp/a.max-b.hp/b.max)}
-function free(p){return !units.some(u=>u.hp>0&&u.r===p.r&&u.c===p.c)}
+function free(p,mover=null){return fitsFootprint(mover||{},p.r,p.c,units.filter(v=>v.hp>0&&(v!==mover||!isFabled(mover?.i))))}
 function move(u,t){
- const start=u.r*7+u.c,occupied=new Set(units.filter(v=>v.hp>0).map(v=>v.r*7+v.c)),seen=new Uint8Array(cells.length),queue=[start],first=new Int16Array(cells.length);
+ const start=u.r*7+u.c,others=units.filter(v=>v.hp>0&&v!==u),seen=new Uint8Array(cells.length),queue=[start],first=new Int16Array(cells.length);
  seen[start]=1;first[start]=-1;
  for(let head=0;head<queue.length;head++){const idx=queue[head],p=cells[idx];
-  if(idx!==start&&dist(p,t)<=D[u.i].range){const dest=cells[first[idx]];stepVisual(u,dest.r,dest.c);return true}
-  for(const n of cellNeighbors[idx])if(!seen[n]&&!occupied.has(n)){seen[n]=1;first[n]=idx===start?n:first[idx];queue.push(n)}
+  if(idx!==start&&dist({...p,i:u.i},t)<=D[u.i].range){const dest=cells[first[idx]];stepVisual(u,dest.r,dest.c);return true}
+  for(const n of cellNeighbors[idx])if(!seen[n]&&fitsFootprint(u,cells[n].r,cells[n].c,others)){seen[n]=1;first[n]=idx===start?n:first[idx];queue.push(n)}
  }
  return false;
 }
@@ -1673,7 +1761,7 @@ function castAbility(u,foes,allies){
  case 3: (targets.length===1?[t,t]:targets.slice(0,2)).forEach(v=>{hit(v,1.45);st(v,'slow',2,.20)});break;
  case 4:hit(t,2.2);dot(t,'burn',3,.32);st(u,'fury',3,.25);break;
  case 5:hit(t,1.8);targets.forEach(v=>st(v,'fear',3,.25));break;
- case 6:{const v=targets.at(-1),p=cells.filter(p=>free(p)&&dist(p,u)===1).sort((a,b)=>dist(a,v)-dist(b,v))[0];if(p)stepVisual(v,p.r,p.c);hit(v,1.7);st(v,'freeze',1);break}
+ case 6:{const v=targets.at(-1),p=cells.filter(p=>free(p,v)&&dist({...p,i:v.i},u)===1).sort((a,b)=>dist(a,v)-dist(b,v))[0];if(p)stepVisual(v,p.r,p.c);hit(v,1.7);st(v,'freeze',1);break}
  case 7:targets.slice(0,3).forEach(v=>{hit(v,1.25);st(v,'fear',3,.25);st(v,'curse',3,.40)});break;
  case 8:heal(u,u.max*.18);sh(u,u.max*.12);hit(t,1.4);break;
  case 9:sh(weak[0],u.max*.20);st(weak[0],'dodge',3,25);break;
@@ -1682,7 +1770,7 @@ function castAbility(u,foes,allies){
  case 12:{const f=.40*(1-u.hp/u.max);heal(u,u.max*.18);st(u,'fury',4,f);hit(t,1.2);dot(t,'poison',3,.30);break}
  case 13:targets.slice(0,3).forEach(v=>{hit(v,1.55);st(v,'freeze',1);st(v,'slow',3,.25)});break;
  case 14:heal(weak[0],n*2.1,u);if(t&&dist(u,t)<=4)dot(t,'burn',3,.45);break;
- case 15:{const v=lowest(targets)[0],p=cells.filter(p=>free(p)&&dist(p,v)===1).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(p)stepVisual(u,p.r,p.c);hit(v,2.25);dot(v,'bleed',3,.28);break}
+ case 15:{const v=lowest(targets)[0],p=cells.filter(p=>free(p,u)&&dist({...p,i:u.i},v)===1).sort((a,b)=>dist(a,u)-dist(b,u))[0];if(p)stepVisual(u,p.r,p.c);hit(v,2.25);dot(v,'bleed',3,.28);break}
  case 16:targets.slice(0,3).forEach((v,i)=>{hit(v,1.7);if(i===0)st(v,'freeze',1)});break;
  case 17:hit(t,2.3,'physical',{noDodge:true});st(t,'mark',3,.25);break;
  case 18:hit(t,1.55);st(t,'freeze',2);dot(t,'poison',3,.30);break;
@@ -1695,13 +1783,14 @@ function castAbility(u,foes,allies){
  case 25:hit(t,1.65);st(t,'curse',3,.40);st(t,'slow',3,.25);st(u,'dodge',3,20);break;
  case 26:targets.slice(0,3).forEach(v=>{hit(v,2.1);st(v,'slow',3,.25)});sh(u,u.max*.12);break;
  case 27:{const v=[...targets].sort((a,b)=>b.energy-a.energy)[0];hit(v,1.9);mana(v,-35);st(v,'curse',3,.40);break}
+ case WENDIGO_ID:{let dealt=0;targets.slice(0,2).forEach(v=>{dealt+=hit(v,1.8);st(v,'fear',3,.25)});heal(u,dealt*.25);break}
  }
  const echo=relicEffect(u,'castRefund');if(echo&&!u.relicTriggered){u.relicTriggered=true;mana(u,echo.amount);relicProc(u,echo)}
  return true;
 }
 function beginRound(u){if(!u.hp)return;visualImpactAt=null;if(round>u.shieldUntil)u.shield=0;for(const k of Object.keys(u.conditions)){const v=u.conditions[k];if(round>v.until){delete u.conditions[k];continue}if(u.hp&&['poison','burn','bleed'].includes(k)&&round>v.applied){battleSound(k);hurt(u,v.val,false,v.source,k==='bleed'?'physical':'magic')}}
  const regen=relicEffect(u,'regen');if(u.hp&&regen)heal(u,u.max*regen.amount);if(u.hp)realmBossPulse(u);visualImpactAt=null;}
-function tick(){if(phase!=='fight')return;round++;const at=performance.now(),interval=650/speed;visualAt=at;visualDuration=interval*.76;visualImpactAt=null;for(const u of units)beginRound(u);
+function tick(){if(phase!=='fight')return;round++;const at=performance.now(),interval=650/speed;visualAt=at;visualDuration=interval*.76;visualImpactAt=null;applyStalkingDread();for(const u of units)beginRound(u);
  // Alternate initiative exactly as before; only presentation is staggered within the round.
  const ordered=[0,1].map(side=>units.filter(u=>u.team===side).sort((a,b)=>effectiveSpeed(b)-effectiveSpeed(a)));
  const order=[];for(let k=0;k<Math.max(...ordered.map(a=>a.length));k++){for(const side of round%2?[0,1]:[1,0])if(ordered[side][k])order.push(ordered[side][k])}
@@ -1715,7 +1804,7 @@ function tick(){if(phase!=='fight')return;round++;const at=performance.now(),int
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
 
-function start(){if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}delete P.defeatReport;unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render()}
+function start(){if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!fabledEvent()&&maybeStartFabled())return;delete P.defeatReport;unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render()}
 function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits,u.visualHealth])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio;for(const v of Object.values(u.conditions))if(v.visibleAt>now)v.visibleAt=now+(v.visibleAt-now)*ratio}stopBattleSounds();for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
 function faster(){const previous=speed;speed=speed%3+1;if(phase==='fight'){retimeVisuals(previous,speed);clearInterval(timer);timer=setInterval(tick,650/speed);const b=$('battle-speed');if(b)b.textContent=speed+'×';updateCombatHud()}else render()}
 function reset(){if(P.pending||phase==='fight')return;phase='prep';delete P.defeatReport;round=0;logs=[];setup();render()}
@@ -1726,12 +1815,12 @@ function captureCandidates(enemies){const candidates=new Map();for(const u of en
 
 function realmHuntReward(enc){return Math.round(enc.reward*.60)}
 function realmCompletionBonus(region,first){return 70+region*15+(first?45:0)}
-function huntRewards(enc){const campaign=!enc&&!endless&&!replay;return {base:enc?realmHuntReward(enc):endless?30+Math.min(P.depth,30)*2:replay?28+3*(area*4+1):40+4*P.stage+(boss()?50:0),endlessBonus:endless?Math.min(60,P.depth*4):0,xp:enc?(boss()?55:50):endless?40:replay?30:boss()?60:50,bond:replay&&!enc&&!endless?1:2,shards:(P.daily.wins>0&&P.daily.wins<=15&&P.daily.wins%5===0?1:0)+(campaign&&boss()?1:0)+(endless&&P.depth>P.bestDepth&&P.depth%5===0?1:0)}}
+function huntRewards(enc){if(fabledEvent())return {base:180,endlessBonus:0,xp:75,bond:2,shards:1+(P.daily.wins>0&&P.daily.wins<=15&&P.daily.wins%5===0?1:0)};const campaign=!enc&&!endless&&!replay;return {base:enc?realmHuntReward(enc):endless?30+Math.min(P.depth,30)*2:replay?28+3*(area*4+1):40+4*P.stage+(boss()?50:0),endlessBonus:endless?Math.min(60,P.depth*4):0,xp:enc?(boss()?55:50):endless?40:replay?30:boss()?60:50,bond:replay&&!enc&&!endless?1:2,shards:(P.daily.wins>0&&P.daily.wins<=15&&P.daily.wins%5===0?1:0)+(campaign&&boss()?1:0)+(endless&&P.depth>P.bestDepth&&P.depth%5===0?1:0)}}
 function battleSnapshot(win,base=0,endlessBonus=0,growth=[]){
  const enc=realmEncounter(),run=realmActive(),allies=units.filter(u=>!u.team),enemies=units.filter(u=>u.team),record=realmRecord(area);
  const unitSummary=u=>({i:u.i,...(relicDef(u.e)?{e:u.e}:{}),m:formIndex(u),variant:variantOf(u),anomaly:!!u.anomaly,survived:u.hp>0,hp:Math.max(0,Math.ceil(u.hp)),max:Math.ceil(u.max),damage:Math.round(u.damageDone||0),healing:Math.round(u.healingDone||0),casts:u.casts||0});
- const realmBonus=win&&enc?.kind==='boss'?realmCompletionBonus(area,!record.crest):0;
- return {win,area,stage:P.stage,depth:endless?P.depth:null,replay,endless,weather,round,title:enc?.title||(endless?'Endless depth '+P.depth:regions[area][0]),mode:run?'Expedition · Leg '+(run.step+1)+'/3':endless?'Endless expedition':replay?'Classic hunt':'Campaign · Stage '+P.stage,boss:boss(),base,endlessBonus,total:base+endlessBonus,realmBonus,realmShardBonus:realmBonus&&!record.crest?2:0,allies:allies.map(unitSummary),enemies:enemies.map(unitSummary),growth,reason:win?'':round>=150&&allies.some(u=>u.hp>0)&&enemies.some(u=>u.hp>0)?'The battle reached its round limit.':'Your formation could not overcome this encounter.'}
+ const realmBonus=win&&!fabledEvent()&&enc?.kind==='boss'?realmCompletionBonus(area,!record.crest):0;
+ return {win,area,stage:P.stage,...(fabledEvent()?{fabled:true}:{}),depth:endless?P.depth:null,replay,endless,weather,round,title:fabledEvent()?'The Eternal Hunger':enc?.title||(endless?'Endless depth '+P.depth:regions[area][0]),mode:fabledEvent()?'Fabled encounter':run?'Expedition · Leg '+(run.step+1)+'/3':endless?'Endless expedition':replay?'Classic hunt':'Campaign · Stage '+P.stage,boss:boss(),base,endlessBonus,total:base+endlessBonus,realmBonus,realmShardBonus:realmBonus&&!record.crest?2:0,allies:allies.map(unitSummary),enemies:enemies.map(unitSummary),growth,reason:win?'':round>=150&&allies.some(u=>u.hp>0)&&enemies.some(u=>u.hp>0)?'The battle reached its round limit.':'Your formation could not overcome this encounter.'}
 }
 function finish(win){
  clearInterval(timer);if(phase!=='fight')return;phase=win?'win':'loss';
@@ -1739,9 +1828,9 @@ function finish(win){
   daily();P.wins++;P.daily.wins++;const enc=realmEncounter(),run=realmActive(),reward=huntRewards(enc);
   const report=battleSnapshot(true,reward.base,reward.endlessBonus,[]);report.xp=reward.xp;report.bond=reward.bond;report.shards=reward.shards;P.money+=report.total;awardShards(reward.shards);
   P.team.forEach(f=>{const o=P.owned[f.i],from=o.l,bond=bondOf(o);xp(f.i,reward.xp);gainBond(o,reward.bond);report.growth.push({i:f.i,before:from,after:o.l,xp:reward.xp,bond:bondOf(o)-bond})});
-  if(endless){P.bestDepth=Math.max(P.bestDepth,P.depth);P.depth++}
+  if(endless&&!fabledEvent()){P.bestDepth=Math.max(P.bestDepth,P.depth);P.depth++}
   const enemies=captureCandidates(units.filter(u=>u.team));
-  P.pending={ids:enemies.map(u=>u.i),replay,area,result:null,capture:Object.fromEntries(enemies.map(u=>[u.i,captureInfo(u)])),variants:Object.fromEntries(enemies.map(u=>[u.i,variantOf(u)])),report,...(enc&&run?{realmRun:run.id,realmStep:run.step}:{})};delete P.defeatReport;choice=P.pending.ids[0];seal=0;
+  P.pending={ids:enemies.map(u=>u.i),replay,area,result:null,capture:Object.fromEntries(enemies.map(u=>[u.i,captureInfo(u)])),variants:Object.fromEntries(enemies.map(u=>[u.i,variantOf(u)])),report,...(fabledEvent()?{fabled:true}:enc&&run?{realmRun:run.id,realmStep:run.step}:{})};delete P.defeatReport;choice=P.pending.ids[0];seal=0;
  }else{P.defeatReport=battleSnapshot(false)}
  save();showBattleResult()
 }
@@ -1752,12 +1841,12 @@ function resultCombatRecap(report){
  return `<details class="panel result-recap"><summary>Battle recap · ${report.round} round${report.round===1?'':'s'}</summary><div class="result-teams">${list('Your formation',report.allies)}${list('Wild creatures',report.enemies)}</div></details>`
 }
 function victoryPanel(p){
- const r=p.report,region=r?.area??p.area??current(),title=p.realmRun?'Expedition victory':'Victory',alive=r?.allies?.filter(u=>u.survived).length??0,levels=r?.growth?.filter(u=>u.after>u.before)||[];
+ const r=p.report,region=r?.area??p.area??current(),title=p.fabled?'Fabled victory':p.realmRun?'Expedition victory':'Victory',alive=r?.allies?.filter(u=>u.survived).length??0,levels=r?.growth?.filter(u=>u.after>u.before)||[];
  return `<section class="result-hero victory-result" style="--result-art:url('${biomePath(region)}')"><div class="result-header"><span class="result-emblem" aria-hidden="true">♛</span><div><small>${r?safe(r.mode):regions[region][0]}</small><h2>${title}</h2><p>${r?safe(r.title)+' · '+r.round+' rounds':regions[region][0]+' · Hunt completed'}</p></div></div>${r?`<div class="result-metrics"><div><small>Essence earned</small><strong>◈ +${r.total}</strong></div><div><small>XP / creature</small><strong>+${r.xp??r.growth?.[0]?.xp??70}</strong></div><div><small>Survivors</small><strong>${alive}/${r.allies.length}</strong></div></div><div class="result-rewards"><span>Battle reward · ◈${r.base}</span>${r.endlessBonus?`<span>Endless bonus · ◈${r.endlessBonus}</span>`:''}<span>Bond · up to +${r.bond??5} per deployed creature</span>${r.shards?'<span class="shard-reward">✦ +'+r.shards+' Soulshards</span>':''}${r.realmBonus?`<span>Realm completion · +${r.realmBonus} Essence${r.realmShardBonus?' + ✦'+r.realmShardBonus+' Soulshards':''} after resolving capture</span>`:''}</div>${levels.length?`<div class="result-levelups">${levels.map(u=>`<span>↑ ${D[u.i].name} · Lv.${u.before} → ${u.after}</span>`).join('')}</div>`:''}`:'<p class="result-legacy">Your battle rewards were already applied.</p>'}</section>${resultAchievementLink()}`
 }
 function defeatPanel(report){
  const r=report,region=r?.area??area,alive=r?.allies?.filter(u=>u.survived).length??0,defeated=r?.enemies?.filter(u=>!u.survived).length??0;
- return `<section class="result-hero defeat-result" style="--result-art:url('${biomePath(region)}')"><div class="result-header"><span class="result-emblem" aria-hidden="true">⚔</span><div><small>${r?safe(r.mode):regions[region][0]}</small><h2>Defeat</h2><p>${r?safe(r.title)+' · '+r.round+' rounds':'Hunt failed'}</p></div></div><p class="result-reason">${safe(r?.reason||'Your formation could not overcome this encounter.')}</p>${r?`<div class="result-metrics"><div><small>Essence earned</small><strong>◈ 0</strong></div><div><small>Survivors</small><strong>${alive}/${r.allies.length}</strong></div><div><small>Enemies defeated</small><strong>${defeated}/${r.enemies.length}</strong></div></div>`:''}<p class="result-safe">Your collected creatures, Essence and progress are safe. Adjust your formation or train your creatures before trying again.</p></section><div class="result-actions"><button class="primary" onclick="reset()">Adjust formation &amp; retry</button><button onclick="go('Bestiary')">Train creatures</button><button onclick="go('Home')">Return home</button></div>${resultAchievementLink()}${resultCombatRecap(r)}`
+ return `<section class="result-hero defeat-result" style="--result-art:url('${biomePath(region)}')"><div class="result-header"><span class="result-emblem" aria-hidden="true">⚔</span><div><small>${r?safe(r.mode):regions[region][0]}</small><h2>Defeat</h2><p>${r?safe(r.title)+' · '+r.round+' rounds':'Hunt failed'}</p></div></div><p class="result-reason">${safe(r?.reason||'Your formation could not overcome this encounter.')}</p>${r?`<div class="result-metrics"><div><small>Essence earned</small><strong>◈ 0</strong></div><div><small>Survivors</small><strong>${alive}/${r.allies.length}</strong></div><div><small>Enemies defeated</small><strong>${defeated}/${r.enemies.length}</strong></div></div>`:''}<p class="result-safe">${r?.fabled?'The Wendigo retreats into the fog. You can train and retry this same rare encounter, or leave it and resume your original hunt.':'Your collected creatures, Essence and progress are safe. Adjust your formation or train your creatures before trying again.'}</p></section><div class="result-actions"><button class="primary" onclick="reset()">${r?.fabled?'Retry rare encounter':'Adjust formation &amp; retry'}</button><button onclick="go('Bestiary')">Train creatures</button><button onclick="go('Home')">Return home</button>${r?.fabled?'<button onclick="leaveFabledEncounter()">Leave encounter</button>':''}</div>${resultAchievementLink()}${resultCombatRecap(r)}`
 }
 
 function showBattleResult(){
@@ -1774,13 +1863,13 @@ function showBattleResult(){
 
 function updateCombatHud(){
  if(tab!=='Hunt')return;
- const label=$('battle-round');if(label)label.textContent=phase==='fight'?`Round ${round} · ${speed}×`:`${phase==='prep'?'Preparation':phase==='win'?'Victory':'Defeat'} · ${P.team.length}/${cap()} deployed`;
+ const label=$('battle-round');if(label)label.textContent=phase==='fight'?`Round ${round} · ${speed}×`:`${phase==='prep'?'Preparation':phase==='win'?'Victory':'Defeat'} · ${teamSlots()}/${cap()} deployed`;
  const logEl=$('log'),logText=logs.join(' · ');if(logEl&&logEl.textContent!==logText)logEl.textContent=logText;
- const bossMeter=$('realm-boss-hp');if(bossMeter&&realmEncounter()?.kind==='boss'){const b=units.find(u=>u.team&&u.boss);if(b){const text=`${D[b.i].name} · ${Math.ceil(b.hp)}/${Math.ceil(b.max)} HP`,width=Math.max(0,Math.min(100,b.hp/b.max*100))+'%';if(bossMeter.querySelector?.('span')&&bossMeter.querySelector('i')){bossMeter.querySelector('span').textContent=text;bossMeter.querySelector('i').style.width=width}else bossMeter.innerHTML=`<span>${text}</span><div><i style="width:${width}"></i></div>`}}
+ const bossMeter=$(fabledEvent()?'fabled-boss-hp':'realm-boss-hp');if(bossMeter&&(fabledEvent()||realmEncounter()?.kind==='boss')){const b=units.find(u=>u.team&&u.boss);if(b){const text=`${D[b.i].name} · ${Math.ceil(b.hp)}/${Math.ceil(b.max)} HP`,width=Math.max(0,Math.min(100,b.hp/b.max*100))+'%';if(bossMeter.querySelector?.('span')&&bossMeter.querySelector('i')){bossMeter.querySelector('span').textContent=text;bossMeter.querySelector('i').style.width=width}else bossMeter.innerHTML=`<span>${text}</span><div><i style="width:${width}"></i></div>`}}
  const el=$('combat-hud');if(!el)return;
  const group=[...units.filter(u=>u.team===0),...units.filter(u=>u.team===1)];
  const statuses=u=>STATUS_ORDER.filter(k=>k==='shield'?u.shield>0:status(u,k));
- const statusHtml=u=>u.hp>0?statuses(u).map(k=>`<span style="--status:${STATUS_COLOR(k)}" title="${statusDisplay(k)}">${statusGlyph(k)} ${statusDisplay(k)}</span>`).join(''):'';
+ const statusHtml=u=>u.hp>0?statuses(u).map(k=>`<span style="--status:${STATUS_COLOR(k)}" title="${statusDisplay(k)}">${statusGlyph(k)} ${statusDisplay(k)}${k==='dread'?' −'+value(u,k)+' DEF/RES':''}</span>`).join(''):'';
  const hpText=u=>u.hp>0?Math.ceil(u.hp)+'/'+Math.ceil(u.max)+' HP':'Defeated';
  const unitText=u=>u.hp>0?`Mana ${Math.floor(u.energy)}/100${u.shield>0?' · Shield '+Math.ceil(u.shield):''}`:`${Math.round(u.damageDone)} DMG · ${u.casts} casts`;
  const hpWidth=u=>100*clamp(u.hp/u.max,0,1)+'%';
@@ -1791,13 +1880,13 @@ function updateCombatHud(){
  if(el._refs)group.forEach((u,i)=>{const ref=el._refs[i];if(!ref)return;ref.node.classList.toggle('defeated',u.hp<=0);const hp=hpText(u),info=unitText(u),width=hpWidth(u),mana=u.energy+'%',status=statusHtml(u);if(ref.hp.textContent!==hp)ref.hp.textContent=hp;if(ref.text.textContent!==info)ref.text.textContent=info;if(ref.bar.style.width!==width)ref.bar.style.width=width;if(ref.mana.style.width!==mana)ref.mana.style.width=mana;if(ref.lastStatus!==status){ref.status.innerHTML=status;ref.lastStatus=status}});
 }
 
-function hunt(){if(!formationEditable()){formationPicked=false;formationMessage=''}if(realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=`${victoryPanel(P.pending)}<h3 class="result-capture-heading">${P.pending.result?'Capture result':'Capture opportunity'}</h3><div id="reward"></div>${resultCombatRecap(P.pending.report)}`;stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=defeatPanel(P.defeatReport);stopAnimation();return;}view.innerHTML=`${realmEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
+function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimation();view.innerHTML=fabledIntroPanel();$('fabled-enter')?.focus?.({preventScroll:true});typeFabledIntro();return}stopFabledIntro();if(!formationEditable()){formationPicked=false;formationMessage=''}if(!fabledEvent()&&realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=`${victoryPanel(P.pending)}<h3 class="result-capture-heading">${P.pending.result?'Capture result':'Capture opportunity'}</h3><div id="reward"></div>${resultCombatRecap(P.pending.report)}`;stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=defeatPanel(P.defeatReport);stopAnimation();return;}view.innerHTML=`${fabledEvent()?fabledEncounterHeader():realmEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
  ${motionPanel()}${formationEditable()?formationStatus():''}<div class="battle-scene"><div class="battle-layers"><canvas id="terrain" width="550" height="435" aria-hidden="true"></canvas><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}"></canvas><div id="field-synergies" class="field-synergies">${fieldSynergyMarkup()}</div></div>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone</span></div>':''}${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button id="begin-hunt" class="primary" ')}${btn(speed+'×','faster()').replace('<button ','<button id="battle-speed" ')}</div></div>
  ${formationEditable()?deploymentPanel():''}<div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
  <details class="panel combat-details" ${phase==='fight'?'open':''}><summary>Battle status</summary><div id="combat-hud" class="combat-hud"></div>${statusLegend()}</details>
  <div id="formation-synergy">${synergyPanel()}</div>`;restartMotion();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
 function captureOdds(i,trapId=seal){const p=P.pending,w=p?.capture?.[i]?.weakness||0,c=p?.capture?.[i]?.condition||0,trap=TRAPS.find(t=>t.id===trapId)||TRAPS[0],base=odds[D[i].rarity],extra=trap.bonus(i,w);return {base,w,c,extra,chance:Math.min(95,base+w+c+extra),trap}}
-function capture(){const p=P.pending;if(!p)return;if(p.result){$('reward').innerHTML=`<div class="panel capture-result ${p.result}">${Number.isInteger(p.chosen)?`<div class="capture-reveal capture-card-reveal">${card(p.chosen,'',capturedSpecimen(p)||{anomaly:!!p.anomaly,variant:p.variant})}</div>`:''}<h2>${p.result==='success'?'Creature bonded!':p.result==='skip'?'Released':'Creature escaped'}</h2>${p.result==='success'?`<p>${variantLabel(p)}${passiveOf(p)?' · '+PASSIVES[p.passive][0]:''}</p>${captureVariantControls(p)}`:''}${typeof p.finalChance==='number'?`<small>Binding chance: ${p.finalChance}%</small>`:''}${p.trapPaid>0?`<small>Binding cost: ◈${p.trapPaid}</small>`:''}<div>${btn('Continue','next()')}</div></div>`;return}
+function capture(){const p=P.pending;if(!p)return;if(p.result){$('reward').innerHTML=`<div class="panel capture-result ${p.result}">${Number.isInteger(p.chosen)?`<div class="capture-reveal capture-card-reveal">${card(p.chosen,'',capturedSpecimen(p)||{anomaly:!!p.anomaly,variant:p.variant})}</div>`:''}<h2>${p.result==='success'?'Creature bonded!':p.result==='skip'?'Released':'Creature escaped'}</h2>${p.result==='success'?`<p>${variantLabel(p)}${passiveOf(p)?' · '+PASSIVES[p.passive][0]:''}</p>${captureVariantControls(p)}`:''}${typeof p.finalChance==='number'?`<small>Binding chance: ${p.finalChance}%</small>`:''}${p.trapPaid>0?`<small>Binding cost: ◈${p.trapPaid}</small>`:''}<div>${btn(p.fabled?'Return to the hunt':'Continue','next()')}</div></div>`;return}
  if(!p.ids.includes(choice))choice=p.ids.includes(p.selected)?p.selected:p.ids[0];if(!TRAPS.some(t=>t.id===seal&&t.cost<=P.money))seal=0;const c=captureOdds(choice);$('reward').innerHTML=`<div class="panel capture-planner"><h2>Choose one creature to capture</h2><p class="hint">Rarity sets base odds. A creature that survives below 40% HP earns +10%, or below 20% earns +15%. Fear, frost, curse or a mark adds +5%. One attempt per victory (95% maximum). If a species appeared more than once, the rarest encountered variant is offered.</p><div class="cards capture-cards">${p.ids.map(i=>{const v=captureOdds(i);return `<div class="capture-option ${i===choice?'selected':''}">${card(i,`<div class="capture-odds">${v.chance}%<small>${v.w?`+${v.w} weakened`:''}${v.c?` · +${v.c} controlled`:''}</small></div>${btn(i===choice?'✓ Selected':'Choose',`choose(${i})`)}`,{variant:p.variants?.[i]||'natural'})}</div>`}).join('')}</div><div class="capture-breakdown"><div><small>Base · ${R[D[choice].rarity]}</small><b>${c.base}%</b></div><div><small>Weakened</small><b>+${c.w}%</b></div><div><small>Controlled</small><b>+${c.c}%</b></div><div><small>Trap bonus</small><b>+${c.extra}%</b></div></div><div class="capture-total"><span>Capture chance: <b>${c.chance}%</b></span><div class="meter"><i style="width:${c.chance}%"></i></div></div><label for="capture-trap">Binding method</label><select id="capture-trap" onchange="selectTrap(+this.value)">${TRAPS.map(t=>`<option value="${t.id}" ${P.money<t.cost?'disabled':''} ${t.id===seal?'selected':''}>${t.name} · ${t.cost?`◈${t.cost}`:'Free'} · +${t.bonus(choice,c.w)}%</option>`).join('')}</select><small>${c.trap.desc}</small><div class="row">${btn(`Bind · ${c.chance}%${c.trap.cost?' · ◈'+c.trap.cost:''}`,'bindCreature()',P.money<c.trap.cost).replace('<button ','<button class="primary" ')}${btn('Release','release()')}</div></div>`}
 function choose(i){if(!P.pending||P.pending.result||!P.pending.ids.includes(i))return;choice=i;P.pending.selected=i;save();capture()}
 function selectTrap(i){const t=TRAPS.find(t=>t.id===i);if(!P.pending||P.pending.result||!t||P.money<t.cost)return;seal=i;P.pending.trap=i;save();capture()}
@@ -1820,9 +1909,14 @@ function bindCreature(){
  save();render()
 }
 function release(){if(P.pending&&!P.pending.result){P.pending.chosen=choice;P.pending.variant=P.pending.variants?.[choice]||'natural';P.pending.result='skip';save();render()}}
-function next(){if(!P.pending?.result)return;if(!P.pending.replay)P.stage++;const pending=P.pending;const realmDone=applyRealmRewards(pending);P.pending=null;endless=false;area=realmActive()?.region??current();replay=!!realmActive();phase='prep';delete P.defeatReport;round=0;logs=[];choice=null;seal=0;save();setup();if(realmDone)go('World');else render()}
+function next(){if(!P.pending?.result)return;if(P.pending.fabled&&fabledEvent()){concludeFabledEvent();return}if(!P.pending.replay)P.stage++;const pending=P.pending;const realmDone=applyRealmRewards(pending);P.pending=null;endless=false;area=realmActive()?.region??current();replay=!!realmActive();phase='prep';delete P.defeatReport;round=0;logs=[];choice=null;seal=0;save();setup();if(realmDone)go('World');else render()}
 
 migrateEconomy();
+if(FABLED_PREVIEW){
+ P.pending=null;delete P.defeatReport;if(P.realms)P.realms.active=null;phase='prep';tab='Hunt';area=0;replay=true;endless=false;weather=2;
+ if(!P.owned[WENDIGO_ID])addIndividual(WENDIGO_ID,{l:Math.max(1,Math.ceil(P.stage/6)),x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100],variant:'natural',anomaly:false});
+ P.fabledEvent={id:WENDIGO_ID,intro:true,returnArea:0,returnReplay:true,returnEndless:false,returnWeather:0,level:Math.max(1,Math.ceil(P.stage/6))};
+}
 if(realmActive()){area=realmActive().region;replay=true;}if(P.pending){area=P.pending.area;replay=P.pending.replay;choice=P.pending.ids.includes(P.pending.selected)?P.pending.selected:P.pending.ids[0];seal=TRAPS.some(t=>t.id===P.pending.trap)?P.pending.trap:0}else if(P.defeatReport){area=P.defeatReport.area;replay=!!P.defeatReport.replay;endless=!!P.defeatReport.endless;weather=P.defeatReport.weather??0}setup(!P.defeatReport);habitats.forEach((_,j)=>{if(habitatBuilt(j)&&!P.habitatMeta?.[j])settleHabitat(j)});render();
 
 setInterval(nurseryClock,1000);

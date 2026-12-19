@@ -2,8 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {session}=require('./living-smoke.cjs');
 let s=session(null,true), run=x=>s.run(x), J=x=>JSON.parse(run('JSON.stringify('+x+')')),saved=()=>JSON.parse(s.saved.get('cryptarium-beta-standalone'));
-assert.equal(run('BASE_COUNT'),28);assert.equal(run('HYBRID_COUNT'),378);assert.equal(run('D.length'),406);assert.equal(run('new Set(D.map(d=>d.name)).size'),406);
-assert.equal(run('new Set(hybridSpecies.map(d=>d.id)).size'),378);assert.equal(run('new Set(signatures.map(s=>s[0])).size'),406);
+assert.equal(run('BASE_COUNT'),28);assert.equal(run('HYBRID_COUNT'),378);assert.equal(run('D.length'),407);assert.equal(run('new Set(D.map(d=>d.name)).size'),407);
+assert.equal(run('new Set(hybridSpecies.map(d=>d.id)).size'),378);assert.equal(run('new Set(signatures.map(s=>s[0])).size'),407);
 assert.equal(run('hybridSpecies.every(d=>hybridId(...d.parents)===d.id&&hybridId(d.parents[1],d.parents[0])===d.id)'),true);
 assert.equal(run('hybridSpecies.every(d=>d.parents.length===2&&d.parents[0]<d.parents[1]&&d.parents[1]<28)'),true);
 assert.equal(run('hybridSpecies.filter(d=>hybridArtReady(d.id)).length'),36);
@@ -50,4 +50,4 @@ for(let i=28;i<406;i++){
 }
 run('let ev=hybridId(0,1);P.owned[ev].l=6;manifest(ev);manifest(ev);go("Hybrids");setHybridFilter("owned");setHybridParent(0)');assert.match(s.elements.view.innerHTML,/assets\/hybrids\/00-2.webp/);
 run('endless=true;setup(false)');assert(run('units.filter(u=>u.team).every(u=>u.i<28)'));
-console.log('PASS: 378 reciprocal pair IDs and real breeding/hatching paths, 406 unique names, 108 hybrid form assets, legacy and hybrid save roundtrips, pure-species reproduction, higher-gen restrictions, journal filters, dual origins, 756 valid hybrid signature casts, evolution, hatch-only wild pools.');
+console.log('PASS: 378 reciprocal pair IDs and real breeding/hatching paths, 407 unique names (including the Fabled), 108 hybrid form assets, legacy and hybrid save roundtrips, pure-species reproduction, higher-gen restrictions, journal filters, dual origins, 756 valid hybrid signature casts, evolution, hatch-only wild pools.');
