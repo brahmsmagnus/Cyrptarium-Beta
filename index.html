@@ -7,23 +7,24 @@
   <title>Cryptarium Beta</title>
   <link rel="icon" href="assets/brand/tome-icon.webp" type="image/webp">
   <link rel="apple-touch-icon" href="assets/brand/tome-icon.png">
-  <link rel="stylesheet" href="ui.css?v=021battlefx">
-  <link rel="stylesheet" href="emblem.css?v=021battlefx">
-  <link rel="stylesheet" href="relics.css?v=021battlefx">
-  <link rel="stylesheet" href="economy.css?v=021battlefx">
-  <link rel="stylesheet" href="battle-vfx.css?v=021battlefx">
+  <link rel="stylesheet" href="ui.css?v=022keeperprofile">
+  <link rel="stylesheet" href="emblem.css?v=022keeperprofile">
+  <link rel="stylesheet" href="relics.css?v=022keeperprofile">
+  <link rel="stylesheet" href="economy.css?v=022keeperprofile">
+  <link rel="stylesheet" href="battle-vfx.css?v=022keeperprofile">
+  <link rel="stylesheet" href="profile.css?v=022keeperprofile">
 </head>
 <body>
   <main>
     <header class="masthead">
       <div class="brand"><img class="brand-mark" src="assets/brand/tome-icon.webp" alt="" width="44" height="44" decoding="async"><h1>Cryptarium</h1></div>
-      <span class="version">v0.21 · Beta</span>
+      <div class="masthead-profile"><span class="version">v0.22 · Beta</span><div id="profile-header"></div></div>
     </header>
     <div id="stats" aria-label="Keeper resources"></div>
     <section id="view" aria-label="Game content"></section>
   </main>
   <nav id="nav" aria-label="Main navigation"></nav>
   <dialog id="relic-dialog" class="relic-dialog" aria-labelledby="relic-dialog-title" oncancel="event.preventDefault();closeRelicDialog()"><div id="relic-dialog-content"></div></dialog>
-  <script src="game.js?v=021battlefx"></script>
+  <script src="game.js?v=022keeperprofile"></script>
 </body>
 </html>
