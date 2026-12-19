@@ -2,17 +2,17 @@
 const assert=require('node:assert/strict'),{session}=require('./living-smoke.cjs');
 const s=session(null,true),run=s.run,J=q=>JSON.parse(run('JSON.stringify('+q+')')),save=()=>JSON.parse(s.saved.get('cryptarium-beta-standalone'));
 const original=save();run("go('Collection')");
-assert.match(s.elements.view.innerHTML,/Release · ◈20/);assert.match(s.elements.view.innerHTML,/release-dialog/);
+assert.match(s.elements.view.innerHTML,/Release · ◈10/);assert.match(s.elements.view.innerHTML,/release-dialog/);
 assert.equal(run('P.releasedSpecies'),undefined);assert.equal(run('P.releasedLineage'),undefined);
 assert.deepEqual(save(),original);
 const id=run('P.owned[0].uid');
 assert.equal(run('confirmRelease('+id+')'),false);
-run('requestRelease('+id+')');assert.match(s.elements['release-review'].innerHTML,/Release for ◈20/);
+run('requestRelease('+id+')');assert.match(s.elements['release-review'].innerHTML,/Release for ◈10/);
 assert.match(s.elements['release-review'].innerHTML,/permanently releases/);
 run('cancelRelease()');assert.equal(run('confirmRelease('+id+')'),false);assert.deepEqual(save(),original);
 run('addIndividual(0,{l:4,x:0,m:1,e:-1,trait:0,genes:[100,100],nick:"Reserve <friend>"});render()');
 const duplicate=run('P.reserve[0][0].uid'),value=run('releaseValue(0,P.reserve[0][0])'),balance=run('P.money');
-assert.equal(value,45);run('requestRelease('+duplicate+')');assert.match(s.elements['release-review'].innerHTML,/Reserve &lt;friend&gt;/);
+assert.equal(value,27);run('requestRelease('+duplicate+')');assert.match(s.elements['release-review'].innerHTML,/Reserve &lt;friend&gt;/);
 assert.equal(run('confirmRelease('+duplicate+')'),true);assert.equal(run('P.money'),balance+value);
 assert.equal(run('P.owned[0].uid'),id);assert(run('P.team.some(f=>f.i===0)'));assert.equal(run('P.reserve[0]'),undefined);
 assert.equal(run('confirmRelease('+duplicate+')'),false);assert.equal(run('P.money'),balance+value);
@@ -25,7 +25,7 @@ assert.equal(run('P.reserve[0].length'),1);assert.equal(run('speciesCount()'),3)
 run('P.money=1000;P.owned[1].nick="Night <wing>";breed(P.owned[0].uid,P.owned[1].uid)');
 const parent=run('P.owned[1].uid'),egg=J('P.eggs[0]'),before=run('P.money');
 run('requestRelease('+parent+')');assert.match(s.elements['release-review'].innerHTML,/removed from your formation/);
-assert.equal(run('confirmRelease('+parent+')'),true);assert.equal(run('P.money'),before+35);
+assert.equal(run('confirmRelease('+parent+')'),true);assert.equal(run('P.money'),before+20);
 assert.equal(run('P.owned[1]'),undefined);assert(!run('P.team.some(f=>f.i===1)'));
 assert.deepEqual(J('P.eggs[0]'),egg);assert.equal(run('speciesCount()'),3);assert.equal(run('hasDiscovered(1)'),true);
 assert.deepEqual(J('P.releasedLineage['+parent+']'),{i:1,nick:'Night <wing>'});
@@ -44,7 +44,7 @@ assert.equal(run('confirmRelease(P.owned[2].uid)'),false);assert(run('!!P.owned[
 run('P.pending=null;requestRelease(P.owned[2].uid);confirmRelease(P.owned[2].uid);requestRelease(P.reserve[0][0].uid);confirmRelease(P.reserve[0][0].uid)');
 assert.equal(run('roster().length'),1);assert.match(s.elements.view.innerHTML,/At least one creature/);
 run('requestRelease(P.owned[0].uid)');assert.equal(run('releaseChoice'),null);assert.equal(run('confirmRelease(P.owned[0].uid)'),false);
-assert.equal(run('releaseValue(14,{l:1,m:0})'),90);assert(run('D.every(d=>releaseValue(d.id,{l:1,m:0})<BREED_COST)'));
+assert.equal(run('releaseValue(14,{l:1,m:0})'),55);assert(run('D.every(d=>releaseValue(d.id,{l:1,m:0})<breedPrice({same:true}).essence)'));
 const b=session(null,true),r=b.run,team=()=>JSON.parse(r('JSON.stringify(activeTeamSynergies())'));
 r("go('Hunt')");assert.equal(team().length,1);assert.equal(team()[0].name,'Cryptid');assert.equal(team()[0].tier,2);
 assert.match(b.elements.view.innerHTML,/aria-label="Cryptid synergy, tier 2, 3 members"/);

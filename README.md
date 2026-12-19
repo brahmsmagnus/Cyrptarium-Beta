@@ -219,3 +219,40 @@ Built-in ImageGen reillustrated each of the six v0.12 arena images individually 
 - Every active and reserve individual has a visible equipment slot in the Bestiary/Collection and every formation creature has a compact slot. From a creature pick an owned item, or from an item choose its wearer. Review stats before confirming a transfer or replacement; unequipped/replaced items return to inventory, and equipment remains attached to the specific individual through activation/reserve swaps. One copy per owned relic and one slot per creature are preserved. Changes are locked during combat and pending capture; localStorage key and persistent inventory/UID schema are unchanged.
 - Battle HP bars are reduced from 44 to 32 logical units and height from 4 to 3, and Roman evolution badges are smaller (roughly 13 units wide), without changing evolution sprite scale. Equipped creatures have an illustrated, rarity-bordered icon above the health bar. The icon's tap region tracks the actual interpolated painted position; the battle tap target is at least 44 CSS pixels, with tighter preparation hit areas so formation selection still works. The read-only relic description dialog does not stop combat, and the Battle status list provides a keyboard/touch-accessible inspection alternative. Variant badge and aura remain independent. New battle recaps retain equipped relic identity.
 - Verification: all 19 dependency-free smoke/balance suites passed, including new deterministic checks of all nine item stat bonuses, six actual special effects, once-per-battle triggers, stage gates, legacy save data, deliberate per-UID transfer/unequip, and painted hit targets. Native Canvas raster tests verify the smaller Roman badge, real relic icon pixels and variants; an actual native battle frame was inspected. New Playwright mobile coverage exercises purchase, transfer review at five viewport widths, reload, field tap and unequip, but the local Chromium executable remains unavailable. Physical-phone interaction and tuning balance across all gear/team combinations require beta testing.
+
+## v0.20 — Economy & Soulbonds
+This release makes resources more meaningful and adds long-term creature investment. The existing save key and all collected individuals, levels, claims, equipment, recipes, eggs and habitat levels remain intact. Economy migration is versioned and idempotent: existing uncollected habitat Essence is credited once under the old caps/rates, existing fractional bank remains, and the previous care cooldown's remaining time is preserved. Fresh and migrating keepers receive three Soulshards once. A legacy pending realm completion still honors its original Essence receipt.
+
+### Economy and progression
+- Campaign victory: 40 + 4 × stage Essence, +50 for a boss. Classic victory: 28 + 3 × the region's starting stage. Realm victory: 60% of the old reward, rounded; first realm crest completion bonus 115–190 Essence depending on realm, subsequent completions 70–145. Endless: 30 + 2 × depth (depth capped at 30 for base rewards), plus up to 60 Essence for depth.
+- XP: campaign 50/60 (boss), classic 30, realm 50/55 (boss), endless 40. Training costs 60 Essence for 35 XP. Awakening/ascension cost 175/400; level requirements unchanged.
+- Daily quests now award 45/55/35 Essence for 3 wins, 2 captures, 2 training sessions. Release base payout by rarity is 10/20/35/55, with smaller level/evolution additions. Lifetime achievement rewards and relic purchase prices are intentionally unchanged. No Essence is removed from existing wallets.
+- Habitat production is hourly, and its single uncollected storage pool caps online **and** offline accumulation. Residents above the production limit still live in the habitat. Collection frees storage; upgrades and population changes settle earnings at the previous rate first.
+
+| Habitat level | Storage cap | Productive residents | Essence per resident/hour | Build / upgrade |
+|---|---:|---:|---:|---:|
+| I | 30 | 3 | 4 | 100 |
+| II | 80 | 5 | 5 | 180 |
+| III | 160 | 8 | 6 | 320 |
+| IV | 280 | 12 | 7 | 520 |
+| V | 450 | 16 | 8 | 800 |
+
+### Soulshards
+Rare, non-passive currency: earn one at the fifth, tenth and fifteenth hunt wins each local day; one for each new campaign boss and every five depths when achieving a new endless record; two for each first realm crest. No conversion or passive accrual. Breeding uses both currencies (same species 150 Essence + 1 Soulshard; distinct original species 200 + 2); new incubation lasts 15 minutes, existing eggs unchanged. Mixing for recipe names remains free. Spend one Soulshard to reset a currently cooling-down creature's care timer after confirmation. Reset doesn't itself award bond.
+
+### Bonds
+Care now grants +5 every 12 hours, training +1, campaign/realm/endless wins +2 and classic wins +1. Six cumulative milestones:
+
+| Tier | Points | HP | ATK | Starting mana | Armor/resist | Speed | Crit/dodge |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| New bond | 0 | — | — | — | — | — | — |
+| Trusted | 25 | +2% | +1% | +2 | — | — | — |
+| Devoted | 60 | +4% | +2% | +4 | +3 each | — | — |
+| Soulbound | 100 | +6% | +3% | +6 | +5 each | +2% | — |
+| Kindred | 150 | +9% | +5% | +8 | +7 each | +4% | — |
+| Eternal | 220 | +12% | +7% | +10 | +10 each | +6% | +2 percentage points each |
+
+The mobile resource header includes the Soulshard wallet; Home shows the daily milestones and sources, Nursery shows both costs, habitats show hourly production and storage cap, and the Sanctuary care panel shows current/next bond benefits with a tier guide and live timer. Rewards show actual XP, bond and Soulshards. All balance figures are initial playtest tuning; long-term economy and real device layout require playtesting. This is still a local-save game, not an authoritative server economy.
+
+### Tests
+Run `node tests/economy-bonding-smoke.cjs` for migration, cap, tier, dual-wallet, timer, and exactly-once reward checks; run all existing smoke and balance scripts for regression coverage. The 90 seeded starter realm routes remain accessible. The mobile browser suite was attempted, but the Chromium binary is missing in this workspace.
