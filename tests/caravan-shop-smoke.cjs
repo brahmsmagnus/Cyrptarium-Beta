@@ -5,6 +5,23 @@ const initial=saved();
 assert(!initial.captureAids&&!initial.caravanMarket);assert.match(s.elements.nav.innerHTML,/go\('Shop'\)/);
 for(const name of ['caravan','basic','iron','silver','spirit','arcane','eternal'])assert.equal(fs.readFileSync('assets/shop/'+name+'.webp').toString('ascii',8,12),'WEBP');
 r('go("Shop")');assert.match(view(),/The Wandering Caravan/);assert.match(view(),/Daily variant market/);assert.match(view(),/✦ 25 Soulshards/);assert.match(view(),/50 Soulshards/);
+// Six independent, full-resolution illustration cards, each with meaningful lore
+// and an independently readable unchanged capture effect, stock and price.
+const aidData=J('TRAPS.map(({id,name,icon,tier,desc,lore,cost,shards})=>({id,name,icon,tier,desc,lore,cost,shards}))');
+assert.equal(aidData.length,6);assert.equal(new Set(aidData.map(t=>t.lore)).size,6);
+assert.equal((view().match(/class="aid-card-illustration"/g)||[]).length,6);
+assert.equal((view().match(/class="aid-lore"/g)||[]).length,6);
+assert.equal((view().match(/class="aid-effect"/g)||[]).length,6);
+assert.deepEqual(aidData.map(t=>[t.id,t.cost,t.shards||0]),[[0,0,0],[12,25,0],[15,30,0],[22,50,0],[30,70,0],[100,0,50]]);
+for(const t of aidData){
+ const art='assets/shop/cards/'+t.icon+'.webp';
+ assert.equal(fs.readFileSync(art).toString('ascii',8,12),'WEBP');
+ assert(fs.statSync(art).size>10000);assert(t.lore.length>45);
+ const card=r('shopAidCard(aidById('+t.id+'))');
+ assert(card.includes(art));assert(card.includes(t.lore));assert(card.includes(t.desc));assert(card.includes(t.tier));
+ assert(card.includes('class="aid-owned"'));assert(card.includes('width="512" height="512"'));
+}
+assert.equal(r('aidIcon(aidById(12)).includes("assets/shop/iron.webp")'),true);
 const offers=J('P.caravanMarket.offers');assert.equal(offers.length,4);assert.equal(new Set(offers.map(o=>o.i)).size,4);assert.equal(new Set(offers.map(o=>o.variant)).size,4);assert(offers.every(o=>o.i>=0&&o.i<28&&o.variant!=='natural'&&!o.sold));
 const day=r('P.caravanMarket.day');assert.deepEqual(J('generateShopOffers(P.caravanMarket.day)'),offers);assert.notDeepEqual(J('generateShopOffers("2031-01-02")'),J('generateShopOffers("2031-01-03")'));
 assert.equal(r('buyAid(0)'),false);assert.equal(r('buyAid(100)'),false);assert.equal(r('buyMarketVariant(0,P.caravanMarket.day)'),false);
