@@ -1,0 +1,90 @@
+/* Wandering Caravan — mobile-first merchant, matching the gilded violet tome. */
+#nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+#nav .nav-item[data-destination="shop"] .nav-glyph{color:#e8c493}
+#nav .nav-item[data-destination="shop"].nav-active .nav-glyph{color:#ffdfa6}
+@media(max-width:360px){#nav{gap:2px;padding-left:4px;padding-right:4px}#nav .nav-item{font-size:9px;padding-inline:0;gap:3px}#nav .nav-glyph{font-size:20px}}
+.caravan-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #dbc18c;border-radius:17px;aspect-ratio:1.45;min-height:235px;max-height:455px;display:flex;align-items:flex-end;margin:0 0 10px;background:#20142f;box-shadow:0 0 0 3px #190c27,0 0 0 4px #9b715982,0 12px 30px #09050bcb}
+.caravan-scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 44%;z-index:-2}
+.caravan-hero:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#120b20fa, #180f24b0 18%,transparent 58%),linear-gradient(90deg,#0c071659,transparent 65%)}
+.caravan-copy{padding:clamp(15px,4vw,26px);width:100%;text-shadow:0 2px 5px #000}
+.caravan-kicker{font:700 10px/1.2 system-ui;letter-spacing:.13em;text-transform:uppercase;color:#f8d5a2}
+.caravan-copy h2{font:700 clamp(26px,7vw,48px)/1.06 Georgia,serif;color:#ffe8bf;margin:5px 0}
+.caravan-copy p{margin:5px 0 0;color:#ead8e9;font-size:13px}
+.caravan-lantern{position:absolute;z-index:-1;inset:auto;width:15%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffde9a6b 0%,#ffc65a33 30%,transparent 70%);pointer-events:none;animation:lantern-breathe 3.4s ease-in-out infinite alternate;mix-blend-mode:screen}
+.lantern-one{left:7%;top:33%}.lantern-two{right:13%;top:31%;animation-delay:-1.3s}
+@keyframes lantern-breathe{0%{opacity:.35;transform:scale(.85)}100%{opacity:1;transform:scale(1.15)}}
+.shop-notice{color:#f3d8b4;font-size:12px;min-height:0;text-align:center}.shop-notice:not(:empty){background:#281b2f;border:1px solid #8c6b86;padding:9px;border-radius:9px;margin:10px 0}
+.shop-return{display:block;width:100%;margin:9px 0;color:#f9d7a0;border-color:#a77d54}
+.caravan-section.panel{padding:12px;border-color:#a77b54;background:linear-gradient(140deg,#25172d,#120d1c 75%);box-shadow:inset 0 0 0 2px #140d1c,0 6px 18px #08050c55;margin:17px 0}
+.caravan-section .section-heading{align-items:flex-start;gap:8px;padding-bottom:10px;border-bottom:1px solid #8e644e66;margin-bottom:11px}
+.caravan-section .section-heading h3{font-size:clamp(20px,5.7vw,28px);color:#ffdfad;margin:0 0 4px}
+.caravan-section .section-heading small{color:#cfc0d9}
+.shop-aid-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.shop-aid{position:relative;min-width:0;display:flex;flex-direction:column;gap:8px;padding:8px;border:1px solid var(--aid-color);border-radius:12px;background:linear-gradient(145deg,color-mix(in srgb,var(--aid-color),#1c142b 92%),#160e21);box-shadow:inset 0 0 0 2px #130c1c}
+.shop-aid-art{position:relative;aspect-ratio:1.25;min-height:96px;border:1px solid color-mix(in srgb,var(--aid-color),transparent 55%);border-radius:8px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--aid-color),transparent 78%),transparent 64%),repeating-linear-gradient(30deg,#1a1126 0 28px,#1e142a 28px 30px)}
+.aid-icon{width:96px;height:96px;max-width:100%;object-fit:contain;image-rendering:auto;filter:drop-shadow(0 3px 4px #06030cbb)}
+.shop-aid-art .aid-icon{position:absolute;left:10%;top:12%;width:80%;height:84%;filter:drop-shadow(0 3px 5px #0a0610) drop-shadow(0 0 9px color-mix(in srgb,var(--aid-color),transparent 75%))}
+.aid-rarity{position:absolute;z-index:2;top:5px;left:5px;padding:2px 6px;border-radius:4px;border:1px solid var(--aid-color);color:var(--aid-color);background:#140d21e8;font-size:10px;font-weight:750}
+.shop-aid-copy{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.shop-aid-copy>b{font:700 clamp(15px,4vw,18px)/1.18 Georgia,serif;color:#f9ead5;overflow-wrap:anywhere}
+.shop-aid-copy>small{color:#d4c6dc;font-size:11px;line-height:1.45;min-height:2.9em}
+.aid-owned{display:block;color:var(--aid-color);font-size:11px;font-weight:750}
+.shop-buy{width:100%;min-height:44px;color:#221321;background:linear-gradient(180deg,#ffe3a9,#c89d61);border:1px solid #ffe5b3;box-shadow:inset 0 1px #fff0c17a;font-size:12px;padding:8px 2px}
+.shop-buy:not(:disabled):hover{color:#150d1b;background:#ffe7b6}.shop-buy span{font-weight:900;white-space:nowrap}
+.shop-free{display:grid;place-items:center;min-height:44px;background:#241b2c;border:1px solid #776773;border-radius:8px;font-size:12px;color:#dcccb9;font-weight:650}
+.shop-aid:last-child{border-color:#ffd99e;box-shadow:0 0 14px #e5b35e54,inset 0 0 0 2px #41243a}
+.market-countdown{font-size:10px;line-height:1.35;text-align:right;color:#d0bcd8;white-space:nowrap}.market-countdown b{display:block;color:#f7d5a2;font-size:12px;font-variant-numeric:tabular-nums}
+.shop-market-note{font-size:12px;color:#d5c4df;line-height:1.5}
+.market-offers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.market-offer .creature-name{font-size:14px;overflow-wrap:anywhere}.market-price{color:#e1b1ff;font-weight:750;margin-top:auto}
+.market-offer.sold-offer{opacity:.62}.market-offer.sold-offer .codex-art{filter:saturate(.4)}
+.market-offer .market-buy{margin-top:5px}
+.capture-aid-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:15px 0 9px}
+.capture-aid-heading h3{margin:0;color:#ffe0af}.capture-aid-heading button{font-size:12px;padding:6px 10px;min-height:44px;color:#f6d59d}
+.capture-aid-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:9px}
+.capture-aid-choice{position:relative;min-width:0;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:5px 3px;color:#efe5f0;border:1px solid color-mix(in srgb,var(--aid-color),#251d32 40%);background:radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--aid-color),transparent 90%),transparent 70%),#21182d;font-size:10px;text-align:center}
+.capture-aid-choice .aid-icon{height:48px;width:48px}.capture-aid-choice b{font-size:11px;line-height:1.15;overflow-wrap:anywhere}.capture-aid-choice small{font-size:9px;line-height:1.3;color:var(--aid-color)}
+.capture-aid-choice.aid-selected{background:#382542;border:2px solid var(--aid-color);box-shadow:0 0 12px color-mix(in srgb,var(--aid-color),transparent 70%);}
+.capture-aid-choice.aid-selected:after{content:'✓';position:absolute;top:3px;right:4px;font-size:12px;color:#ffe1ac}
+.capture-aid-choice:disabled{opacity:.4}.selected-aid-info{display:block;color:#d5c5df;font-size:11px}
+.used-aid{display:flex;justify-content:center;align-items:center;gap:6px;margin:6px 0;color:#e9cb9b}.used-aid .aid-icon{width:28px;height:28px}
+/* Capture ceremony. Result state is already persisted; animation never controls payment or RNG.
+   The card fades into view after the sigil locks or breaks. No modal/timer can trap the user. */
+.binding-ritual{position:relative;isolation:isolate;width:min(100%,340px);height:205px;margin:0 auto 10px;overflow:hidden;border:1px solid #6b4d6f;border-radius:12px;background:radial-gradient(ellipse at 50% 64%,color-mix(in srgb,var(--ritual-color),#1a0f27 70%) 0%,#150e22 52%,#0c0814 100%)}
+.ritual-ground{position:absolute;width:64%;height:25%;left:18%;bottom:18%;border-radius:50%;border:1px solid var(--ritual-color);box-shadow:inset 0 0 20px var(--ritual-color),0 0 15px var(--ritual-color);opacity:.45;transform:scaleY(.55)}
+.ritual-target{position:absolute;top:10px;left:calc(50% - 74px);width:148px;height:148px;display:grid;place-items:center;transform-origin:50% 70%}
+.ritual-target .sprite-stage{width:100%;max-width:145px}.ritual-target .pixel-creature{animation:none!important}
+.ritual-instrument{position:absolute;left:calc(50% - 30px);bottom:14px;width:60px;height:60px;z-index:4;animation:ritual-instrument 1.65s cubic-bezier(.22,.61,.36,1) both}
+.ritual-instrument .aid-icon{width:100%;height:100%;filter:drop-shadow(0 0 10px var(--ritual-color))}
+.ritual-field{position:absolute;inset:15px 18% 38px;pointer-events:none;z-index:3}
+.ritual-field i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--ritual-color);opacity:0;box-shadow:0 0 12px var(--ritual-color),inset 0 0 8px var(--ritual-color);animation:ritual-lock 1.45s ease-in-out both}
+.ritual-field i:nth-child(2){inset:12% 6%;animation-delay:.12s}.ritual-field i:nth-child(3){inset:25% 11%;animation-delay:.25s}
+.ritual-basic .ritual-field i{border:3px dashed #dbc19c;box-shadow:0 0 5px #d0b78c;transform:rotate(-18deg)}
+.ritual-iron .ritual-field i{border:6px double #bfc2d1;border-radius:17%;box-shadow:0 0 8px #b7c4d1;animation-name:ritual-snare}.ritual-iron .ritual-field i:nth-child(2){border-style:dashed;transform:rotate(45deg)}
+.ritual-silver .ritual-field i{border:3px double #b9ddff;animation-name:ritual-seal;outline:1px solid #8accff;outline-offset:4px}
+.ritual-spirit .ritual-field i{background:radial-gradient(ellipse,transparent 40%,#82fbdc45 60%,#a0f7ff70 70%,transparent 76%);border:0;box-shadow:none;animation-name:ritual-spirit}
+.ritual-arcane .ritual-field i{border:3px dashed #deadff;outline:1px solid #dfb1ff;outline-offset:4px;animation-name:ritual-seal}
+.ritual-eternal .ritual-field i{border:4px double #ffd98b;box-shadow:0 0 20px #ffe6a0,inset 0 0 30px #ffdf93;animation-name:ritual-covenant}
+.ritual-success .ritual-target{animation:ritual-bonded 1.65s ease-in-out both}
+.ritual-failure .ritual-target{animation:ritual-escape 1.65s ease-in-out both}
+.ritual-flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,#fff7d0b9 0%,transparent 68%);opacity:0;z-index:5;animation:ritual-flare 1.65s ease-in-out both}
+.ritual-failure .ritual-flash{background:radial-gradient(ellipse at 50% 48%,#ff8a8da9 0%,transparent 68%)}
+.ritual-spark{position:absolute;left:50%;top:48%;width:5px;height:5px;border-radius:50%;background:#ffe6a6;box-shadow:0 0 9px #ffe6a6;opacity:0;z-index:6;animation:ritual-spark-out 1.55s var(--delay) ease-out both}
+.ritual-failure .ritual-spark{background:#ffa1a8;box-shadow:0 0 8px #ff858a}
+.ritual-name{position:absolute;bottom:5px;left:0;right:0;font:700 11px Georgia,serif;letter-spacing:.08em;text-transform:uppercase;color:var(--ritual-color);text-shadow:0 1px 4px #000;z-index:7}
+.capture-with-ritual .binding-receipt{animation:ritual-receipt .36s 1.25s both}
+@keyframes ritual-instrument{0%{transform:translate3d(0,45px,0) scale(.45);opacity:0}22%{transform:translate3d(0,-8px,0) scale(1.05);opacity:1}70%{transform:translate3d(0,-22px,0) scale(1.14);opacity:1}100%{transform:translate3d(0,-12px,0) scale(.88);opacity:.9}}
+@keyframes ritual-lock{0%{opacity:0;transform:scale(1.55)}32%{opacity:1;transform:scale(1)}68%{opacity:1;transform:scale(.82)}100%{opacity:0;transform:scale(.65)}}
+@keyframes ritual-snare{0%{opacity:0;transform:scale(1.65) rotate(-15deg)}28%{opacity:1;transform:scale(1.08)}55%{opacity:1;transform:scale(.7) rotate(8deg)}100%{opacity:0;transform:scale(.64)}}
+@keyframes ritual-seal{0%{opacity:0;transform:scale(.55) rotate(-80deg)}36%{opacity:.95;transform:scale(1.19) rotate(35deg)}76%{opacity:.92;transform:scale(.82) rotate(145deg)}100%{opacity:0;transform:scale(.62) rotate(185deg)}}
+@keyframes ritual-spirit{0%{opacity:0;transform:translate3d(-35%,20%,0) scale(.6)}36%{opacity:.95;transform:translate3d(14%,-5%,0) scale(1.15)}72%{opacity:.9;transform:translate3d(0,-5%,0) scale(.9)}100%{opacity:0;transform:translate3d(0,-40%,0) scale(.55)}}
+@keyframes ritual-covenant{0%{opacity:0;transform:scale(1.8) rotate(0)}45%{opacity:1;transform:scale(1.15) rotate(135deg)}80%{opacity:1;transform:scale(.7) rotate(255deg)}100%{opacity:0;transform:scale(.1) rotate(310deg)}}
+@keyframes ritual-flare{0%,57%,100%{opacity:0}72%{opacity:1}88%{opacity:.25}}
+@keyframes ritual-bonded{0%{transform:scale(1)}40%{transform:scale(.95) rotate(2deg)}65%{transform:scale(.85)}80%{transform:scale(.45);opacity:.32}100%{transform:scale(.18);opacity:0}}
+@keyframes ritual-escape{0%{transform:scale(1)}38%{transform:translateX(-6px) rotate(-3deg)}50%{transform:translateX(6px) rotate(3deg)}64%{transform:translateX(-6px) rotate(-3deg)}75%{transform:scale(1.12);opacity:1}100%{transform:translate3d(120px,-30px,0) scale(.9);opacity:0}}
+@keyframes ritual-spark-out{0%,60%{opacity:0;transform:rotate(var(--angle)) translateX(4px) scale(.2)}72%{opacity:1}100%{opacity:0;transform:rotate(var(--angle)) translateX(105px) scale(.6)}}
+@keyframes ritual-receipt{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:660px){.shop-aid-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.market-offers{grid-template-columns:repeat(4,minmax(0,1fr))}.capture-aid-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.caravan-section.panel{padding:18px}.capture-aid-choice{min-height:115px}}
+@media(prefers-reduced-motion:reduce){.caravan-lantern{animation:none!important}}
+
+.binding-ritual .ritual-instrument,.binding-ritual .ritual-target,.binding-ritual .ritual-flash{animation-duration:1.65s!important}.binding-ritual .ritual-field i{animation-duration:1.45s!important}.binding-ritual .ritual-spark{animation-duration:1.55s!important}.capture-with-ritual .binding-receipt{animation-duration:.36s!important}
