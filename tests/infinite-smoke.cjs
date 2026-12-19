@@ -11,7 +11,7 @@ for(const d of J('hybridSpecies.filter(d=>hybridArtReady(d.id))'))for(let m=0;m<
  const f=run('spritePath('+d.id+','+m+')');let b=fs.readFileSync(f);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
 }
 const legacy=saved();s=session(legacy,true);assert.deepEqual(saved(),legacy);
-run("go('Hybrids')");assert.match(s.elements.view.innerHTML,/0 \/ 378/);assert.match(s.elements.view.innerHTML,/3<\/b><small>Recipes available/);assert.match(s.elements.view.innerHTML,/Mothfoot/);
+run("go('Hybrids')");assert.match(s.elements.view.innerHTML,/0 \/ 378/);assert.match(s.elements.view.innerHTML,/3<\/b><small>Recipes available/);assert.doesNotMatch(s.elements.view.innerHTML,/Mothfoot/);assert.match(s.elements.view.innerHTML,/hybrid-silhouette/);
 run('setHybridFilter("illustrated")');assert.match(s.elements.view.innerHTML,/36 recipes/);run('setHybridParent(0)');assert.match(s.elements.view.innerHTML,/5 recipes/);run('setHybridFilter("all");setHybridParent(-1);setHybridPage(100)');assert.equal(run('hybridPage'),15);
 run('prepareHybrid(hybridId(0,1))');assert.equal(run('tab'),'Sanctuary');assert.match(s.elements.view.innerHTML,/Expected offspring/);assert.match(s.elements.view.innerHTML,/Mothfoot/);
 run("go('Home');P.money=100000;D.slice(0,28).forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100]})});let price=P.money");
