@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/Habitat Wilds/);
+ assert.match(await page.locator('body').innerText(),/Living Cards/);
  // Responsive shell checks at compact and large phone widths.
  for(const width of [320,390,430,768]){
    await page.setViewportSize({width,height:844});
@@ -128,6 +128,14 @@ const {chromium}=require('playwright');
  await search.fill('Mothman');assert.match(await page.locator('#bestiary-results').innerText(),/Mothman/);
  assert.equal(await search.evaluate(el=>document.activeElement===el),true);
  await search.fill('');
+ // Original card scenes and rare visual treatment, including DOM pixel recolor (not CSS-only).
+ await page.evaluate(()=>{P.owned[0].variant='gilded';render()});
+ const variantCard=page.locator('.codex-card.card-variant-gilded').first();await variantCard.scrollIntoViewIfNeeded();
+ assert(await variantCard.locator('.card-scene-img').count()>0);await page.waitForFunction(()=>document.querySelector('.card-variant-gilded img[data-variant-render]')?.dataset.variantBaked==='1');
+ assert.match(await variantCard.locator('.codex-variant-tag').innerText(),/Gilded/);
+ const variantMote=variantCard.locator('.variant-mote').first();const samples=[];for(let k=0;k<4;k++){samples.push(await variantMote.evaluate(el=>getComputedStyle(el).transform));await page.waitForTimeout(400)}assert(new Set(samples).size>1,'variant particles actually move');
+ await page.getByRole('button',{name:/Pause card effects/}).click();assert.equal(await page.locator('.card-variant-gilded').evaluate(el=>getComputedStyle(el).animationName),'none');
+ await page.getByRole('button',{name:/Resume card effects/}).click();
  await page.getByRole('button',{name:'Hybrids',exact:true}).click();
  await page.locator('#view input[type=search]').fill('Sasquahart');
  assert.match(await page.locator('#hybrid-results').innerText(),/0 recipes/);
