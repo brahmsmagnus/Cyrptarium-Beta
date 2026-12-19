@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/UNCHARTED REALMS/);
+ assert.match(await page.locator('body').innerText(),/ANCIENT BLOODLINES/);
  const initial=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));
  assert.equal(initial.money,150);assert.equal(Object.keys(initial.owned).length,3);
  // Seed a real, old-version save with a reserve, nickname, anomaly, breeding and expedition data.
