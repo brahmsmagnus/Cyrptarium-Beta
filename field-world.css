@@ -1,0 +1,37 @@
+/* The Living World — exploration journal, field trails and region mastery. */
+.field-atlas-event{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:4px 0 14px;padding:15px 13px;min-height:108px;border:1px solid #bd9261;border-radius:13px;background:linear-gradient(90deg,#1b102cf2,#241536d6 55%,#21132d52),var(--field-art) center/cover;color:#f4e5ce;box-shadow:0 5px 16px #0004,inset 0 0 0 2px #1b102a}
+.field-atlas-event>div{min-width:0;flex:1}.field-atlas-event small{color:#f2c58c;font-size:11px}.field-atlas-event h3{color:#ffe3ad;font:600 clamp(19px,5vw,26px)/1.12 Georgia,serif;margin:4px 0}.field-atlas-event p{font-size:12px;color:#ebd8f7;margin:3px 0}
+.field-atlas-event button{flex:0 0 auto;max-width:43%;min-height:44px;font-size:12px;padding:9px 10px;background:#291a3ddd;border-color:#c7a47c;color:#fbe1ae}
+.field-rank-meter{padding:11px 10px;border:1px solid #765784;border-radius:9px;background:linear-gradient(130deg,#271839,#171022);margin:8px 0}
+.field-rank-meter>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.field-rank-meter b{font-size:15px;color:#ffe3b2}.field-rank-meter small{color:#d6c3e2;font-variant-numeric:tabular-nums}
+.field-rank-meter .meter{height:7px;background:#0e0a17}.field-rank-meter .meter i{background:linear-gradient(90deg,#875cca,#d39bf6,#ecc285)}
+.field-rank-meter.compact{margin:10px 0 0;padding:8px 9px}.field-rank-meter.compact b{font-size:12px}.field-rank-meter.compact small{font-size:11px}
+.field-mini-info{display:flex;gap:4px 8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 0}
+.field-event-badge{color:#f9d5a1;background:#432644;border:1px solid #986489;border-radius:12px;padding:4px 7px;font-size:10px;line-height:1.2}
+.field-journal-link{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:44px;text-align:left;border-color:#a27b57;color:#f4d3a6;background:#2c1b3d}.field-journal-link span{font-size:20px;line-height:1}
+.field-region{display:grid;gap:12px}.field-region>.section-heading{margin:0}.field-region>.section-heading h2{margin:0}.field-region>.biome-banner{min-height:174px;border-radius:12px;border:1px solid #ad855c;overflow:hidden}
+.field-region>.panel{margin:0;min-width:0;background:linear-gradient(145deg,#2b1c3f,#1b1227 76%);border-color:#96704f}
+.field-region .section-heading{align-items:center;gap:7px}.field-region h3{color:#ffdfac;margin:0;font-family:Georgia,serif}.field-region h4{color:#ffe4b7;margin:9px 0 5px}
+.field-rank-sigil,.field-phenomenon-glyph{font-size:28px;line-height:1;color:#e8b96f;text-shadow:0 0 13px #b888ea80}
+.field-perk{font-size:13px;color:#e0c8ed;padding:9px 10px;background:#170e25;border:1px solid #674683;border-radius:8px;margin:9px 0 13px}
+.field-rank-list,.field-track-list{display:grid;gap:6px}
+.field-rank-row,.field-track-row,.field-objective{display:flex;align-items:center;gap:9px;padding:8px;border:1px solid #644b735d;border-radius:8px;background:#1a1126;min-width:0}
+.field-rank-row>div,.field-track-row>div,.field-objective>div{display:grid;gap:3px;min-width:0;flex:1}.field-rank-row b,.field-track-row b,.field-objective b{font-size:13px;color:#f3dfc4;overflow-wrap:anywhere}.field-rank-row small,.field-track-row small,.field-objective small{font-size:11px;line-height:1.35;color:#d1bfdc;overflow-wrap:anywhere}
+.field-rank-number{flex:0 0 28px;min-height:33px;display:grid;place-items:center;border-radius:5px;border:1px solid #8e6a51;color:#f5d79d;font:650 13px Georgia,serif;background:#251932}
+.field-region button{min-height:44px}.field-rank-row button,.field-track-row button,.field-objective button{font-size:11px;flex:0 0 auto;min-width:65px;padding:6px 8px}
+.field-phenomenon p{font-size:13px;line-height:1.5;color:#e0cee9;margin:4px 0 9px}.field-phenomenon>small{display:block;margin:6px 0;color:#dec7ef;font-size:12px}
+.field-phenomenon.event-awake{border-color:#d7ac72;box-shadow:0 0 17px #ae70da2b,inset 0 0 22px #8d529b20}
+.field-phenomenon>button{width:100%;margin:8px 0 3px}
+.field-track-list{margin-top:12px}.field-species-art{flex:0 0 45px;width:45px;height:45px;display:grid;place-items:center;background:radial-gradient(circle,#432d59,#1d1429);border:1px solid #815d96;border-radius:8px;color:#c591df;font-size:22px;overflow:hidden}
+.field-species-art>.sprite-stage,.field-species-art>.lineage-crest{width:100%;max-width:100%;margin:0;height:100%}.field-species-art .pixel-creature{object-fit:contain;width:100%;max-height:100%;animation:none!important;transform:none}
+.field-research-card{margin-top:7px;background:#1a1126;border:1px solid #674c7588;border-radius:9px;overflow:hidden}
+.field-research-card summary{list-style:none;display:flex;align-items:center;gap:9px;min-height:61px;padding:8px;cursor:pointer}.field-research-card summary::-webkit-details-marker{display:none}
+.field-research-card summary>span:nth-child(2){flex:1;min-width:0;display:grid;gap:3px}.field-research-card summary b{color:#f7ddba;font-size:14px}
+.field-research-card summary small{color:#cdb9db;font-size:11px}.field-research-complete{font-size:20px;padding-right:5px;color:#e7c28b}.field-research-card[open] summary{border-bottom:1px solid #674c7588}.field-research-card[open] .field-research-complete{transform:rotate(90deg)}
+.field-research-body{padding:8px;display:grid;gap:7px}.field-note{font-size:12px;color:#dfc9ed;font-style:italic;line-height:1.5;margin:1px 2px 5px}
+.field-objective{background:#21162f;padding:7px}.field-objective .meter{height:5px;margin-top:2px}.field-objective .meter i{background:#bb8de6}
+.field-receipt{margin:9px 0;padding:9px 11px;border:1px solid #9d7958;border-radius:9px;background:linear-gradient(125deg,#342048,#1c1428)}
+.field-receipt strong{font-size:13px;color:#ffddac}.field-receipt>div{display:flex;flex-wrap:wrap;gap:5px 7px;margin-top:7px}.field-receipt span{font-size:11px;color:#ecd8f7;background:#20142e;border:1px solid #74568b;border-radius:5px;padding:4px 7px}
+.field-active{display:grid;gap:9px;margin-top:10px}.field-active h2,.field-active p{margin:0}.field-active p{color:#e2d0e8;font-size:13px}.field-encounter-banner{border-color:#bb9060}
+.field-region button:focus-visible,.field-journal-link:focus-visible,.field-research-card summary:focus-visible{outline:2px solid #ffdfad;outline-offset:2px}
+@media(max-width:370px){.field-region>.panel{padding:11px}.field-rank-row,.field-track-row,.field-objective{gap:6px;padding:6px}.field-rank-number{flex-basis:23px}.field-species-art{width:40px;height:40px;flex-basis:40px}.field-rank-row button,.field-track-row button,.field-objective button{min-width:57px;padding:5px 6px}}
