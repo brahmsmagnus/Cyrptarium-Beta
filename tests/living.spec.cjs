@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/Cinematic Battlefields/);
+ assert.match(await page.locator('body').innerText(),/Triumphs & Trials/);
  // Responsive shell checks at compact and large phone widths.
  for(const width of [320,390,430,768]){
    await page.setViewportSize({width,height:844});
@@ -27,6 +27,19 @@ const {chromium}=require('playwright');
  await page.evaluate(p=>localStorage.setItem('cryptarium-beta-standalone',JSON.stringify(p)),prior);
  await page.reload();await page.waitForSelector('#stats');
  const restored=await page.evaluate(()=>JSON.parse(localStorage.getItem('cryptarium-beta-standalone')));assert.deepEqual(restored,prior);
+ // Achievement menu recognizes the old save and protects one-time rewards.
+ await page.locator('.achievement-home-link').click();
+ assert(await page.getByRole('heading',{name:'Achievements',exact:true}).isVisible());
+ const achievementBefore=await page.evaluate(()=>P.money);
+ await page.getByRole('button',{name:'Claim First Hunt',exact:true}).click();
+ assert.equal(await page.evaluate(()=>P.money),achievementBefore+25);
+ assert(await page.getByRole('button',{name:'Claimed First Hunt',exact:true}).isDisabled());
+ await page.getByRole('button',{name:'Ready',exact:true}).click();
+ assert(await page.locator('.achievement-card').count()>=1);
+ await page.getByRole('button',{name:/Claim all ·/}).click();
+ assert.equal(await page.evaluate(()=>readyAchievements().length),0);
+ await page.getByRole('button',{name:'Home',exact:true}).last().click();
+
  await page.getByRole('button',{name:'Collection',exact:true}).click();assert.match(await page.locator('body').innerText(),/Old friend/);
  // Per-individual release with a real confirmation dialog and no changes on cancel.
  await page.evaluate(()=>{addIndividual(0,{l:1,x:0,m:0,e:-1,nick:'Test duplicate',trait:0,genes:[100,100]});render()});
@@ -54,6 +67,7 @@ const {chromium}=require('playwright');
  assert.equal(await page.locator('#terrain').evaluate(el=>el.width),await page.evaluate(()=>boardPixels(document.querySelector('#board'),1,true)[0]));
  assert.match(await page.locator('.scene-guide').innerText(),/Your deployment zone/);
  assert.equal(await page.evaluate(()=>cells.every(p=>cellAt(p.x,p.y)===p)),true);
+ assert(await page.locator('#combat-hud .form-tier').count()>0);
  // Active-only battlefield synergy overlay uses real tier bonuses and does not move the board.
  const glyph=page.getByRole('button',{name:/Cryptid synergy, tier 2/});
  assert(await glyph.isVisible());await glyph.click();
@@ -89,6 +103,15 @@ const {chromium}=require('playwright');
  assert.notEqual(await page.evaluate(()=>JSON.stringify(units.map(u=>({r:u.r,c:u.c,hp:u.hp})))),before);
  assert.equal(await page.evaluate(()=>phase==='fight'||phase==='win'||phase==='loss'),true);
  assert.equal(await page.locator('.scene-guide').count(),0);
+ // Exercise the dedicated defeat and victory receipts, including reload.
+ await page.evaluate(()=>{clearInterval(timer);P.pending=null;phase='fight';round=9;units.filter(u=>!u.team).forEach(u=>u.hp=0);finish(false)});
+ await page.waitForSelector('.defeat-result');assert.match(await page.locator('.defeat-result').innerText(),/Your collected creatures, Essence and progress are safe/);
+ await page.reload();await page.getByRole('button',{name:'Hunt',exact:true}).click();assert(await page.locator('.defeat-result').isVisible());
+ await page.getByRole('button',{name:'Adjust formation & retry'}).click();assert(await page.locator('#board').isVisible());
+ await page.evaluate(()=>{start();round=8;units.filter(u=>u.team).forEach(u=>u.hp=0);finish(true)});
+ await page.waitForSelector('.victory-result');assert.match(await page.locator('.victory-result').innerText(),/Essence earned/);
+ assert.match(await page.locator('.victory-result').innerText(),/XP \/ creature/);assert(await page.locator('#reward').isVisible());
+
  // Deterministically exercise capture selection and persistence without waiting on chance.
  await page.evaluate(()=>{clearInterval(timer);phase='win';P.pending={ids:[4,14],replay:false,area:1,result:null};choice=4;seal=0;go('Hunt')});
  assert.match(await page.locator('#reward').innerText(),/55%/);
