@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/v0\.18 · Beta/);
+ assert.match(await page.locator('body').innerText(),/v0\.19 · Beta/);
  await page.locator('.game-emblem').evaluate(im=>im.decode());
  assert.equal(await page.locator('.game-emblem').evaluate(im=>im.naturalWidth),1536);
  assert.equal(await page.locator('.brand-mark').evaluate(im=>im.decode().then(()=>im.naturalWidth)),192);
