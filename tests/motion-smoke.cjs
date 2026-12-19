@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),{session}=require('./living-smoke.cjs
 const s=session(null,true),run=s.run,save=()=>s.saved.get('cryptarium-beta-standalone');
 const initial=save();
 run("go('Hunt')");
-assert.match(s.elements.view.innerHTML,/Battle animations/);
+assert.match(s.elements.view.innerHTML,/Battle motion/);assert.doesNotMatch(s.elements.view.innerHTML,/id="motion-mode"/);
 assert.match(s.elements.view.innerHTML,/Reduced by system/);
 assert.equal(run('animFrame'),0);
 run("setMotionMode('full')");

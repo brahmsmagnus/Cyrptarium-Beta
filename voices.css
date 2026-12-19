@@ -1,26 +1,37 @@
-/* Voices of the Veil — an independent, narrow creature audio control. */
-.masthead .creature-voice-toggle{
- display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;
- padding:0;border:1px solid #ba925b;border-radius:50%;background:radial-gradient(circle at 50% 30%,#382145,#1c1129 74%);
- color:#f8d9a6;box-shadow:0 0 10px #ae69e327;font-size:19px;line-height:1;
-}
-.masthead .creature-voice-toggle[aria-pressed="false"]{border-color:#756779;background:#1b1422;box-shadow:none;opacity:.82}
+/* Keeper preferences — gilded violet panels and independent, touch-friendly audio channels. */
 .codex-card[data-cry-id],.sprite-stage[data-cry-id],.lineage-crest[data-cry-id]{cursor:pointer}
-.codex-card .codex-art .creature-cry-button{
- position:absolute;z-index:8;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;
- min-width:34px;width:34px;min-height:34px;height:34px;margin:0;padding:0;border:1px solid #d7ad75;
- border-radius:50%;background:radial-gradient(circle at 50% 30%,#3c2455,#130c1d 80%);color:#fff1cd;
- box-shadow:0 2px 8px #000a,inset 0 0 0 2px #1d1227;font-size:15px;line-height:1;touch-action:manipulation;
+.codex-card[data-cry-id]:focus-visible{outline:2px solid #fbe0ad;outline-offset:3px}
+.profile-settings-entry{
+ display:flex;align-items:center;text-align:left;gap:12px;width:100%;min-height:62px;margin:0 0 12px;padding:9px 12px;
+ background:linear-gradient(112deg,#3b2452,#21142d 70%);border:1px solid #a07857;border-radius:12px;
+ color:#f9dba8;box-shadow:inset 0 1px 0 #ecd6b125,0 4px 12px #0003;
 }
-.codex-card .codex-art .creature-cry-button::after{content:"";position:absolute;inset:-5px;border-radius:50%}
-.codex-card .codex-art .creature-cry-button:active{transform:translateY(-50%) scale(.93)}
-.creature-voice-toggle:focus-visible,.creature-cry-button:focus-visible{outline:2px solid #fbe0ad;outline-offset:2px}
-@media(max-width:430px){
- .masthead{gap:5px}.masthead .brand{gap:4px}.masthead .brand-mark{width:32px;height:32px;flex-basis:32px}
- .masthead .brand h1{font-size:clamp(16px,4.7vw,22px);letter-spacing:0}
- .masthead-profile{gap:4px}.masthead .version{font-size:8px;padding:4px}
-}
-@media(max-width:350px){
- .masthead .brand-mark{width:28px;height:28px;flex-basis:28px}.masthead .brand h1{font-size:15px}
- .masthead-profile{gap:3px}.masthead .version{padding:3px}
-}
+.profile-settings-entry .settings-gear{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:1px solid #af855e;border-radius:10px;background:#1c1029;font-size:24px;line-height:1}
+.settings-entry-copy{flex:1;display:grid;gap:3px;min-width:0}
+.settings-entry-copy b{font:600 18px/1.1 Georgia,serif;color:#ffe2b7}
+.settings-entry-copy small{font-size:12px;color:#d8c1e5}
+.profile-settings-entry>span:last-child{font-size:28px;line-height:1}
+.keeper-settings{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.settings-panel{min-width:0;margin:0;padding:15px;border:1px solid #a07857;background:linear-gradient(145deg,#302041,#1c1229 75%);box-shadow:inset 0 1px 0 #e1b67c1f,0 5px 14px #0004}
+.settings-panel h3{font:600 22px/1.15 Georgia,serif;color:#ffe0a9;margin:0 0 5px}
+.audio-setting,.animation-setting{padding:15px 0;border-top:1px solid #8e688b55}
+.settings-panel h3+.audio-setting,.settings-panel h3+.animation-setting{border-top:0}
+.settings-panel>div:last-child{padding-bottom:1px}
+.setting-heading{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:14px}
+.setting-heading>div{flex:1;min-width:0}
+.setting-heading h4,.animation-setting b{font-size:15px;color:#f8e4c1;line-height:1.25;margin:0}
+.setting-heading p,.animation-setting small{font-size:12px;color:#c7b6d4;margin:4px 0 0;line-height:1.45;display:block}
+.settings-switch{display:flex;align-items:center;justify-content:center;gap:8px;flex:0 0 78px;width:78px;min-height:44px;padding:6px;border:1px solid #725d82;border-radius:22px;background:#1a1424;color:#ccbdd3;font-size:12px;font-weight:650;box-shadow:inset 0 1px 4px #0004}
+.settings-switch .settings-switch-knob{width:18px;height:18px;border-radius:50%;flex:0 0 18px;background:#80728b;box-shadow:0 1px 4px #0007}
+.settings-switch[aria-checked=true]{background:#442662;color:#fbe1af;border-color:#d6ac75}
+.settings-switch[aria-checked=true] .settings-switch-knob{background:#f0c882;box-shadow:0 0 7px #ecb75d8c,inset 0 1px 0 #fff4ce}
+.volume-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#d9c9e6;font-size:12px}
+.volume-heading output{min-width:49px;padding:4px 6px;text-align:center;color:#ffdfa7;background:#160e20;border:1px solid #735587;border-radius:6px;font-variant-numeric:tabular-nums;font-weight:650}
+.settings-panel .volume-slider{display:block;width:100%;min-width:0;height:44px;min-height:44px;margin:0;accent-color:#dab478;cursor:pointer;padding:0;border:0;box-shadow:none;background:transparent;touch-action:pan-y}
+.volume-endpoints{display:flex;justify-content:space-between;font-size:10px;color:#bba9c8;margin-top:-4px}
+.animation-setting{display:grid;gap:9px}
+.animation-setting label{display:block}
+.animation-setting select{width:100%;min-width:0;min-height:44px;padding:9px 25px 9px 11px;font-size:15px;color:#f3dfd5;border:1px solid #88699d;background:#1c1329;border-radius:8px}
+.profile-settings-entry:focus-visible,.settings-switch:focus-visible,.animation-setting select:focus-visible,.volume-slider:focus-visible,.settings-back:focus-visible{outline:2px solid #f9dda9;outline-offset:3px}
+@media(min-width:760px){.keeper-settings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:350px){.settings-panel{padding:11px}.setting-heading{gap:6px}.settings-switch{flex-basis:70px;width:70px}}

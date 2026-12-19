@@ -17,8 +17,8 @@ for(let j=0;j<4;j++){
  }
 }
 assert.equal(hashes.size,24,'six unique stage images for each of four habitats');assert.deepEqual(save(),original,'opening maps cannot edit a save');
-run('openHabitat(0)');assert.match(s.elements.view.innerHTML,/habitat-full/);assert.match(s.elements.view.innerHTML,/Pause motion/);assert.match(s.elements.view.innerHTML,/--resident-size:([6789]|1[01])\.\d+cqw/);
-run('toggleHabitatMotion()');assert.equal(run('habitatMotionReduced()'),true);assert.match(s.elements.view.innerHTML,/habitat-static/);assert.match(s.elements.view.innerHTML,/Resume motion/);assert.equal(s.saved.get('cryptarium-beta-habitat-motion'),'paused');assert.deepEqual(save(),original);
+run('openHabitat(0)');assert.match(s.elements.view.innerHTML,/habitat-full/);assert.doesNotMatch(s.elements.view.innerHTML,/habitat-motion-button/);assert.match(s.elements.view.innerHTML,/--resident-size:([6789]|1[01])\.\d+cqw/);
+run('toggleHabitatMotion()');assert.equal(run('habitatMotionReduced()'),true);assert.match(s.elements.view.innerHTML,/habitat-static/);assert.doesNotMatch(s.elements.view.innerHTML,/habitat-motion-button/);assert.equal(s.saved.get('cryptarium-beta-habitat-motion'),'paused');assert.deepEqual(save(),original);
 run('toggleHabitatMotion()');assert.equal(run('habitatMotionReduced()'),false);assert.equal(s.saved.get('cryptarium-beta-habitat-motion'),'full');assert.equal(s.saved.get('cryptarium-beta-motion'),undefined);assert.deepEqual(save(),original);
 // Independent of system/battle motion; explicit user opt-in may resume even with system reduction.
 s=session(original,true,'reduced');run('go("Sanctuary");openHabitat(0)');assert.equal(run('habitatMotionReduced()'),true);run('toggleHabitatMotion()');assert.equal(run('habitatMotionReduced()'),false);assert.equal(run('motionReduced()'),true);

@@ -31,8 +31,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright');
   assert.equal(await page.locator('.fabled-codex-grid .codex-evolution').count(),0);
   assert.equal(await page.locator('.fabled-codex-grid button[onclick="manifest(406)"]').count(),0);
   for(const width of [320,390,430,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'card overflow '+width)}
-  await page.getByRole('button',{name:/Pause card effects/}).click();assert.equal(await wisp.evaluate(e=>getComputedStyle(e).animationName),'none');
-  await page.getByRole('button',{name:/Resume card effects/}).click();assert.equal(await wisp.evaluate(e=>getComputedStyle(e).animationName),'fabled-spill-left');
+  await page.getByRole('button',{name:'Player profile'}).click();await page.locator('.profile-settings-entry').click();await page.locator('#settings-card-motion').selectOption('paused');await page.locator('#nav [data-destination=bestiary]').click();await page.getByRole('button',{name:'Fabled',exact:true}).click();assert.equal(await wisp.evaluate(e=>getComputedStyle(e).animationName),'none');
+  await page.getByRole('button',{name:'Player profile'}).click();await page.locator('.profile-settings-entry').click();await page.locator('#settings-card-motion').selectOption('full');await page.locator('#nav [data-destination=bestiary]').click();await page.getByRole('button',{name:'Fabled',exact:true}).click();assert.equal(await wisp.evaluate(e=>getComputedStyle(e).animationName),'fabled-spill-left');
   await page.setViewportSize({width:390,height:844});
   await page.screenshot({path:'tests/fabled-card-mobile.png',fullPage:true});
   assert.equal(await page.evaluate(()=>localStorage.getItem('cryptarium-beta-standalone')),original);

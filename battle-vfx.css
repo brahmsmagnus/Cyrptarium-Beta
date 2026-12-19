@@ -1,10 +1,8 @@
 /* v0.21 battle feedback. Keep the controls compact and status legend readable on phones. */
-#battle-sound{flex:0 0 auto;min-height:36px;padding:5px 10px;font-size:12px;border-color:#8e6a52;color:#e8d2ff}
-#battle-sound[aria-pressed="true"]{border-color:#c7a0ec;background:#3b2450;color:#f4dcff}
 .battle-status-legend{margin:12px 0 2px;padding:9px 10px;border:1px solid #715781;border-radius:8px;background:#21172d}
 .battle-status-legend summary{cursor:pointer;color:#e8d5f2;font-weight:650;font-size:12px}
 .battle-status-legend>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:6px;margin-top:9px}
 .battle-status-legend span{display:flex;align-items:center;gap:6px;color:#e4d6ec;font-size:11px}
 .battle-status-legend b{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--status);background:#100b1a;color:var(--status);border-radius:3px;font-size:15px}
 .status-chips span{color:var(--status)}
-@media(max-width:560px){#battle-sound{min-height:44px}.battle-status-legend>div{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.battle-status-legend>div{grid-template-columns:repeat(2,minmax(0,1fr))}}

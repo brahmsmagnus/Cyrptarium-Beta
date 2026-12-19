@@ -4,7 +4,7 @@ const s=session(),r=s.run,J=x=>JSON.parse(r('JSON.stringify('+x+')'));
 r('go("Hunt");phase="fight";Math.random=()=>.65;');
 assert.equal(r('SPELL_VFX.filter(Boolean).length'),29);assert.equal(r('new Set(SPELL_VFX.filter(Boolean).map(v=>v[0])).size'),29);
 assert.equal(r('Object.keys(STATUS).every(k=>STATUS_GLYPHS[k]&&STATUS_ORDER.includes(k)&&AUDIO_RECIPES[k])'),true);
-assert.match(s.elements.view.innerHTML,/Sound off/);assert.match(s.elements.view.innerHTML,/Battle effect icons/);
+assert.doesNotMatch(s.elements.view.innerHTML,/id="battle-sound"/);assert.equal(r("battleSoundOn"),false);assert.match(s.elements.view.innerHTML,/Battle effect icons/);
 for(let id=0;id<28;id++){
  r(`fx.length=0;floaters.length=0;units=[make(${id},4,3,1,false),make(4,3,3,1,false),make(5,3,4,1,false),make(0,4,4,1,false)];units[0].team=units[3].team=0;units[0].hp*=.7;units[3].hp*=.5;round=1;visualAt=performance.now();visualDuration=480;visualImpactAt=null;units[0].energy=100`);
  assert.equal(r('castAbility(units[0],units.slice(1,3),[units[0],units[3]])'),true,'cast '+id);
