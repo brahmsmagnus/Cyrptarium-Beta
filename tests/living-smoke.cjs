@@ -19,7 +19,7 @@ const getSave=s=>JSON.parse(s.saved.get('cryptarium-beta-standalone'));
 let s=session();let fresh=getSave(s);assert.equal(fresh.money,150);assert.equal(Object.keys(fresh.owned).length,3);
 const prior={...fresh,money:777,stage:8,wins:7,depth:4,bestDepth:3,reserve:{0:[{l:4,x:15,m:1,e:-1,uid:99,nick:'Old friend',trait:2,genes:[103,101],anomaly:true}]},eggs:[{i:0,ready:Date.now()+60000,trait:1,genes:[100,100],parents:[1,99],mutation:false,anomaly:false}],serial:100};prior.owned[0]={...prior.owned[0],l:5,x:33,nick:'Forest king',anomaly:true};s=session(prior);assert.deepEqual(getSave(s),prior);
 s.run("go('Collection')");assert.match(s.elements.view.innerHTML,/Old friend/);assert.match(s.elements.view.innerHTML,/anomaly/);
-s.run("D.forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,anomaly:false})});go('Bestiary')");assert.equal((s.elements.view.innerHTML.match(/class="pixel-creature/g)||[]).length,28);
+s.run("D.slice(0,BASE_COUNT).forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,anomaly:false})});go('Bestiary')");assert.equal((s.elements.view.innerHTML.match(/class="pixel-creature/g)||[]).length,28);
 for(let i=0;i<28;i++){const file=`assets/living/${String(i).padStart(2,'0')}.webp`;let b=fs.readFileSync(file);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');assert(s.elements.view.innerHTML.includes(file));}
 s.run("go('Hunt');draw()");assert.equal(s.elements.board.width,1100);assert(s.draws.length>=6);assert(s.run('animFrame>0'));
 s.run('start()');for(let i=0;i<155&&s.run("phase==='fight'");i++){s.advance(650);s.run('tick()');}assert(s.run("phase==='win'||phase==='loss'"));

@@ -51,3 +51,31 @@ All six biome WebPs were cropped from a single original ImageGen 3×2 environmen
 
 ### v0.9 tests
 Run `node tests/bloodlines-smoke.cjs` for the new state and asset regression suite, plus the five previous dependency-free smoke/balance suites. The real mobile Playwright suite still requires an available Chromium binary; this environment has a launcher but not the browser executable. Test on the beta website before promoting to production.
+
+## v0.10 — Infinite Bloodlines
+- All 378 unordered pairs of the 28 original species are fully breedable, with permanent unique IDs 28–405, distinct names, parent lineage, rarity, blended stats and a paired signature. Parent order does not change the resulting species. Combined total: 406 species. Same-species breeding produces the same species, including two unrelated individuals of one hybrid; cross-hybrid/hybrid-original recipes are intentionally locked to avoid recursive combination explosion.
+- Hybrids inherit genes, personality, passives, variants, anomaly and ancestry through the existing 120 Essence, one-minute incubation flow. Cross-origin originals are now compatible (65 rating); same-origin originals 80; same species 100. These are ratings, not hatch probabilities. Close ancestry remains incompatible. Mutation remains 8% for identical species and 12% for distinct species.
+- Hybrids blend parent stats (96% of averaged HP/ATK, averaged defenses/speed/crit/dodge), use one inherited role, and contribute once to each of their distinct parent origins. Their Twin Legacy alternates the two existing parental signatures at 100 mana, falling back to the other if a valid target is unavailable. It is a distinct ability combination for every pair, not 378 independently scripted spell effects. Species-specific intrinsic effects such as Phoenix's resurrection are not inherited. Hybrids never appear in wild campaign/expedition/endless pools.
+- Hybrid journal offers All, Collected, Ready to breed, Illustrated filters plus parent-species filtering and 24-entry pagination. Select an accessible recipe to open the nursery with its parents preselected. The nursery shows expected offspring, artwork status, origin and rarity. Collected hybrids can train, evolve, equip relics, bond and fight through ordinary systems. Base Bestiary remains limited to the original 28.
+- The first 12 have 36 original transparent 160×160 WebP sprites (Emergent, Awakened and Ascendant). The other 366 are playable using explicitly labeled parent-lineage crests until dedicated artwork is produced. Existing original sprites/evolutions/biomes and save key are unchanged.
+
+| Hybrid | Original parents | Art asset prefix |
+| --- | --- | --- |
+| Mothfoot | Bigfoot × Mothman | 00 |
+| Feralhide | Bigfoot × Chupacabra | 01 |
+| Duskdrinker | Mothman × Chupacabra | 02 |
+| Thornhare | Chupacabra × Jackalope | 03 |
+| Antlerfang | Jackalope × Black Shuck | 04 |
+| Moonveil | Mothman × Kitsune | 05 |
+| Stonefoot | Bigfoot × Gargoyle | 06 |
+| Abysshydra | Hydra × Kraken | 07 |
+| Hellkitsune | Kitsune × Cerberus | 08 |
+| Dreadwing | Mothman × Black Shuck | 09 |
+| Stormfire | Phoenix × Thunderbird | 10 |
+| Abyssmare | Kelpie × Leviathan | 11 |
+
+Art was created with the built-in ImageGen tool using the existing parent sprites as reference: original dark folklore mobile-game pixel art, four hybrid columns and three evolutionary rows, transparent background, crisp readable silhouettes, full bodies, no text or borders. Each atlas was separated at transparent gutters, cropped and resized proportionally into `assets/hybrids/00-0.webp` through `assets/hybrids/11-2.webp`. No base atlas was overwritten.
+
+### v0.10 tests
+- `node tests/infinite-smoke.cjs` exercises all 378 reciprocal registry combinations through actual breeding and hatching, 406 unique names, all 36 new asset paths, legacy/hybrid saves, pure-species offspring, restriction on recursive hybrids, pagination/filtering, dual origin, 756 hybrid signature casts, manifestation and wild pool validity.
+- All six previous Node smoke/balance suites remain in use, including 300 strategic and realm simulations. Legacy tests intentionally target the 28 original creatures and the bloodlines test now expects the Bigfoot/Mothman hybrid. Browser testing still requires a working Chromium executable; test the beta site on a phone.
