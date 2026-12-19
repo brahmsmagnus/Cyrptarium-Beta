@@ -50,7 +50,7 @@ p.run("setHabitatMotion('full');habitat(0);setHabitatPreviewLevel(0,0);habitat(0
 assert.equal(p.saved.get('cryptarium-beta-standalone'),original);
 assert.equal(p.saved.get('cryptarium-beta-habitat-motion'),'paused');
 const css=fs.readFileSync('habitats.css','utf8');
-for(const name of ['habitatShaftSway','habitatLeafFall','habitatVeilDrift','habitatCausticDrift','habitatWaterGleam','habitatTempleSun'])assert(css.includes('@keyframes '+name));
+for(const name of ['habitatLeafFall','habitatVeilDrift','habitatCausticDrift','habitatWaterGleam'])assert(css.includes('@keyframes '+name));
 assert.match(css,/\.habitat-map-v030\.habitat-static \.habitat-weather i\s*\{\s*animation-play-state:paused!important/);
-assert.match(fs.readFileSync('index.html','utf8'),/habitats\.css\?v=030habitats/);
+assert.match(fs.readFileSync('index.html','utf8'),/habitats\.css\?v=0301lighting/);
 console.log('PASS: 24 unique square high-resolution maps under mobile budget; themed animated layers; all preview levels and residents; fully restored artwork; live save and settings isolation.');

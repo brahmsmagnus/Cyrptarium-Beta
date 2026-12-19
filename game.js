@@ -679,17 +679,23 @@ function selectHabitatCreature(uid){if(habitatOpen===null)return;const members=h
 function habitatCreatureDetail(v){if(!v)return '<p class="hint">Tap a roaming creature to inspect it.</p>';const {i,o}=v,d=D[i];return `<div class="habitat-specimen">${portrait(i,o)}<div><h3>${safe(o.nick||d.name)}</h3><small>${d.name} · Lv.${o.l}${isFabled(i)?'':' · Evolution '+evolutionRoman(o)} · ${variantLabel(o)}</small>${codexSymbols(d,o)}${bondHtml(o)}</div></div>`}
 // Decorative motion is themed and independent of the battle animation setting. All motion is transform/opacity only.
 function habitatDecor(j){
- const scene=HABITAT_SCENES[j],level=habitatLevel(j),count=scene.effect==='wisps'?10:scene.effect==='bubbles'?16:14;
- const particles=Array.from({length:count},(_,k)=>{const x=scene.effect==='bubbles'?29+(k*23)%62:9+(k*31+17*j)%83,y=scene.effect==='bubbles'?39+(k*17)%50:scene.effect==='embers'?14+(k*19)%57:11+(k*19+13*j)%79,size=3+(k%4)*.8,duration=5+(k%5)*1.6;return `<i class="habitat-particle" style="--px:${x}%;--py:${y}%;--size:${size}px;--flight:${duration}s;--drift:${k%2?4:-4}cqw;--lag:${-k*1.37}s"></i>`}).join('');
- // All new atmospheric layers sit behind the resident sprites; they never capture input.
+ const scene=HABITAT_SCENES[j],level=habitatLevel(j),count=scene.effect==='wisps'?8:scene.effect==='bubbles'?12:10;
+ const particles=Array.from({length:count},(_,k)=>{const x=scene.effect==='bubbles'?29+(k*23)%62:9+(k*31+17*j)%83,y=scene.effect==='bubbles'?39+(k*17)%50:scene.effect==='embers'?14+(k*19)%57:11+(k*19+13*j)%79,size=2.5+(k%4)*.65,duration=7+(k%5)*1.7;return `<i class="habitat-particle" style="--px:${x}%;--py:${y}%;--size:${size}px;--flight:${duration}s;--drift:${k%2?4:-4}cqw;--lag:${-k*1.37}s"></i>`}).join('');
+ // Static illumination is separate from moving atmosphere: never animate an entire scene's brightness.
+ const illumination={
+  woodland:'<i class="habitat-sunshaft"></i><i class="habitat-sunshaft shaft-second"></i><i class="habitat-canopy-light"></i>',
+  spirit:'<i class="habitat-spirit-glow"></i>',
+  lagoon:'<i class="habitat-waterlight"></i>',
+  temple:'<i class="habitat-temple-ray"></i><i class="habitat-amber-glow"></i>'
+ }[scene.key];
  const atmosphere={
-  woodland:'<i class="habitat-sunshaft"></i><i class="habitat-sunshaft shaft-second"></i><i class="habitat-canopy-light"></i><i class="habitat-leaf leaf-one"></i><i class="habitat-leaf leaf-two"></i><i class="habitat-leaf leaf-three"></i>',
-  spirit:'<i class="habitat-veil"></i><i class="habitat-veil veil-second"></i><i class="habitat-spirit-glow"></i>',
+  woodland:'<i class="habitat-leaf leaf-one"></i><i class="habitat-leaf leaf-two"></i><i class="habitat-leaf leaf-three"></i>',
+  spirit:'<i class="habitat-veil"></i><i class="habitat-veil veil-second"></i>',
   lagoon:'<i class="habitat-caustics"></i><i class="habitat-lagoon-shimmer"></i><i class="habitat-lagoon-shimmer shimmer-second"></i>',
-  temple:'<i class="habitat-temple-ray"></i><i class="habitat-dust"></i><i class="habitat-dust dust-second"></i><i class="habitat-amber-glow"></i>'
+  temple:'<i class="habitat-dust"></i><i class="habitat-dust dust-second"></i>'
  }[scene.key];
  const ripples=scene.pools.map(([x,y],k)=>`<i class="habitat-ripple" style="--px:${x}%;--py:${y}%;--lag:${-k*2.1}s"></i>`).join('');
- return `<div class="habitat-weather habitat-weather-${scene.effect}" aria-hidden="true">${atmosphere}${scene.effect==='wisps'?'<i class="habitat-mist"></i><i class="habitat-mist mist-second"></i>':''}${scene.effect==='bubbles'?'<i class="habitat-waterlight"></i>':''}${particles}${ripples}${level>=1?`<i class="habitat-building-light ${level===5?'habitat-ritual-light':''}"></i>`:''}${level===5?'<i class="habitat-ritual-shimmer"></i>':''}</div>`;
+ return `<div class="habitat-illumination" aria-hidden="true">${illumination}${level>=1?`<i class="habitat-building-light ${level===5?'habitat-ritual-light':''}"></i>`:''}${level===5?'<i class="habitat-ritual-shimmer"></i>':''}</div><div class="habitat-weather habitat-weather-${scene.effect}" aria-hidden="true">${atmosphere}${particles}${ripples}</div>`;
 }
 // Safe, preassigned habitat walking lanes; sparse populations spread across the map, packed ones use all 30 slots.
 function habitatPlacement(j,k,count,uid){
@@ -707,7 +713,25 @@ function habitatMapPanel(j){
  const h=habitats[j],level=habitatLevel(j),members=habitatMembers(j),max=Math.max(0,Math.ceil(members.length/HABITAT_PAGE_SIZE)-1);habitatPage=Math.max(0,Math.min(habitatPage,max));const page=members.slice(habitatPage*HABITAT_PAGE_SIZE,(habitatPage+1)*HABITAT_PAGE_SIZE),selected=members.find(v=>v.o.uid===habitatSelected),cost=HABITAT_COST[level+1];
  return `<section class="habitat-detail" style="${habitatStyle(j)}"><div class="section-heading"><div><button class="habitat-back" onclick="closeHabitat()">‹ All habitats</button><h2>${h[0]}</h2><small>${habitatStage(j)} · ${level?'Level '+level+' / '+HABITAT_MAX:'Unbuilt'} · ${members.length} residents</small></div></div><div class="habitat-toolbar"><small>Tap a roaming creature to inspect it</small></div>${habitatPreviewControls(j,level)}<div id="habitat-map" class="habitat-map habitat-map-v16 habitat-map-v030 habitat-${HABITAT_SCENES[j].key} ${habitatMotionClass()}" data-habitat-level="${level}" aria-label="${h[0]} living habitat">${habitatDecor(j)}${page.map((v,k)=>habitatWalker(v,k,page.length,j)).join('')}${!page.length?'<div class="habitat-map-empty">No residents yet</div>':''}<div class="habitat-map-tag">${level?'Level '+level:'Wild territory'} · ${members.length} residents</div></div>${max?`<div class="habitat-page"><button onclick="setHabitatPage(${habitatPage-1})" ${habitatPage===0?'disabled':''}>‹</button><small>Residents ${habitatPage*HABITAT_PAGE_SIZE+1}–${Math.min(members.length,(habitatPage+1)*HABITAT_PAGE_SIZE)} of ${members.length}</small><button onclick="setHabitatPage(${habitatPage+1})" ${habitatPage===max?'disabled':''}>›</button></div>`:''}<div class="panel habitat-management"><div class="habitat-metrics"><div><small>Essence ready</small><b data-habitat-amount="${j}">◈${income(j)}</b></div><div><small>Per hour</small><b>◈${habitatRate(j)}</b></div><div><small>Offline storage cap</small><b>◈${habitatCapacity(j)}</b></div></div><div class="meter"><i data-habitat-meter="${j}" style="width:${habitatCapacity(j)?income(j)/habitatCapacity(j)*100:0}%"></i></div><p class="habitat-storage-note">${level?Math.min(members.length,HABITAT_RESIDENTS[level])+'/'+HABITAT_RESIDENTS[level]+' productive residents.':''} Storage fills online and offline; collect to free it up. Upgrade for greater hourly income and capacity.</p><div class="habitat-controls">${habitatAction(j)}${level&&level<HABITAT_MAX?`<button onclick="upgradeHabitat(${j})" ${P.money<cost?'disabled':''}>Upgrade to Lv.${level+1} · ◈${cost}</button>`:level===HABITAT_MAX?'<span class="habitat-max">Maximum level</span>':''}</div>${habitatNextStage(j,level)}</div><div class="panel habitat-inspector"><h3>Residents</h3>${members.length?`<label>Find a resident<select id="habitat-resident-select" onchange="selectHabitatCreature(+this.value)"><option value="" ${!selected?'selected':''} disabled>Tap a creature or choose one</option>${rosterOptions(members,habitatSelected)}</select></label>`:'<p>Capture ${h[1].join(', ')} creatures to populate this habitat.</p>'}<div id="habitat-creature-detail">${habitatCreatureDetail(selected)}</div></div></section>`;
 }
-function habitatClock(){if(tab!=='Sanctuary'||!document.querySelectorAll)return;document.querySelectorAll('[data-habitat-amount]').forEach(el=>{el.textContent='◈'+income(+el.dataset.habitatAmount)});document.querySelectorAll('[data-habitat-collect]').forEach(el=>{const amount=income(+el.dataset.habitatCollect);el.textContent='Collect ◈'+amount;el.disabled=!amount});document.querySelectorAll('[data-habitat-meter]').forEach(el=>{const j=+el.dataset.habitatMeter;el.style.width=(habitatCapacity(j)?income(j)/habitatCapacity(j)*100:0)+'%'})}
+function habitatClock(){
+ if(tab!=='Sanctuary'||!document.querySelectorAll)return;
+ // A second-by-second no-op textContent/style assignment dirties the DOM, including the
+ // adjacent animated scene on some mobile browsers. Only write when a displayed value changes.
+ const snapshots=new Map(),snapshot=j=>{
+  if(!snapshots.has(j)){const amount=income(j),cap=habitatCapacity(j);snapshots.set(j,{amount,width:cap?Math.round(amount/cap*1000)/10:0})}
+  return snapshots.get(j);
+ };
+ document.querySelectorAll('[data-habitat-amount]').forEach(el=>{
+  const label='◈'+snapshot(+el.dataset.habitatAmount).amount;if(el.textContent!==label)el.textContent=label;
+ });
+ document.querySelectorAll('[data-habitat-collect]').forEach(el=>{
+  const {amount}=snapshot(+el.dataset.habitatCollect),label='Collect ◈'+amount,disabled=!amount;
+  if(el.textContent!==label)el.textContent=label;if(el.disabled!==disabled)el.disabled=disabled;
+ });
+ document.querySelectorAll('[data-habitat-meter]').forEach(el=>{
+  const {width}=snapshot(+el.dataset.habitatMeter);const current=parseFloat(el.style.width);if(!Number.isFinite(current)||Math.abs(current-width)>.049)el.style.width=width+'%';
+ });
+}
 
 function sanctuaryPanel(){if(habitatOpen!==null)return habitatMapPanel(habitatOpen);const r=roster(),v=r.find(v=>v.o.uid===careChoice)||r[0];careChoice=v?.o.uid??null;
  

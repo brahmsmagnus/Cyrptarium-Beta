@@ -340,3 +340,7 @@ Run `node tests/economy-bonding-smoke.cjs` for migration, cap, tier, dual-wallet
 - Review all 24 stages immediately at `?preview=habitats`. This opens an isolated, unsaved Sanctuary with sample residents, funds and a restoration-level selector. Leave via Exit preview; your normal collection, currency, habitats and preferences remain unchanged.
 
 Run the regression suite with `node tests/habitat-restoration-smoke.cjs`, plus `node tests/habitat-wilds-smoke.cjs` and `node tests/economy-bonding-smoke.cjs`.
+
+### v0.30.1 — Habitat lighting hotfix
+
+Steady painted lighting and temple glows are now a separate, non-animated overlay. Removed overlapping brightness pulses, screen blends, animated masks and large filtered mist surfaces. Fog, water glints, leaves, particles and residents still move, with softer continuous animation loops and fewer simultaneous particles. The habitat income clock updates only changed values rather than rewriting neighboring DOM each second. All artwork, level progression, prices, saves and animation preferences are unchanged. Review with `?preview=habitats` after deployment. Run `node tests/habitat-lighting-smoke.cjs` for regression coverage.
