@@ -159,3 +159,10 @@ details[open]>summary{margin-bottom:6px}
 .combat-unit .battle-bars i{transition:width .20s ease-out}
 .status-chips:empty{display:none}
 @media(prefers-reduced-motion:reduce){.combat-unit .battle-bars i{transition:none}}
+
+/* Visible motion controls: inspect the live state and choose how the battlefield moves. */
+.motion-panel{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:7px 10px;margin:6px 0 8px;border:1px solid #65553c;border-radius:8px;background:#192321;color:#d4c5a5;font-size:12px}
+.motion-panel label{font-weight:650;color:#eadabf}.motion-panel select{width:auto;min-width:108px;min-height:36px;padding:5px 24px 5px 8px;font-size:12px;margin:0}
+.motion-state{margin-left:auto;font-variant-numeric:tabular-nums;color:#bde0b8;font-size:11px;white-space:nowrap}
+#motion-retry{min-height:36px;font-size:12px}#motion-retry[hidden]{display:none}
+@media(max-width:390px){.motion-panel{padding:6px 7px;gap:5px}.motion-state{margin-left:0}.motion-panel select{flex:1;min-height:44px}.motion-panel label{font-size:11px}}
