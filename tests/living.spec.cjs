@@ -41,6 +41,26 @@ const {chromium}=require('playwright');
  assert.equal(await page.locator('#terrain').evaluate(el=>el.width),await page.evaluate(()=>boardPixels(document.querySelector('#board'),1,true)[0]));
  assert.match(await page.locator('.scene-guide').innerText(),/Your deployment zone/);
  assert.equal(await page.evaluate(()=>cells.every(p=>cellAt(p.x,p.y)===p)),true);
+ // The live formation editor: direct board selection, explicit bench action and quick deploy.
+ const firstCreature=await page.evaluate(()=>P.team[0].i);
+ await page.locator('#board').scrollIntoViewIfNeeded();
+ const fieldPoint=await page.evaluate(()=>{const f=P.team[0],p=cells[f.r*7+f.c],b=$('board').getBoundingClientRect();return {x:b.left+p.x*b.width/BOARD_W,y:b.top+p.y*b.height/BOARD_H}});
+ await page.mouse.click(fieldPoint.x,fieldPoint.y);
+ assert.equal(await page.evaluate(()=>formationPicked),true);
+ await page.locator('#formation-quick').click();
+ assert.equal(await page.evaluate(i=>!!formationMember(i),firstCreature),false);
+ await page.locator('#formation-action-'+firstCreature).click();
+ assert.equal(await page.evaluate(i=>!!formationMember(i),firstCreature),true);
+ const select=page.locator('#formation-pick-'+firstCreature);await select.click();
+ assert.equal(await select.getAttribute('aria-pressed'),'true');
+ await page.locator('#formation-clear').click();
+ assert.equal(await page.evaluate(()=>formationPicked),false);
+ for(const width of [320,390,430]){
+  await page.setViewportSize({width,height:844});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  assert(await page.locator('.formation-action').evaluateAll(nodes=>nodes.every(b=>b.getBoundingClientRect().height>=44)));
+ }
+ await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:'tests/board-mobile.png'});
  const before=await page.evaluate(()=>JSON.stringify(units.map(u=>({r:u.r,c:u.c,hp:u.hp}))));
  await page.getByRole('button',{name:'Begin hunt'}).click();await page.waitForTimeout(1500);

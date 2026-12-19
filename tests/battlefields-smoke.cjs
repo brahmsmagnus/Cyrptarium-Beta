@@ -17,11 +17,11 @@ for(let i=0;i<6;i++){
  assert(s.draws.some(([im])=>im.asset===file));
 }
 assert.equal(run('arenaImages.size'),3);
-run("area=0;setup(false);phase='prep';selected=P.team[0].i");
+run("area=0;setup(false);phase='prep';selectUnit(P.team[0].i)");
 const tile=J('cells.find(p=>p.r>=4&&!P.team.some(f=>f.r===p.r&&f.c===p.c))');
 run('place({clientX:'+tile.x*390/550+',clientY:'+tile.y*309/435+'})');
 assert.equal(run('P.team.find(f=>f.i===selected).r'),tile.r);
-assert.equal(run('P.team.find(f=>f.i===selected).c'),tile.c);
+assert.equal(run('P.team.find(f=>f.i===selected).c'),tile.c);assert.equal(run('formationPicked'),false);
 const formation=J('P.team');run('place({clientX:cells[0].x*390/550,clientY:cells[0].y*309/435})');assert.deepEqual(J('P.team'),formation);
 // Drawing, including every weather effect, must never consume battle RNG.
 run("let visualRolls=0;Math.random=()=>{visualRolls++;return .5};for(let i=0;i<6;i++){area=i;for(let w=0;w<6;w++){weather=w;draw(4220)}}");
