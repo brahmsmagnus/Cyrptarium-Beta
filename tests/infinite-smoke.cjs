@@ -6,13 +6,13 @@ assert.equal(run('BASE_COUNT'),28);assert.equal(run('HYBRID_COUNT'),378);assert.
 assert.equal(run('new Set(hybridSpecies.map(d=>d.id)).size'),378);assert.equal(run('new Set(signatures.map(s=>s[0])).size'),406);
 assert.equal(run('hybridSpecies.every(d=>hybridId(...d.parents)===d.id&&hybridId(d.parents[1],d.parents[0])===d.id)'),true);
 assert.equal(run('hybridSpecies.every(d=>d.parents.length===2&&d.parents[0]<d.parents[1]&&d.parents[1]<28)'),true);
-assert.equal(run('hybridSpecies.filter(d=>hybridArtReady(d.id)).length'),24);
+assert.equal(run('hybridSpecies.filter(d=>hybridArtReady(d.id)).length'),36);
 for(const d of J('hybridSpecies.filter(d=>hybridArtReady(d.id))'))for(let m=0;m<3;m++){
  const f=run('spritePath('+d.id+','+m+')');let b=fs.readFileSync(f);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');
 }
 const legacy=saved();s=session(legacy,true);assert.deepEqual(saved(),legacy);
 run("go('Hybrids')");assert.match(s.elements.view.innerHTML,/0 \/ 378/);assert.match(s.elements.view.innerHTML,/3<\/b><small>Recipes available/);assert.match(s.elements.view.innerHTML,/Mothfoot/);
-run('setHybridFilter("illustrated")');assert.match(s.elements.view.innerHTML,/24 recipes/);run('setHybridParent(0)');assert.match(s.elements.view.innerHTML,/5 recipes/);run('setHybridFilter("all");setHybridParent(-1);setHybridPage(100)');assert.equal(run('hybridPage'),15);
+run('setHybridFilter("illustrated")');assert.match(s.elements.view.innerHTML,/36 recipes/);run('setHybridParent(0)');assert.match(s.elements.view.innerHTML,/5 recipes/);run('setHybridFilter("all");setHybridParent(-1);setHybridPage(100)');assert.equal(run('hybridPage'),15);
 run('prepareHybrid(hybridId(0,1))');assert.equal(run('tab'),'Sanctuary');assert.match(s.elements.view.innerHTML,/Expected offspring/);assert.match(s.elements.view.innerHTML,/Mothfoot/);
 run("go('Home');P.money=100000;D.slice(0,28).forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100]})});let price=P.money");
 let pairCount=0;
@@ -50,4 +50,4 @@ for(let i=28;i<406;i++){
 }
 run('let ev=hybridId(0,1);P.owned[ev].l=6;manifest(ev);manifest(ev);go("Hybrids");setHybridFilter("owned");setHybridParent(0)');assert.match(s.elements.view.innerHTML,/assets\/hybrids\/00-2.webp/);
 run('endless=true;setup(false)');assert(run('units.filter(u=>u.team).every(u=>u.i<28)'));
-console.log('PASS: 378 reciprocal pair IDs and real breeding/hatching paths, 406 unique names, 72 hybrid form assets, legacy and hybrid save roundtrips, pure-species reproduction, higher-gen restrictions, journal filters, dual origins, 756 valid hybrid signature casts, evolution, hatch-only wild pools.');
+console.log('PASS: 378 reciprocal pair IDs and real breeding/hatching paths, 406 unique names, 108 hybrid form assets, legacy and hybrid save roundtrips, pure-species reproduction, higher-gen restrictions, journal filters, dual origins, 756 valid hybrid signature casts, evolution, hatch-only wild pools.');

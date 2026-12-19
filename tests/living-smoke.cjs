@@ -5,7 +5,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const code=fs.readFileSync('game.js','utf8');
 function session(seed, reduced=false){
  const saved=new Map(seed?[['cryptarium-beta-standalone',JSON.stringify(seed)]]:[]), elements={},draws=[];
- const canvasCtx=new Proxy({}, {get(o,k){return k in o?o[k]:(...args)=>{if(k==='drawImage')draws.push(args);}}});
+ const canvasCtx=new Proxy({}, {get(o,k){return k in o?o[k]:(...args)=>{if(k==='drawImage')draws.push(args);if(k==='createLinearGradient'||k==='createRadialGradient')return {addColorStop(){}};}}});
  const element=(id)=>elements[id]??=( {innerHTML:'',textContent:'',width:550,height:435,getContext:()=>canvasCtx,getBoundingClientRect:()=>({left:0,top:0,width:390,height:309})});
  const media={matches:reduced,addEventListener(){}};
  let now=1000,raf=0;

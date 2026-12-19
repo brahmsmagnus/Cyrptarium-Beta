@@ -66,7 +66,19 @@ const HYBRID_ART={
  '9:20':['Kitsutengu',20,'A fox spirit with feathered wings and a wind-cutting mask.'],
  '11:12':['Gatecoil',21,'A many-headed guardian formed from canine heads and serpent coils.'],
  '14:22':['Emberclaw',22,'A golden griffin crowned in the flames of a phoenix.'],
- '18:23':['Crownogre',23,'A horned ogre with a crested basilisk hide and serpentine strength.']
+ '18:23':['Crownogre',23,'A horned ogre with a crested basilisk hide and serpentine strength.'],
+ '3:25':['Antlerpooka',24,'A black trickster hare crowned in branching antlers and golden eyes.'],
+ '4:14':['Hellflame',25,'A horned infernal flyer whose leathery wings bloom into phoenix fire.'],
+ '5:24':['Dreadgoyle',26,'A spectral hound armoured in weathered gargoyle stone.'],
+ '6:19':['Tideseal',27,'A silver-skinned water horse that swims on seal-like flippers.'],
+ '7:9':['Wailfox',28,'A many-tailed fox spirit whose haunting mane trails a banshee wail.'],
+ '8:26':['Lochserpent',29,'A loch-born long-necked leviathan with sapphire fins and emerald scales.'],
+ '10:15':['Signalwalker',30,'A red-masked hooded visitor moving on impossible pale legs.'],
+ '10:16':['Signalbolt',31,'A mysterious golden thunderbird carrying a luminous red signal beneath its hood.'],
+ '11:27':['Gatesphinx',32,'A three-headed canine sphinx that guards the riddle of the underworld.'],
+ '12:18':['Hydracrest',33,'A multi-headed basilisk hydra with crowned crests and living venom.'],
+ '17:20':['Owltengu',34,'A long-nosed red-faced owl warrior with dark tengu feathers.'],
+ '22:27':['Griffsphinx',35,'A regal winged lion bearing the sharp eagle features of a griffin.']
 };
 const hybridPairs=new Map(), hybridSpecies=[];
 const pairKey=(a,b)=>[Math.min(a,b),Math.max(a,b)].join(':');
@@ -294,8 +306,16 @@ function deploymentPanel(d){return `<section class="panel deploy-panel"><div cla
 function card(i,extra='',o=P.owned[i]){let d=D[i];return `<div class="card" style="border-color:${colors[d.rarity]}"><div class="art">${portrait(i,o)}</div><b>${d.name}${o?.anomaly?' ✦':''}</b>${o&&Number.isInteger(o.trait)?`<br><small>${personalities[o.trait][0]}</small>`:''}${o&&variantOf(o)!=='natural'?`<br><small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}<br><small style="color:${colors[d.rarity]}">${R[d.rarity]}</small><br><small>${originLabel(d)} · ${d.role}</small>${d.parents?`<small class="lineage-caption">${lineageLabel(d)}${hybridArtReady(i)?'':' · Artwork pending'}</small>`:''}${extra}</div>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){const changedTab=tab!==t;tab=t;if(t!=='Hunt'){cancelAnimationFrame(animFrame);animFrame=0;}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
 function render(){daily();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else hunt();save()}
 function quest(k,n,v){daily();if(P.daily[k]>=n&&!P.daily.claimed.includes(k)){P.daily.claimed.push(k);P.money+=v;render()}}function train(i){if(P.money<40||phase==='fight')return;P.money-=40;xp(i,50);gainBond(P.owned[i],3);P.daily.training++;changed()}function manifest(i){let o=P.owned[i],c=o.m?250:100;if(phase==='fight'||o.m>=2||o.l<(o.m?6:3)||P.money<c)return;P.money-=c;o.m++;changed()}function equip(i,j){if(phase==='fight'||j!==-1&&!P.relics.includes(j))return;if(j>=0)roster().forEach(({o})=>{if(o.e===j)o.e=-1});P.owned[i].e=j;changed()}function buy(j){if(P.money>=relics[j][1]&&!P.relics.includes(j)){P.money-=relics[j][1];P.relics.push(j);render()}}function income(j){return Math.min(240,Math.max(0,Math.floor((Date.now()-P.habitats[j])/60000))*2*Object.keys(P.owned).filter(i=>originsOf(D[i]).some(v=>habitats[j][1].includes(v))).length)}function habitat(j){if(P.habitats[j])P.money+=income(j);else{if(P.money<100)return;P.money-=100}P.habitats[j]=Date.now();render()}function changed(){if(phase==='prep')setup(false);render()}
-const cells=Array.from({length:56},(_,i)=>{let r=Math.floor(i/7),c=i%7;return{r,c,x:42+c*67+(r%2)*33.5,y:45+r*49}});function dist(a,b){let r=a.r-b.r,q=a.c-Math.floor(a.r/2)-b.c+Math.floor(b.r/2);return(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2}function explore(i){if(phase==='fight'||P.pending||realmActive()||P.stage<i*4+1)return;endless=false;area=i;replay=i!==current();phase='prep';setup();go('Hunt')}
-function selectUnit(i){selected=i;hunt()}function place(e){if(phase!=='prep')return;let b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)*550/b.width,y=(e.clientY-b.top)*435/b.height,p=cells.reduce((a,c)=>Math.hypot(c.x-x,c.y-y)<Math.hypot(a.x-x,a.y-y)?c:a);if(p.r<4||Math.hypot(p.x-x,p.y-y)>32)return;let old=P.team.find(f=>f.i===selected),occ=P.team.find(f=>f.r===p.r&&f.c===p.c);if(old===occ&&old)P.team=P.team.filter(f=>f!==old);else if(old){if(occ){occ.r=old.r;occ.c=old.c}old.r=p.r;old.c=p.c}else if(occ)occ.i=selected;else if(P.team.length<cap())P.team.push({i:selected,r:p.r,c:p.c});changed()}
+// Living Battlefields: projected ground coordinates are visual only. Logical cells and distance rules are unchanged.
+const BOARD_W=550,BOARD_H=435;
+const depthScale=y=>.80+.28*clamp((y-48)/330,0,1);
+const cells=Array.from({length:56},(_,i)=>{
+ const r=Math.floor(i/7),c=i%7,t=r/7,y=53+326*(.76*t+.24*t*t),scale=.83+.19*t;
+ return {r,c,x:275+(42+c*67+(r%2)*33.5-275)*scale,y};
+});
+function cellAt(x,y){const p=cells.reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a);return Math.hypot((p.x-x)/34,(p.y-y)/27)<=1.10?p:null}
+function dist(a,b){let r=a.r-b.r,q=a.c-Math.floor(a.r/2)-b.c+Math.floor(b.r/2);return(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2}function explore(i){if(phase==='fight'||P.pending||realmActive()||P.stage<i*4+1)return;endless=false;area=i;replay=i!==current();phase='prep';setup();go('Hunt')}
+function selectUnit(i){selected=i;hunt()}function place(e){if(phase!=='prep')return;let b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)*BOARD_W/b.width,y=(e.clientY-b.top)*BOARD_H/b.height,p=cellAt(x,y);if(!p||p.r<4)return;let old=P.team.find(f=>f.i===selected),occ=P.team.find(f=>f.r===p.r&&f.c===p.c);if(old===occ&&old)P.team=P.team.filter(f=>f!==old);else if(old){if(occ){occ.r=old.r;occ.c=old.c}old.r=p.r;old.c=p.c}else if(occ)occ.i=selected;else if(P.team.length<cap())P.team.push({i:selected,r:p.r,c:p.c});changed()}
 // Living Legends: assets and visual-only animation. Creature IDs/save data stay unchanged.
 const portraits=[];
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -340,18 +360,76 @@ function renderFrame(now){
 function ensureAnimation(){if(!animFrame&&tab==='Hunt'&&!document.hidden&&!reducedMotion.matches)animFrame=requestAnimationFrame(renderFrame)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(animFrame);animFrame=0}else{draw();ensureAnimation()}});
 reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches){cancelAnimationFrame(animFrame);animFrame=0;draw()}else ensureAnimation()});
+// Environment art is lazily decoded and cached. No simulation RNG is used for scenery.
+const ARENA_ART=['mosswood','drowned-stone','red-frontier','spirit-court','oracle-ruins','abyssal-reef'];
+const ARENA_PALETTES=[['#1a332a','#53684b','#b8e99a'],['#183446','#577375','#a7e4e5'],['#3b2425','#65513e','#ff9770'],['#263842','#6c6371','#ffc3d7'],['#422d24','#86734e','#ffc778'],['#0a2633','#396477','#70f0e7']];
+const arenaImages=new Map();
+const arenaPath=i=>`assets/arenas/${ARENA_ART[i]||ARENA_ART[0]}.webp`;
+function arenaImage(i){
+ if(!arenaImages.has(i)){const im=new Image();arenaImages.set(i,im);im.onload=()=>{if(tab==='Hunt'&&area===i)draw()};im.onerror=()=>{if(tab==='Hunt'&&area===i)draw()};im.src=arenaPath(i)}
+ return arenaImages.get(i);
+}
+function seededVisual(i){return ((Math.imul(i+173,2654435761)>>>0)%10007)/10007}
+function sceneGround(c,now){
+ const palette=ARENA_PALETTES[area]||ARENA_PALETTES[0],im=arenaImage(area);
+ c.imageSmoothingEnabled=true;c.fillStyle=palette[0];c.fillRect(0,0,BOARD_W,BOARD_H);
+ if(im.complete&&im.naturalWidth)c.drawImage(im,0,0,BOARD_W,BOARD_H);
+ else {const g=c.createLinearGradient(0,0,0,BOARD_H);g.addColorStop(0,palette[0]);g.addColorStop(1,palette[1]);c.fillStyle=g;c.fillRect(0,0,BOARD_W,BOARD_H);
+   for(let i=0;i<260;i++){c.globalAlpha=.10+seededVisual(i+900)*.15;c.fillStyle=i%2?palette[0]:palette[1];let x=seededVisual(i*3)*BOARD_W,y=seededVisual(i*3+1)*BOARD_H;c.fillRect(x,y,2+seededVisual(i*3+2)*9,1+seededVisual(i+33)*3)}c.globalAlpha=1;}
+ // Subtle edge vignette, grounding the floor and making health bars readable.
+ const shade=c.createRadialGradient(275,225,60,275,225,330);shade.addColorStop(0,'#07101708');shade.addColorStop(.68,'#0810170b');shade.addColorStop(1,'#0610188c');c.fillStyle=shade;c.fillRect(0,0,BOARD_W,BOARD_H);
+ if(weather===1){c.fillStyle='#872c3924';c.fillRect(0,0,BOARD_W,BOARD_H)}
+ if(weather===3||weather===4){c.fillStyle='#4285ab16';c.fillRect(0,0,BOARD_W,BOARD_H)}
+ // Show only faint, open ground guides during formation. No platforms or solid hex fills.
+ if(phase==='prep'){
+  for(const p of cells){const k=depthScale(p.y),r=28*k;
+   c.strokeStyle=p.r>=4?'#b3e6bca0':'#f5c6ad35';c.lineWidth=1.1;
+   c.beginPath();for(let j=0;j<6;j++){const a=(j*60-30)*Math.PI/180,b=(j*60+30)*Math.PI/180;const ax=p.x+r*Math.cos(a),ay=p.y+r*.60*Math.sin(a),bx=p.x+r*Math.cos(b),by=p.y+r*.60*Math.sin(b);c.moveTo(ax+(bx-ax)*.18,ay+(by-ay)*.18);c.lineTo(ax+(bx-ax)*.82,ay+(by-ay)*.82)}c.stroke();
+   if(p.r>=4){c.fillStyle='#d1fac0b0';c.fillRect(p.x-1.5,p.y-1.5,3,3)}
+  }
+ }
+ c.imageSmoothingEnabled=false;
+}
+function atmosphere(c,now,near=false){
+ if(reducedMotion.matches)return;
+ const t=now/1000,palette=ARENA_PALETTES[area]||ARENA_PALETTES[0];
+ c.save();
+ // Particles have deterministic paths; combat rolls and save data are never affected.
+ for(let i=0;i<(near?12:30);i++){
+   const n=i+(near?100:0)+area*73,rx=seededVisual(n*3),ry=seededVisual(n*3+1),v=seededVisual(n*3+2);
+   const x=(rx*BOARD_W+Math.sin(t*.48+n)*20+BOARD_W)%BOARD_W,y=(ry*BOARD_H+(area===3?1:-1)*(t*(4+v*9))%BOARD_H+BOARD_H)%BOARD_H;
+   const opacity=(near?.16:.36)*(.45+.55*Math.sin(t*1.3+n)**2),r=(near?1.8:1.1)+v*(near?1.8:1.4);
+   c.globalAlpha=opacity;c.fillStyle=palette[2];c.strokeStyle=palette[2];c.lineWidth=.7;
+   c.beginPath();if(area===1||area===5){c.ellipse(x,y,r,r*.85,0,0,Math.PI*2);c.stroke()}else if(area===3){c.ellipse(x,y,r*1.5,r*.65,t*.4+n,0,Math.PI*2);c.fill()}else {c.arc(x,y,r,0,Math.PI*2);c.fill()}
+ }
+ c.globalAlpha=1;
+ if(near&&(weather===3||weather===4)){
+  c.strokeStyle=weather===4?'#a0cde449':'#bfd5eb32';c.lineWidth=.75;c.beginPath();
+  for(let i=0;i<38;i++){const x=(seededVisual(i+200)*BOARD_W+ t*35)%BOARD_W,y=(seededVisual(i+400)*BOARD_H+t*(115+(i%5)*14))%BOARD_H;c.moveTo(x,y);c.lineTo(x-4,y+12+(i%3)*4)}c.stroke();
+ }
+ if(near&&(weather===2||area===1||area===5)){
+  const y=315+Math.sin(t*.19)*34,g=c.createLinearGradient(0,y-45,0,y+48);g.addColorStop(0,'#add4d900');g.addColorStop(.5,weather===2?'#c2dbed2a':'#a6dce51c');g.addColorStop(1,'#add4d900');c.fillStyle=g;c.fillRect(0,y-45,BOARD_W,93);
+ }
+ c.restore();
+}
+function unitShadow(c,u,x,y,k){
+ c.save();c.translate(x,y);c.scale(1,.32);
+ const g=c.createRadialGradient(0,0,1,0,0,25*k);g.addColorStop(0,'#02080dbb');g.addColorStop(.55,'#02080d70');g.addColorStop(1,'#02080d00');c.fillStyle=g;
+ c.beginPath();c.arc(0,0,25*k,0,Math.PI*2);c.fill();
+ if((phase==='prep'&&!u.team&&u.i===selected)||u.boss){c.strokeStyle=u.boss?'#f3b35b':'#bcecd0';c.lineWidth=2;c.beginPath();c.arc(0,0,22*k,0,Math.PI*2);c.stroke()}
+ c.restore();
+}
 function draw(now=performance.now()){
   let cv=$('board');if(!cv)return;
   // Keep the existing 550x435 logical geometry while rendering sharply at device scale.
   let dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1)),w=Math.round(550*dpr),h=Math.round(435*dpr);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
   let c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.imageSmoothingEnabled=false;c.clearRect(0,0,550,435);
-  const terrain=[['#45323e','#233e36'],['#3d344b','#29394a'],['#493b32','#34483c'],['#29394d','#20434a'],['#4c3037','#433b2b'],['#37364b','#283e45']][area]||['#45323e','#233e36'];
-  for(let p of cells){c.beginPath();for(let j=0;j<6;j++){let a=(j*60-30)*Math.PI/180,x=p.x+29*Math.cos(a),y=p.y+29*Math.sin(a);j?c.lineTo(x,y):c.moveTo(x,y)}c.closePath();c.fillStyle=terrain[p.r<4?0:1];c.globalAlpha=.86;c.fill();c.globalAlpha=1;c.strokeStyle='#67766e';c.lineWidth=.7;c.stroke()}
+  sceneGround(c,now);atmosphere(c,now);
   let moving=!reducedMotion.matches;
   let active=units.filter(u=>u.hp>0).map(u=>({u,p:motionPoint(u,now)})).sort((a,b)=>a.p.y-b.p.y);
   for(let {u,p} of active){
-    let x=p.x,y=p.y,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
+    let x=p.x,y=p.y,kDepth=depthScale(y),size=63*kDepth,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
     if(moving){
       if(kind==='floating'){bob=Math.sin(t*2.7)*2.8-1;sy=1+Math.sin(t*2.7)*.018;}
       else if(kind==='winged'){bob=Math.sin(t*4.2)*1.65;sx=1+Math.sin(t*4.2)*.045;sy=1-Math.sin(t*4.2)*.022;}
@@ -360,16 +438,25 @@ function draw(now=performance.now()){
       if(u.action){let a=u.action,k=(now-a.at)/a.duration;if(k>=0&&k<1){let len=Math.hypot(a.dx,a.dy)||1,lunge=Math.sin(k*Math.PI)*(a.kind==='cast'?4:D[u.i].range===1?11:4);shiftX+=lunge*a.dx/len;shiftY+=lunge*a.dy/len;angle+=a.dx/len*Math.sin(k*Math.PI)*.07;}}
       if(u.hit&&now-u.hit.at<180&&u.hit.kind==='damage'){shiftX+=Math.sin((now-u.hit.at)/180*Math.PI*4)*1.8*(1-(now-u.hit.at)/180);}
     }
-    c.save();c.fillStyle='#10171b99';c.beginPath();c.ellipse(x,y+19,17,4,0,0,Math.PI*2);c.fill();if(u.boss&&realmEncounter()?.kind==='boss'){c.strokeStyle='#ffcf7d';c.lineWidth=1.6;c.beginPath();c.ellipse(x,y+19,20,6,0,0,Math.PI*2);c.stroke()}c.restore();
+    unitShadow(c,u,x+shiftX,footY+shiftY,kDepth);
     let im=sprite(u.i,u.m||0);
-    if(isHybrid(u.i)&&!hybridArtReady(u.i)){const d=D[u.i],other=sprite(d.parents[1],u.m||0);c.save();c.fillStyle='#182b3b';c.strokeStyle='#c7a879';c.lineWidth=1.5;c.beginPath();c.ellipse(x,y-5,24,23,0,0,Math.PI*2);c.fill();c.stroke();c.filter=spriteFilter(u);if(im.complete&&im.naturalWidth)c.drawImage(im,x-21,y-29,30,30);if(other.complete&&other.naturalWidth)c.drawImage(other,x-2,y-9,28,28);c.restore()}else if(im.complete&&im.naturalWidth){c.save();c.translate(Math.round(x+shiftX),Math.round(y+19+bob+shiftY));c.rotate(angle);c.scale(sx,sy);c.filter=spriteFilter(u);c.drawImage(im,-24,-46,48,48);c.restore();}
-    else {c.font='22px sans-serif';c.textAlign='center';c.fillText(D[u.i].art,x,y+7);}
+    if(isHybrid(u.i)&&!hybridArtReady(u.i)){const d=D[u.i],other=sprite(d.parents[1],u.m||0);c.save();c.translate(x,footY);c.scale(kDepth,kDepth);c.fillStyle='#182b3b';c.strokeStyle='#c7a879';c.lineWidth=1.5;c.beginPath();c.ellipse(0,-26,24,23,0,0,Math.PI*2);c.fill();c.stroke();c.filter=spriteFilter(u);if(im.complete&&im.naturalWidth)c.drawImage(im,-21,-48,31,31);if(other.complete&&other.naturalWidth)c.drawImage(other,-2,-29,28,28);c.restore()}
+    else if(im.complete&&im.naturalWidth){c.save();c.translate(Math.round(x+shiftX),Math.round(footY+bob+shiftY));c.rotate(angle);c.scale(sx,sy);c.filter=spriteFilter(u);c.drawImage(im,-size/2,-size+3*kDepth,size,size);c.restore();}
+    else {c.font='22px sans-serif';c.textAlign='center';c.fillText(D[u.i].art,x,footY-9);}
     if(moving&&u.hit&&now-u.hit.at<260){let k=(now-u.hit.at)/260;c.save();c.globalAlpha=.7*(1-k);c.strokeStyle=u.hit.kind==='heal'?'#99f7bf':'#ffb080';c.lineWidth=1.5;c.beginPath();c.arc(x,y-7,9+k*15,0,Math.PI*2);c.stroke();c.restore();}
   }
+  atmosphere(c,now,true);
   // Effects sit above creatures but never cover their health indicators.
   for(let j=fx.length-1;j>=0;j--){let f=fx[j],k=(now-f.at)/f.duration;if(k>=1){fx.splice(j,1);continue}if(!moving||k<0)continue;let x=f.x+(f.tx-f.x)*k,y=f.y+(f.ty-f.y)*k-Math.sin(k*Math.PI)*7;c.save();c.strokeStyle=f.color;c.fillStyle=f.color;c.globalAlpha=1-k*.6;if(f.kind==='magic'){c.lineWidth=1.5;c.beginPath();c.arc(f.tx,f.ty,5+k*21,0,Math.PI*2);c.stroke();for(let a=0;a<5;a++){let r=8+k*15,theta=a*2*Math.PI/5+k*2;c.fillRect(f.tx+Math.cos(theta)*r,f.ty+Math.sin(theta)*r,2,2)}}else{c.lineWidth=2;c.beginPath();c.moveTo(x-(f.tx-f.x)*.07,y-(f.ty-f.y)*.07);c.lineTo(x,y);c.stroke();c.fillRect(x-1.5,y-1.5,3,3)}c.restore();}
   for(let j=floaters.length-1;j>=0;j--){let f=floaters[j],k=(now-f.at)/f.duration;if(k>=1){floaters.splice(j,1);continue}if(!moving||k<0)continue;c.save();c.globalAlpha=1-k*.85;c.font='bold 11px system-ui';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#10151c';c.strokeText(f.label,f.x,f.y-12*k);c.fillStyle=f.color;c.fillText(f.label,f.x,f.y-12*k);c.restore();}
-  for(let {u,p} of active){let x=p.x,y=p.y;c.fillStyle='#121820';c.fillRect(x-21,y-34,42,5);c.fillStyle=u.team?'#e88779':'#8ed5a2';c.fillRect(x-21,y-34,42*clamp(u.hp/u.max,0,1),5);c.fillStyle='#88baf0';c.fillRect(x-21,y-28,42*u.energy/100,2);c.textAlign='center';c.font='9px system-ui';c.lineWidth=2;c.strokeStyle='#111820';let name=(variantOf(u)!=='natural'?'✦ ':'')+D[u.i].name;c.strokeText(name,x,y+25,63);c.fillStyle='#eee1c5';c.fillText(name,x,y+25,63);if(u.shield>0){c.fillStyle='#d5e5fa';c.fillRect(x-21,y-35,42*clamp(u.shield/u.max,0,1),1.5)}let keys=Object.keys(u.conditions).filter(k=>status(u,k)).slice(0,5);keys.forEach((k,j)=>{c.fillStyle=STATUS[k][1];c.fillRect(x-keys.length*3+j*6,y+28,4,3)})}
+  for(let {u,p} of active){
+   const k=depthScale(p.y),x=p.x,y=p.y,foot=y+8*k,top=Math.max(5,foot-63*k-6),bar=44*k;
+   c.fillStyle='#101820e8';c.fillRect(x-bar/2-1,top-1,bar+2,6);c.fillStyle=u.team?'#ea877a':'#93dfae';c.fillRect(x-bar/2,top,bar*clamp(u.hp/u.max,0,1),4);c.fillStyle='#8ec7ff';c.fillRect(x-bar/2,top+6,bar*u.energy/100,2);
+   if(u.shield>0){c.fillStyle='#d5e5fa';c.fillRect(x-bar/2,top-3,bar*clamp(u.shield/u.max,0,1),1.5)}
+   c.font='bold '+Math.max(9,10*k)+'px system-ui';c.textAlign='center';c.lineWidth=2.6;c.strokeStyle='#101820';const name=(variantOf(u)!=='natural'?'✦ ':'')+D[u.i].name;
+   c.strokeText(name,x,foot+12,65);c.fillStyle='#eee8d8';c.fillText(name,x,foot+12,65);
+   const keys=Object.keys(u.conditions).filter(q=>status(u,q)).slice(0,5);keys.forEach((q,j)=>{c.fillStyle=STATUS[q][1];c.fillRect(x-keys.length*3+j*6,foot+15,4,3)});
+  }
 }
 
 // Combat state is ephemeral. All existing persistent creature records still use the same fields.
@@ -464,11 +551,11 @@ function finish(win){clearInterval(timer);if(phase!=='fight')return;phase=win?'w
 
 function updateCombatHud(){const bossMeter=$('realm-boss-hp');if(bossMeter&&realmEncounter()?.kind==='boss'){const b=units.find(u=>u.team&&u.boss);if(b)bossMeter.innerHTML=`<span>${D[b.i].name} · ${Math.ceil(b.hp)}/${Math.ceil(b.max)} HP</span><div><i style="width:${Math.max(0,Math.min(100,b.hp/b.max*100))}%"></i></div>`}const el=$('combat-hud');if(!el)return;el.innerHTML=[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>{const st=Object.keys(u.conditions).filter(k=>status(u,k));return `<div class="combat-unit ${u.hp<=0?'defeated':''}"><div class="combat-unit-top"><b>${D[u.i].name}${variantOf(u)!=='natural'?' · '+VARIANTS[variantOf(u)][0]:''}</b><span>${u.hp>0?Math.ceil(u.hp)+'/'+Math.ceil(u.max)+' HP':'Defeated'}</span></div><div class="battle-bars"><i style="width:${100*clamp(u.hp/u.max,0,1)}%"></i></div><div class="battle-bars mana"><i style="width:${u.energy}%"></i></div><small>${u.hp>0?`Mana ${Math.floor(u.energy)}/100${u.shield>0?' · Shield '+Math.ceil(u.shield):''}`:`${Math.round(u.damageDone)} DMG · ${u.casts} casts`}</small>${u.hp>0&&st.length?`<div class="status-chips">${st.map(k=>`<span style="--status:${STATUS[k][1]}">${STATUS[k][0]}</span>`).join('')}</div>`:''}</div>`}).join('')}</div>`).join('');const r=$('battle-round');if(r)r.textContent=phase==='fight'?`Round ${round} · ${speed}×`:`${phase==='prep'?'Preparation':phase==='win'?'Victory':'Defeat'} · ${P.team.length}/${cap()} deployed`}
 function hunt(){if(realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=realmRoutePanel();cancelAnimationFrame(animFrame);animFrame=0;return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;const d=D[selected];if(P.pending){view.innerHTML=`<div class="hunt-heading"><h2>${P.pending.realmRun?'Expedition victory':'Victory'} · Capture opportunity</h2></div><div id="reward"></div>${round>0?`<details class="panel combat-details"><summary>Battle recap · ${round} rounds</summary><div class="combat-hud">${[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>`<div class="combat-unit"><b>${D[u.i].name}</b><br><small>${Math.round(u.damageDone)} damage · ${Math.round(u.healingDone)} healing · ${u.casts} casts</small></div>`).join('')}</div>`).join('')}</div></details>`:''}`;cancelAnimationFrame(animFrame);animFrame=0;capture();return;}view.innerHTML=`${realmEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
- <canvas id="board" width="550" height="435" aria-label="Hex battlefield" style="--biome-bg:url('${biomePath(area)}')"></canvas><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button class="primary" ')}${btn(speed+'×','faster()')}</div></div>
+ <div class="battle-scene"><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}"></canvas>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone · tap a marker</span></div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button class="primary" ')}${btn(speed+'×','faster()')}</div></div>
  <div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
  <details class="panel combat-details" ${phase==='fight'?'open':''}><summary>Battle status</summary><div id="combat-hud" class="combat-hud"></div></details>
  ${phase==='prep'?deploymentPanel(d):''}
- ${synergyPanel()}`;draw();ensureAnimation();$('board').onpointerdown=place;updateCombatHud();if(P.pending)capture()}
+ ${synergyPanel()}`;draw();ensureAnimation();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
 function captureOdds(i,trapId=seal){const p=P.pending,w=p?.capture?.[i]?.weakness||0,c=p?.capture?.[i]?.condition||0,trap=TRAPS.find(t=>t.id===trapId)||TRAPS[0],base=odds[D[i].rarity],extra=trap.bonus(i,w);return {base,w,c,extra,chance:Math.min(95,base+w+c+extra),trap}}
 function capture(){const p=P.pending;if(!p)return;if(p.result){$('reward').innerHTML=`<div class="panel capture-result ${p.result}">${Number.isInteger(p.chosen)?`<div class="capture-reveal">${portrait(p.chosen,{anomaly:!!p.anomaly,variant:p.variant})}</div>`:''}<h2>${p.result==='success'?'Creature bonded!':p.result==='skip'?'Released':'Creature escaped'}</h2>${p.result==='success'?`<p>${variantLabel(p)}${passiveOf(p)?' · '+PASSIVES[p.passive][0]:''}</p>`:''}${typeof p.finalChance==='number'?`<small>Binding chance: ${p.finalChance}%</small>`:''}<div>${btn('Continue','next()')}</div></div>`;return}
  if(!p.ids.includes(choice))choice=p.ids.includes(p.selected)?p.selected:p.ids[0];if(!TRAPS.some(t=>t.id===seal&&t.cost<=P.money))seal=0;const c=captureOdds(choice);$('reward').innerHTML=`<div class="panel capture-planner"><h2>Choose one creature to capture</h2><p class="hint">Rarity sets base odds. A creature that survives below 40% HP earns +10%, or below 20% earns +15%. Fear, frost, curse or a mark adds +5%. One attempt per victory (95% maximum).</p><div class="cards capture-cards">${p.ids.map(i=>{const v=captureOdds(i);return `<div class="capture-option ${i===choice?'selected':''}">${card(i,`<div class="capture-odds">${v.chance}%<small>${v.w?`+${v.w} weakened`:''}${v.c?` · +${v.c} controlled`:''}</small></div>${btn(i===choice?'✓ Selected':'Choose',`choose(${i})`)}`,{variant:p.variants?.[i]||'natural'})}</div>`}).join('')}</div><div class="capture-breakdown"><div><small>Base · ${R[D[choice].rarity]}</small><b>${c.base}%</b></div><div><small>Weakened</small><b>+${c.w}%</b></div><div><small>Controlled</small><b>+${c.c}%</b></div><div><small>Trap bonus</small><b>+${c.extra}%</b></div></div><div class="capture-total"><span>Capture chance: <b>${c.chance}%</b></span><div class="meter"><i style="width:${c.chance}%"></i></div></div><label for="capture-trap">Binding method</label><select id="capture-trap" onchange="selectTrap(+this.value)">${TRAPS.map(t=>`<option value="${t.id}" ${P.money<t.cost?'disabled':''} ${t.id===seal?'selected':''}>${t.name} · ${t.cost?`◈${t.cost}`:'Free'} · +${t.bonus(choice,c.w)}%</option>`).join('')}</select><small>${c.trap.desc}</small><div class="row">${btn(`Bind · ${c.chance}%${c.trap.cost?' · ◈'+c.trap.cost:''}`,'bindCreature()',P.money<c.trap.cost).replace('<button ','<button class="primary" ')}${btn('Release','release()')}</div></div>`}

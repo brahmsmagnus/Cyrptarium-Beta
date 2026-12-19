@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/Keeper’s Codex/);
+ assert.match(await page.locator('body').innerText(),/Living Battlefields/);
  // Responsive shell checks at compact and large phone widths.
  for(const width of [320,390,430,768]){
    await page.setViewportSize({width,height:844});
@@ -36,11 +36,15 @@ const {chromium}=require('playwright');
  await page.getByRole('button',{name:'Hunt',exact:true}).click();
  await page.waitForSelector('#board');await page.waitForTimeout(350);
  assert.equal(await page.evaluate(()=>document.querySelector('#board').width),1100);
+ await page.waitForFunction(()=>arenaImages.get(area)?.complete&&arenaImages.get(area)?.naturalWidth>0);
+ assert.match(await page.locator('.scene-guide').innerText(),/Your deployment zone/);
+ assert.equal(await page.evaluate(()=>cells.every(p=>cellAt(p.x,p.y)===p)),true);
  await page.screenshot({path:'tests/board-mobile.png'});
  const before=await page.evaluate(()=>JSON.stringify(units.map(u=>({r:u.r,c:u.c,hp:u.hp}))));
  await page.getByRole('button',{name:'Begin hunt'}).click();await page.waitForTimeout(1500);
  assert.notEqual(await page.evaluate(()=>JSON.stringify(units.map(u=>({r:u.r,c:u.c,hp:u.hp})))),before);
  assert.equal(await page.evaluate(()=>phase==='fight'||phase==='win'||phase==='loss'),true);
+ assert.equal(await page.locator('.scene-guide').count(),0);
  // Deterministically exercise capture selection and persistence without waiting on chance.
  await page.evaluate(()=>{clearInterval(timer);phase='win';P.pending={ids:[4,14],replay:false,area:1,result:null};choice=4;seal=0;go('Hunt')});
  assert.match(await page.locator('#reward').innerText(),/55%/);
