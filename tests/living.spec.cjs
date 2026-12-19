@@ -6,7 +6,37 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/Living Cards/);
+ assert.match(await page.locator('body').innerText(),/v0\.18 · Beta/);
+ await page.locator('.game-emblem').evaluate(im=>im.decode());
+ assert.equal(await page.locator('.game-emblem').evaluate(im=>im.naturalWidth),1536);
+ assert.equal(await page.locator('.brand-mark').evaluate(im=>im.decode().then(()=>im.naturalWidth)),192);
+ assert.equal(await page.locator('body').evaluate(el=>getComputedStyle(el).getPropertyValue('--bg').trim()),'#0d0913');
+ assert.equal(await page.locator('.home-link').count(),4);
+ assert(await page.locator('.home-link').evaluateAll(nodes=>nodes.every(b=>b.getBoundingClientRect().height>=44&&getComputedStyle(b).backgroundImage.includes('assets/'))));
+ for(const width of [320,390,430,768,1024]){
+  await page.setViewportSize({width,height:844});
+  for(const tab of ['Home','World','Bestiary','Hybrids','Collection','Sanctuary','Achievements','Hunt']){
+   await page.evaluate(t=>go(t),tab);
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),tab+' shell overflow at '+width);
+   assert.equal(await page.locator('#nav [aria-current="page"]').count(),1);
+   if(tab==='Home'){
+    assert(await page.locator('.hero-cta').evaluate(b=>b.getBoundingClientRect().bottom<document.querySelector('#nav').getBoundingClientRect().top));
+   }
+  }
+ }
+ await page.evaluate(()=>go('Home'));
+ await page.setViewportSize({width:390,height:844});
+ await page.locator('.game-emblem').evaluate(im=>im.decode());
+ await page.screenshot({path:'tests/emblem-home-mobile.png',fullPage:true});
+ await page.getByRole('button',{name:'Collection',exact:true}).click();
+ assert(await page.locator('.codex-card').first().evaluate(el=>{
+  const style=getComputedStyle(el);
+  const color=style.getPropertyValue('--rarity').trim();
+  const probe=document.createElement('span');probe.style.color=color;el.append(probe);
+  const expected=getComputedStyle(probe).color;probe.remove();
+  return style.borderTopColor===expected;
+ }),'card rarity frame must remain intact');
+ await page.evaluate(()=>go('Home'));
  // Responsive shell checks at compact and large phone widths.
  for(const width of [320,390,430,768]){
    await page.setViewportSize({width,height:844});

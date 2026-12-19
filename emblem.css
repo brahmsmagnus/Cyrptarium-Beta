@@ -1,0 +1,220 @@
+/* v0.18 — Emblem & Menus
+ * The supplied emblem defines the shared obsidian, antiqued metal and violet palette.
+ * Art, habitat tint, rarity/type/variant colors, health/status meaning and canvas layout
+ * deliberately remain outside this chrome-only layer.
+ */
+:root{
+ --bg:#0d0913;--surface:#171020;--surface-raised:#251832;
+ --ink:#f6ecdf;--muted:#cabbd5;--gold:#f4d39d;--gold-dark:#b88a55;
+ --line:#60476e;--violet:#c69aff;--violet-deep:#453060;--violet-glow:#a764e1;
+ --recess:#100b19;--bronze:#806047;--green:#a8d4b5;--danger:#edaaa0;
+ --panel-fill:linear-gradient(155deg,#21162e,#15101e 76%);
+ --panel-raised:linear-gradient(155deg,#332144,#1b1128 75%);
+ --metal-fill:linear-gradient(180deg,#ffe4ad 0%,#e9ba7d 53%,#b88148 100%);
+ --radius:13px;--page:1000px;--nav-height:76px
+}
+html{background:var(--bg)}
+body{background:radial-gradient(ellipse at 50% -70px,#38204c 0%,#160e23 30%,#0d0913 68%);color:var(--ink)}
+main{padding-bottom:calc(var(--nav-height) + 26px + env(safe-area-inset-bottom))}
+h1,h2,h3,h4{color:var(--gold)}
+small,.hint,.results-count,.hybrid-journal-count,.save-note{color:var(--muted)}
+button,input,select{background:linear-gradient(180deg,#30203f,#23172e);border-color:#795b90;color:var(--ink);border-radius:8px}
+input,select{background:var(--recess);border-color:#795b90}
+input::placeholder{color:#b6a5c3}
+button:not(:disabled):hover{background:linear-gradient(180deg,#49305f,#30203f);border-color:#b183cf}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline-color:#f8d6a0;outline-offset:2px}
+button.primary,button.gold,.capture-planner .row button:first-child,.realm-card-body .row button:first-child:not(:disabled){
+ color:#261522;background:var(--metal-fill);border:1px solid #f9daa4;box-shadow:inset 0 1px 0 #fff4d7b8,0 3px 10px #05020965;text-shadow:none;
+}
+button.primary:not(:disabled):hover,button.gold:not(:disabled):hover,.capture-planner .row button:first-child:not(:disabled):hover,.realm-card-body .row button:first-child:not(:disabled):hover{
+ background:linear-gradient(180deg,#fff0c7,#e9b779);color:#261522;border-color:#ffe2a3
+}
+.panel,.card:where(:not(.codex-card)){
+ background:var(--panel-fill);border-color:var(--line);box-shadow:0 8px 22px #0004,inset 0 1px 0 #ffffff06
+}
+.panel{padding:16px}
+.panel summary,.creature-details summary,.parent-genes summary{color:var(--gold)}
+.meter,.quest-row .meter{background:#0b0710;box-shadow:inset 0 1px 3px #0008}
+.meter i,.bond .meter i{background:linear-gradient(90deg,#9c65be,#d5a0f5,#edce91)}
+/* App shell: the small tome crest is cropped from the actual supplied emblem. */
+.masthead{position:relative;gap:10px;padding:14px 0 11px;align-items:center}
+.brand{gap:10px}
+.brand-mark{display:block;object-fit:cover;width:44px;height:44px;flex:0 0 44px;border:1px solid #d3a46b;border-radius:50%;background:#100917;box-shadow:0 0 0 3px #21102d,0 0 16px #be72de3b}
+.brand h1{font-size:clamp(21px,5.2vw,31px);letter-spacing:.055em;color:#f8d9a6;text-shadow:0 2px 8px #000}
+.version{background:#17101f;border:1px solid #76563f;color:#e6c697;font-size:10px;padding:5px 8px;border-radius:20px}
+#stats{background:linear-gradient(105deg,#30203f,#171020 74%);border:1px solid #8b654b;border-radius:10px;box-shadow:inset 0 1px 0 #f9d69c1e,0 4px 16px #0004;margin-bottom:13px}
+.resource{padding:10px 5px;border-left-color:#9e76af30;min-height:56px}
+.resource b{color:#fce4bf;font-variant-numeric:tabular-nums}.resource b span,.resource small{color:#cbb9d4}
+.resource.essence b{color:#ffe1a6}.resource-icon{color:#edc781;text-shadow:0 0 9px #d691dc90}
+#nav{width:min(100%,var(--page));border-color:#986c4e;border-radius:15px 15px 0 0;background:linear-gradient(180deg,#20152bf7,#100c19fa);box-shadow:0 -6px 24px #03010699,inset 0 1px 0 #e8b97c26;padding-top:6px;gap:4px}
+#nav .nav-item{position:relative;min-height:57px;padding:7px 2px 5px;border:1px solid transparent;background:transparent;color:#cebed8;font-weight:650;font-size:11px;gap:4px}
+#nav .nav-glyph{font:24px/1 Georgia,"Times New Roman",serif;color:#bfa6cc;text-shadow:0 1px 3px #000}
+#nav .nav-active{border-color:#c29a66;color:#ffe6bc;background:linear-gradient(180deg,#49315b,#2b1b3e);box-shadow:inset 0 1px 0 #f8d7af27,inset 0 -3px 12px #c680e71c}
+#nav .nav-active::after{content:"";position:absolute;width:24px;height:2px;top:0;left:calc(50% - 12px);border-radius:4px;background:#ffdc9a;box-shadow:0 0 8px #c48dfa}
+#nav .nav-active .nav-glyph{color:#ffe1a2}
+#nav .nav-item:not(:disabled):hover{color:#ffe5b8;background:#352146}
+#nav .nav-active:not(:disabled):hover{background:linear-gradient(180deg,#583777,#322044)}
+/* Home: showcase the unmodified emblem, then lead straight into the current expedition. */
+.keeper-hub{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.emblem-hero{
+ display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;
+ border-radius:14px;border:1px solid #946e52;background:#08060d;
+ background-image:radial-gradient(ellipse at 50% 49%,#3d1853 0%,#130c20 54%,#08060d 85%);
+ box-shadow:0 6px 22px #0005,inset 0 0 0 3px #0d0912,inset 0 0 0 4px #9b6b4a40;
+ min-height:0;padding:10px 14px 12px
+}
+.game-emblem{display:block;width:min(100%,348px);height:auto;object-fit:contain;mix-blend-mode:screen}
+.emblem-hero:before,.emblem-hero:after{content:"";pointer-events:none;position:absolute;width:25px;height:25px;border:1px solid #d7ad77;border-width:1px 0 0 1px;top:8px;left:8px;border-top-left-radius:7px;z-index:1}
+.emblem-hero:after{transform:rotate(180deg);left:auto;top:auto;right:8px;bottom:8px}
+.keeper-hero{
+ position:relative;min-height:160px;padding:18px;background-image:linear-gradient(90deg,#100916ee 0%,#190e27ca 50%,#160d2155 100%),linear-gradient(0deg,#0e0915d6,transparent 70%),var(--hero-bg);
+ background-size:cover;background-position:center;align-items:center;border:1px solid #ba905f;border-radius:13px;box-shadow:0 8px 20px #0005
+}
+.hero-copy{max-width:100%;min-width:0}
+.hero-context{color:#f1c992;letter-spacing:.08em;font-size:11px}
+.hero-copy h2{color:#ffe5b9;font-size:clamp(25px,6vw,34px);margin:5px 0 7px;overflow-wrap:anywhere}
+.hero-copy p{color:#e8deed;font-size:13px;line-height:1.4;margin:0 0 13px;max-width:44ch}
+.hero-cta{width:100%;justify-content:space-between;border-radius:7px}
+.home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 18px}
+.menu-collection{--menu-art:url('assets/card-scenes/00.webp')}
+.menu-hybrids{--menu-art:url('assets/card-scenes/lineage-3.webp')}
+.menu-nursery{--menu-art:url('assets/habitats/spirit-2.webp')}
+.menu-achievements{--menu-art:url('assets/habitats/temple-4.webp')}
+.home-links button.home-link{
+ position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;align-items:end;justify-items:start;
+ gap:7px 4px;min-height:119px;padding:12px 12px 11px;text-align:left;border-radius:11px;border:1px solid #8f6d57;
+ background:linear-gradient(0deg,#100a19 0%,#170d26dc 35%,#160e23a0 65%,#150b2044),var(--menu-art) center 48%/cover;
+ box-shadow:inset 0 1px 0 #ffe3b925,0 4px 12px #0004
+}
+.home-links .home-link-glyph{
+ grid-column:1/-1;place-self:start;display:grid;place-items:center;width:32px;height:32px;border-radius:7px;border:1px solid #c49b6f;
+ background:#20122ee8;color:#ffdfa4;font:21px/1 Georgia,serif;text-shadow:0 0 9px #c084ed;
+}
+.home-link-copy{display:grid;gap:3px;min-width:0}
+.home-links .home-link b{font:600 clamp(16px,4.3vw,20px)/1.1 Georgia,serif;color:#ffe2b6;overflow-wrap:anywhere}
+.home-links .home-link small{color:#e0cce8;font-size:11px;line-height:1.3}
+.home-link-arrow{align-self:end;color:#ffd595;font-size:23px;font-weight:400;line-height:1}
+.home-links button.home-link:not(:disabled):hover{border-color:#fce1a6;background:linear-gradient(0deg,#190c28 0%,#32194ed6 35%,#24113366 100%),var(--menu-art) center 48%/cover;box-shadow:0 0 15px #b56fd34a}
+.daily-panel,.endless-card,.active-expedition{border-color:#8a654b}
+.quest-row{border-top-color:#9770af38}
+.endless-card{background:radial-gradient(ellipse at 80% 0%,#452362,#171020 70%)}
+.endless-card button{border-color:#ad84c9}
+.save-note{margin-top:17px;font-size:11px}
+/* Shared screen headings and segmented menu groups. */
+.codex-heading,.world-heading,.hunt-heading,.habitat-detail>.section-heading{
+ border-bottom:1px solid #a2754b7a;padding-bottom:10px;margin:13px 0 13px;position:relative
+}
+.codex-heading::after,.world-heading::after,.hunt-heading::after,.habitat-detail>.section-heading::after{
+ content:"";position:absolute;bottom:-1px;left:0;width:44px;height:2px;border-radius:4px;background:#e6b980;box-shadow:0 0 6px #c17ce380
+}
+.codex-heading small,.world-heading small,.hunt-heading small,.section-heading small{color:var(--muted)}
+.codex-tabs,.sanctuary-tabs,.achievement-filters{
+ background:#100b1a;border:1px solid #7b5a86;border-radius:11px;padding:5px;gap:4px;margin:0 0 12px
+}
+.codex-tabs button,.sanctuary-tabs button,.achievement-filters button{color:#d8c7e6;background:transparent;border:1px solid transparent;min-height:44px}
+.codex-tabs .tab-current,.achievement-filters button[aria-pressed=true]{color:#ffe3b0;background:linear-gradient(180deg,#4b2f63,#2a183e);border-color:#c39b68;box-shadow:inset 0 1px 0 #e2c5a21f}
+.sanctuary-tabs button:hover,.codex-tabs button:not(.tab-current):hover,.achievement-filters button:not(.tab-current):hover{background:#302043;color:#ffdfae;border-color:#76558b}
+.codex-controls label,.hybrid-filters label,.hybrid-search,.deploy-selector,.relic-label,.bench-search label{color:#e3cfe9}
+.card-motion-control button{background:#251631;border-color:#785c89;color:#e1c9f2;min-height:44px}
+.reserve-variant-link{background:#2d1d3c!important;border-color:#9872ad!important;color:#f4d7ff!important}
+/* Neutral record surfaces; creature frames themselves keep rarity, origin and variant styling. */
+.creature-subline,.creature-details small,.level-line small,.lineage-caption,.recipe-parents{color:var(--muted)}
+.stat-pair span,.combat-stat-grid span,.hybrid-counts>div,.habitat-metrics>div,.gene,.family-tree{background:#130c1d;border-color:#644971;color:#d3c0e0}
+.creature-details,.parent-genes{border-top-color:#8a6aa075}
+.card-actions button:first-child:not(:disabled){background:linear-gradient(180deg,#3a2450,#261735);border-color:#a173bf;color:#f6e2fb}
+.hybrid-summary,.offspring-preview{background:radial-gradient(ellipse at 16% 0%,#3f2853,#1b1129 75%);border-color:#93704f}
+.parent-card,.egg-card,.care-feature,.habitat-card{background:var(--panel-fill);border-color:#755782}
+.family-parents span,.parent-card .gene{background:#231632;border-color:#6c4e82}
+.gene-track{background:#0c0712}
+.lineage-crest{background:radial-gradient(circle,#48305b,#20132e 70%)}
+.hatch-reveal{background:radial-gradient(ellipse at 50% 10%,#4b2a65,#1a1125 66%);border-color:#b58a58}
+.habitat-toolbar button,.habitat-back{background:#261834;border-color:#80608f}
+.living-habitat{background:var(--panel-fill);border-color:color-mix(in srgb,var(--habitat-tint),#5a406a 60%)}
+.habitat-enter,.habitat-enter:not(:disabled):hover,.habitat-map-v16 .habitat-walker,.habitat-map-v16 .habitat-walker:not(:disabled):hover{background:transparent}
+/* World and combat framing, without changing biome imagery or battlefield canvas. */
+.realm-card,.realm-route,.active-encounter{background:var(--panel-fill);border-color:#9b7656}
+.realm-card.locked{border-color:#5e496e}
+.realm-card-body p,.realm-progress,.realm-journal .journal-entry p{color:var(--muted)}
+.biome-banner .crest,.route-symbol{background:#170e22d9;border-color:#c49c72;color:#f6d7a4}
+.route-steps:before{background:#7e5d92}
+.route-dot{background:#30203e;border-color:#7e5d92;color:#e4d0ef}
+.route-step.current .route-dot{background:var(--metal-fill);color:#211024;border-color:#f6d39b}
+.route-option{background:var(--panel-raised);border-color:#886399}
+.route-option small{color:#d9c9e4}
+.route-option.elite{background:linear-gradient(135deg,#462436,#221423);border-color:#b77e91}
+.route-option.secret,.route-option.discovery{background:linear-gradient(135deg,#4b2b64,#281738);border-color:#bb8be0}
+.route-option.boss{background:linear-gradient(135deg,#4a302a,#281821);border-color:#c69a61}
+.realm-complete{background:radial-gradient(ellipse at 15% 0%,#4a3451,#191123 75%);border-color:#d0ac74}
+.battle-scene{border-color:#b18a5d;box-shadow:0 8px 24px #0008,inset 0 0 0 1px #d3ae702f}
+.scene-guide,.battle-toolbar,.motion-panel{background:#1d132b;border-color:#8e6a52;color:#e3cde5}
+.motion-panel label,.battle-toolbar span{color:var(--gold)}
+.formation-instructions{background:#2a1a39;border-color:#9c75b1;color:#efddf3}
+.formation-card{background:var(--panel-fill);border-left-color:#745985;border-right-color:#745985;border-bottom-color:#745985}
+.formation-card.is-picked{background:#3d2555;border-color:#f2d28c;box-shadow:0 0 0 2px #e3bd73,inset 0 0 20px #a36cdf38}
+.formation-name{color:#f8ecdc}.formation-pick small{color:#d1badb}
+.formation-pick{background:transparent;border-color:transparent}
+.formation-empty,.bench-empty{background:#100b18;color:#c5b0d4;border-color:#795a8d}
+.formation-status-actions #formation-quick{background:#402754;color:#f4dbfc;border-color:#b085c8}
+.selected-species,.combat-unit,.capture-breakdown>div,.result-unit{background:#1c1227}
+.synergy-chip{background:#21152e;border-color:#6f5484}.synergy-chip.active{background:#38283d;border-color:#d5b675}
+.field-synergy-card{background:#1b102af5;color:var(--ink)}
+.synergy-glyph{background:#140d22f2}
+.field-synergy-title button,.field-synergy-btn{background:none}
+.field-synergy-btn:not(:disabled):hover,.field-synergy-btn.is-open{background:#221331b9}
+/* Ritual confirmations, achievements and victory/defeat remain visually distinct. */
+.release-dialog{background:var(--panel-raised);border-color:#d5ad75}
+.release-dialog::backdrop{background:#08050dc9}
+.release-preview{background:#190f24;border-color:#8b669f}
+.release-payout{background:#38263c;border-color:#b18b59}
+.achievement-summary{background:radial-gradient(ellipse at 10% 0%,#482b5d,#20122d 76%);border-color:#b58b60}
+.achievement-summary p,.achievement-content p,.achievement-empty{color:var(--muted)}
+.achievement-group h3{border-bottom-color:#8b6b944f}
+.achievement-card{background:var(--panel-fill);border-color:#745485}
+.achievement-card.is-ready{background:linear-gradient(150deg,#38243f,#20142e);border-color:#d1ab73}
+.achievement-card.is-claimed{background:linear-gradient(150deg,#243027,#211529);border-color:#66876b}
+.achievement-emblem{background:#21152f;border-color:#9572a7;color:#eac68a}
+.result-hero{background-image:linear-gradient(155deg,#281838ed,#150e22fa),var(--result-art);background-position:center;background-size:cover;border-color:#b58b5f}
+.victory-result{background-image:linear-gradient(155deg,#382243df,#170f23f5),var(--result-art);border-color:#d3ad71}
+.defeat-result{background-image:linear-gradient(155deg,#402030e8,#1d1125fa),var(--result-art);border-color:#bc797f}
+.result-emblem{background:#3d2850;border-color:#e0b77d}
+.defeat-result .result-emblem{background:#4c2d2c;border-color:#b88174}
+.result-metrics>div{background:#140b20d9;border-color:#795b91}
+.result-header p,.result-rewards,.result-safe,.result-legacy{color:var(--muted)}
+.result-achievement-link{background:#392449;border-color:#b99164;color:#f5d69c}
+/* Layout tiers: thumb-sized targets, two-column shortcuts, and no fixed-height content. */
+@media(min-width:740px){
+ .keeper-hub{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:13px;align-items:stretch}
+ .emblem-hero{min-height:240px;padding:8px 16px}
+ .game-emblem{width:min(100%,420px)}
+ .keeper-hero{min-height:240px;padding:24px}
+ .hero-cta{width:auto;min-width:237px}
+ .home-links{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+ .home-links button.home-link{min-height:138px;padding:14px}
+}
+@media(max-width:640px){
+ .panel{padding:13px}
+ .masthead{padding:12px 0 9px;gap:7px}
+ .brand-mark{width:38px;height:38px;flex-basis:38px}
+ .brand{gap:8px}
+ .game-emblem{width:min(100%,318px)}
+ .emblem-hero{padding:7px 10px 8px}
+ .keeper-hero{padding:14px}
+ .resource{min-height:54px;padding:8px 4px}
+ .home-links button.home-link{min-height:111px}
+}
+@media(max-width:350px){
+ .brand-mark{width:33px;height:33px;flex-basis:33px}
+ .brand h1{font-size:18px;letter-spacing:.025em}
+ .version{font-size:9px;padding:4px 6px}
+ .resource small{font-size:9px}
+ .resource b{font-size:14px}
+ #nav .nav-item{font-size:10px}
+ #nav .nav-glyph{font-size:22px}
+ .home-links button.home-link{padding:9px;min-height:104px}
+ .home-links .home-link b{font-size:15px}
+ .home-links .home-link small{font-size:10px}
+ .game-emblem{width:min(100%,272px)}
+}
+@media(prefers-reduced-motion:reduce){
+ #nav .nav-item,.home-links button.home-link{transition:none}
+}
