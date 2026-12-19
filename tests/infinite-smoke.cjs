@@ -14,7 +14,7 @@ const legacy=saved();s=session(legacy,true);assert.deepEqual(saved(),legacy);
 run("go('Hybrids')");assert.match(s.elements.view.innerHTML,/0 \/ 378/);assert.match(s.elements.view.innerHTML,/3<\/b><small>Recipes available/);assert.doesNotMatch(s.elements.view.innerHTML,/Mothfoot/);assert.match(s.elements.view.innerHTML,/hybrid-silhouette/);
 run('setHybridFilter("illustrated")');assert.match(s.elements.view.innerHTML,/36 recipes/);run('setHybridParent(0)');assert.match(s.elements.view.innerHTML,/5 recipes/);run('setHybridFilter("all");setHybridParent(-1);setHybridPage(100)');assert.equal(run('hybridPage'),15);
 run('prepareHybrid(hybridId(0,1))');assert.equal(run('tab'),'Sanctuary');assert.match(s.elements.view.innerHTML,/Expected offspring/);assert.match(s.elements.view.innerHTML,/Mothfoot/);
-run("go('Home');P.money=100000;D.slice(0,28).forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100]})});let price=P.money");
+run("go('Home');P.money=100000;P.soulshards=800;D.slice(0,28).forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100]})});let price=P.money");
 let pairCount=0;
 // Exercise all 378 real breed -> incubate -> hatch paths, in alternating parent order.
 for(let a=0;a<28;a++)for(let b=a+1;b<28;b++){
@@ -28,9 +28,9 @@ for(let a=0;a<28;a++)for(let b=a+1;b<28;b++){
  assert(run('!!P.owned[hybridId('+a+','+b+')]'));
  pairCount++;
 }
-assert.equal(pairCount,378);assert.equal(run('hybridCount()'),378);assert.equal(run('speciesCount()'),28);assert.equal(run('P.money'),run('price-378*120'));
+assert.equal(pairCount,378);assert.equal(run('hybridCount()'),378);assert.equal(run('speciesCount()'),28);assert.equal(run('P.money'),run('price-378*200'));
 let prior=saved();s=session(prior,true);assert.deepEqual(saved(),prior);
-run('go("Hybrids");setHybridFilter("owned");setHybridParent(0)');assert.match(s.elements.view.innerHTML,/27 recipes/);assert.match(s.elements.view.innerHTML,/Train · ◈40/);assert.match(s.elements.view.innerHTML,/Lineage preview/);
+run('go("Hybrids");setHybridFilter("owned");setHybridParent(0)');assert.match(s.elements.view.innerHTML,/27 recipes/);assert.match(s.elements.view.innerHTML,/Train · ◈60/);assert.match(s.elements.view.innerHTML,/Lineage preview/);
 assert.equal(run('compatibility(roster().find(v=>v.i===28),roster().find(v=>v.i===29)).ok'),false);
 assert.equal(run('compatibility(roster().find(v=>v.i===28),roster().find(v=>v.i===0)).ok'),false);
 run('addIndividual(0,{l:1,x:0,m:0,e:-1,trait:0,genes:[100,100]});let pure=P.reserve[0][0];breed(P.owned[0].uid,pure.uid)');assert.equal(run('P.eggs[0].i'),0);run('P.eggs[0].ready=Date.now()-1;hatch(0)');

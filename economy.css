@@ -1,0 +1,26 @@
+/* Soulshards and bond tiers follow the gilded violet tome interface. */
+#stats{grid-template-columns:1.2fr 1.2fr 1fr 1fr 1fr}
+.resource.soulshards{display:flex;flex-direction:row;gap:6px}
+.resource.soulshards b,.resource.soulshards .resource-icon,.shard-reward{color:#dbc0ff;text-shadow:0 0 10px #ab6bff65}
+.shard-panel{border-color:#7855a1;background:linear-gradient(145deg,#2b1b3b,#171020)}
+.shard-panel h2{color:#e6cbff}.shard-panel p{font-size:.84rem;line-height:1.5;color:#cbbbd9;margin:10px 0 0}
+.shard-milestones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.shard-milestones span{border:1px solid #6c4b8b;border-radius:6px;padding:8px 3px;text-align:center;color:#cbb6e5;font-size:.8rem}
+.shard-milestones .reached{background:#44325d;color:#f2dffd;border-color:#b994dc}
+.nursery-price,.care-actions{display:flex;flex-direction:column;gap:6px;margin:7px 0}
+.nursery-price small,.care-actions small,.habitat-storage-note{line-height:1.4;color:#d2c0e3}
+.shard-button{border-color:#a585ca;color:#ead5ff;background:linear-gradient(160deg,#402b5a,#24152f)}
+.currency-warning{color:#f2b9a2!important}
+.bond small{display:block;font-size:10px;line-height:1.35;color:#c8b5d8;margin-top:4px}
+.bond-tier-guide{padding:12px 16px;border:1px solid #65497e;border-radius:10px;margin:0 0 14px;background:#21162e}
+.bond-tier-guide summary{color:#ead0ff;cursor:pointer;font-weight:600}
+.bond-tier-guide div{display:grid;gap:3px;padding:8px 0;border-bottom:1px solid #71598844}
+.bond-tier-guide div:last-child{border:0}.bond-tier-guide small{color:#cbb8db}
+.habitat-storage-note{font-size:.8rem;margin:8px 0}
+@media(max-width:560px){
+ #stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #stats .resource{grid-column:span 2;min-height:44px}
+ #stats .resource:nth-child(-n+2){grid-column:span 3;min-height:49px;border-bottom:1px solid #9e76af30}
+ #stats .resource:nth-child(3){border-left:0}
+ .care-actions button{min-height:44px}
+}
