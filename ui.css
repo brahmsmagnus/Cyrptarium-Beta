@@ -184,3 +184,29 @@ details[open]>summary{margin-bottom:6px}
 @media(min-width:660px){.formation-editor .formation-strip,.bench-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.formation-pick .sprite-stage,.formation-pick .lineage-crest{width:64px;height:64px}.formation-name{font-size:13px}.formation-pick small{font-size:11px}}
 @media(max-width:360px){.formation-editor{padding:9px}.formation-editor .formation-strip,.bench-grid{gap:5px}.formation-card{padding:2px}.formation-pick{padding:3px 1px}.formation-name{font-size:11px}.formation-action{font-size:10px}.formation-instructions{min-height:60px}}
 .formation-status-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:5px;max-width:44%}.formation-status-actions:has(button:not([hidden])){flex-shrink:0}.formation-status-actions #formation-quick{background:#394b33;border-color:#869c67;color:#e1edc4}
+
+/* Keeper's release ritual — explicit review before irrevocable individual removal. */
+.release-creature{color:#f0c3b9!important;background:#38282a!important;border-color:#8b615d!important}
+.release-creature:not(:disabled):hover{background:#523335!important;border-color:#d09c91!important}
+.release-notice{padding:9px 12px;border:1px solid #73906b;background:#20392c;border-radius:9px;color:#d2ecc8;font-weight:650;font-size:13px}
+.release-notice[hidden]{display:none}.released-discovery{color:#d4c495!important;font-weight:650}
+.released-discovery-card{border-top:2px solid var(--rarity);display:flex;flex-direction:column;gap:5px;background:#182627}.released-discovery-card .art{aspect-ratio:1.05/1;min-height:0}
+.release-dialog{width:min(420px,calc(100% - 26px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;border:1px solid #bc9a66;border-radius:14px;background:linear-gradient(145deg,#25372e,#152229);color:var(--ink);padding:18px;box-shadow:0 18px 56px #000c}
+.release-dialog::backdrop{background:#070e12ba;backdrop-filter:blur(3px)}.release-dialog h2{margin:0 0 10px;font-size:24px}
+.release-preview{display:flex;align-items:center;gap:10px;padding:7px;border:1px solid #536f5c;border-radius:9px;background:#15241e}.release-preview .sprite-stage,.release-preview .lineage-crest{width:86px;max-width:86px;flex-shrink:0;margin:0}.release-preview>div{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}.release-preview b{font-size:17px}
+.release-payout{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#383526;border:1px solid #857342;border-radius:9px;padding:11px;margin:10px 0}.release-payout strong{color:#efcf88;font-size:18px}
+.release-dialog p{font-size:13px;margin:9px 0}.release-warning{color:#f1cf9c;background:#47362a;border:1px solid #9c7650;border-radius:8px;padding:9px}.release-formation-note{color:#c7e3cc}
+.release-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.release-actions button{min-height:48px;padding:8px;font-size:13px}.release-confirm{background:#713e39;border-color:#bf8173;color:#fff0e1}.release-confirm:not(:disabled):hover{background:#8e5048;border-color:#f4b5a6}
+
+/* Active bonus glyphs overlay the far corner rather than affecting canvas hit coordinates. */
+.field-synergies{position:absolute;top:3px;right:3px;z-index:5;max-width:calc(100% - 6px);display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}
+.field-synergy-icons{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:1px;pointer-events:none}
+.field-synergy-btn{position:relative;display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;max-width:none;border:0;background:none;padding:4px;margin:0;pointer-events:auto;color:var(--synergy-color,#f6d38d)}
+.field-synergy-btn:not(:disabled):hover,.field-synergy-btn.is-open{background:#141e2299;border:0;border-radius:10px}
+.synergy-glyph{display:grid;place-items:center;font-size:21px;line-height:1;width:34px;height:34px;border:1.5px solid var(--synergy-color);border-radius:9px;background:#122027f2;box-shadow:0 2px 8px #000c,inset 0 0 10px #76896c35;text-shadow:0 1px 2px #000}
+.field-synergy-btn.is-open .synergy-glyph{box-shadow:0 0 0 2px #fff1c5,0 0 12px var(--synergy-color)}
+.synergy-tier{position:absolute;right:2px;bottom:1px;display:grid;place-items:center;width:15px;height:15px;background:var(--synergy-color);color:#182323;border:1px solid #162126;border-radius:50%;font-size:10px;font-weight:850;line-height:1}
+#field-synergy-detail{max-width:min(265px,100%);width:265px;pointer-events:auto}#field-synergy-detail[hidden]{display:none}
+.field-synergy-card{border:1px solid var(--synergy-color);border-radius:10px;background:#111f25f5;color:#f0ead8;padding:8px 10px;box-shadow:0 6px 20px #000b;line-height:1.3;max-height:180px;overflow-y:auto}
+.field-synergy-title{display:flex;align-items:center;justify-content:space-between;gap:6px}.field-synergy-title b{color:var(--synergy-color);font-size:16px}.field-synergy-title button{width:44px;min-height:44px;margin:-6px -5px -4px 0;padding:4px;color:#e1e9dc;background:transparent;border-color:transparent;font-size:20px}.field-synergy-card p{font-size:15px;font-weight:750;color:#f3dca7;margin:5px 0}.field-synergy-card small{font-size:11px;color:#bdcfc8}
+@media(max-width:360px){.field-synergy-card{max-height:145px;padding:6px 9px}.field-synergy-card p{font-size:13px}.release-dialog{padding:13px}.release-payout strong{font-size:15px}}
