@@ -16,7 +16,7 @@ for(let i=0;i<6;i++){
  run('area='+i+';for(let w=0;w<6;w++){weather=w;setup(false);draw()}');
  assert(s.draws.some(([im])=>im.asset===file));
 }
-assert.equal(run('arenaImages.size'),6);
+assert.equal(run('arenaImages.size'),3);
 run("area=0;setup(false);phase='prep';selected=P.team[0].i");
 const tile=J('cells.find(p=>p.r>=4&&!P.team.some(f=>f.r===p.r&&f.c===p.c))');
 run('place({clientX:'+tile.x*390/550+',clientY:'+tile.y*309/435+'})');

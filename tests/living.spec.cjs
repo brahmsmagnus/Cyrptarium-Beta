@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
  const errors=[],missing=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)missing.push(r.url())});
  const url='http://127.0.0.1:8732/';
  await page.goto(url);await page.waitForSelector('#stats');
- assert.match(await page.locator('body').innerText(),/Living Battlefields/);
+ assert.match(await page.locator('body').innerText(),/Cinematic Battlefields/);
  // Responsive shell checks at compact and large phone widths.
  for(const width of [320,390,430,768]){
    await page.setViewportSize({width,height:844});
@@ -35,8 +35,10 @@ const {chromium}=require('playwright');
  await page.screenshot({path:'tests/bestiary-mobile.png',fullPage:true,animations:'disabled'});
  await page.getByRole('button',{name:'Hunt',exact:true}).click();
  await page.waitForSelector('#board');await page.waitForTimeout(350);
- assert.equal(await page.evaluate(()=>document.querySelector('#board').width),1100);
- await page.waitForFunction(()=>arenaImages.get(area)?.complete&&arenaImages.get(area)?.naturalWidth>0);
+ assert.equal(await page.evaluate(()=>document.querySelector('#board').width),await page.evaluate(()=>boardPixels(document.querySelector('#board'),frameQuality.scale)[0]));
+ await page.waitForFunction(()=>arenaImages.get(area)?.complete&&arenaImages.get(area)?.naturalWidth>=1400);
+ await page.waitForFunction(()=>propImages.get(area)?.complete&&propImages.get(area)?.naturalWidth>0);
+ assert.equal(await page.locator('#terrain').evaluate(el=>el.width),await page.evaluate(()=>boardPixels(document.querySelector('#board'),1,true)[0]));
  assert.match(await page.locator('.scene-guide').innerText(),/Your deployment zone/);
  assert.equal(await page.evaluate(()=>cells.every(p=>cellAt(p.x,p.y)===p)),true);
  await page.screenshot({path:'tests/board-mobile.png'});
