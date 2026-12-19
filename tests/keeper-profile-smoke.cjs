@@ -1,0 +1,38 @@
+/* Cosmetic profile unlocks, identity, released species and save compatibility. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),{session}=require('./living-smoke.cjs');
+let s=session(null,true),run=x=>s.run(x),json=x=>JSON.parse(run('JSON.stringify('+x+')')),saved=()=>JSON.parse(s.saved.get('cryptarium-beta-standalone')),view=()=>s.elements.view.innerHTML;
+const original=saved();
+assert.equal(run('P.profile'),undefined);assert.match(view(),/profile-home-banner/);assert.match(s.elements['profile-header'].innerHTML,/Player profile/);
+run("go('Profile')");assert.match(view(),/Keeper profile/);assert.match(view(),/Wanderer of the Veil/);assert.match(view(),/4\/407 unlocked/);assert.match(view(),/Choose favorite/);assert.equal((s.elements.nav.innerHTML.match(/aria-current="page"/g)||[]).length,1);assert.deepEqual(saved(),original);
+assert.equal(run('equipProfilePortrait(4)'),false);assert.equal(run('equipProfilePortrait(999)'),false);assert.equal(run('equipProfileTitle("legend-keeper")'),false);assert.equal(run('setFavoriteCreature(9999)'),false);assert.equal(run('saveKeeperName("  ")'),false);assert.deepEqual(saved(),original);
+assert(run('saveKeeperName("  Moon <Keeper> & Co  ")'));assert.equal(run('keeperProfile().name'),'Moon <Keeper> & Co');assert.match(view(),/Moon &lt;Keeper&gt; &amp; Co/);assert(!view().includes('Moon <Keeper>'));
+run('saveKeeperName("ABCDEFGHIJKLMNOPQRSTUVWXYZ")');assert.equal(run('keeperProfile().name.length'),24);run('saveKeeperName("Brahms");equipProfilePortrait(0)');
+assert.match(s.elements['profile-header'].innerHTML,/assets\/living\/00.webp/);assert.equal(run('keeperProfile().avatar'),0);
+run('filterProfilePortraits("originals")');assert.match(s.elements['profile-results'].innerHTML,/28 portraits/);assert.match(s.elements['profile-results'].innerHTML,/Capture to unlock/);
+run('filterProfilePortraits("hybrids");searchProfilePortraits("Sasquahart")');assert.match(s.elements['profile-results'].innerHTML,/0 portraits/);
+const hybrid=run('hybridId(0,3)');run('P.money=1000;addIndividual(3,{l:1,x:0,m:0,e:-1});prepareHybrid('+hybrid+');go("Profile");filterProfilePortraits("hybrids");searchProfilePortraits("Sasquahart")');
+assert.match(s.elements['profile-results'].innerHTML,/Sasquahart/);assert.match(s.elements['profile-results'].innerHTML,/Hatch to unlock/);assert(!s.elements['profile-results'].innerHTML.includes('assets/hybrids/'));assert.equal(run('equipProfilePortrait('+hybrid+')'),false);
+// Actual capture success/failure paths; do not unlock simply encountering a species.
+run('phase="win";P.pending={ids:[4],area:0,replay:true,result:null};choice=4;seal=0;go("Hunt");Math.random=()=>.999;bindCreature()');assert.equal(run('P.pending.result'),'failure');assert.equal(run('equipProfilePortrait(4)'),false);
+run('next();phase="win";P.pending={ids:[4],area:0,replay:true,result:null};choice=4;seal=0;go("Hunt");Math.random=()=>0;bindCreature()');assert.equal(run('P.pending.result'),'success');run('next();go("Profile")');assert(run('equipProfilePortrait(4)'));
+// Breed then hatch, never reveal portrait before the egg is hatched.
+run('P.money=1000;P.soulshards=10;let pa=P.owned[0].uid,pb=P.owned[3].uid;breed(pa,pb)');
+assert.equal(run('P.eggs[0].i'),hybrid);assert.equal(run('equipProfilePortrait('+hybrid+')'),false);
+run('P.eggs[0].ready=Date.now()-1;hatch(0);go("Profile")');assert(run('equipProfilePortrait('+hybrid+')'));assert.equal(run('keeperProfile().avatar'),hybrid);
+// Title unlocks by reaching a milestone, not by collecting Essence.
+run('P.wins=1;go("Profile");openProfileSection("titles")');assert.match(view(),/First Light/);assert.equal(run('profileTitles().find(t=>t.id==="first-hunt").unlocked'),true);
+const balance=run('P.money');assert(run('equipProfileTitle("first-hunt")'));assert.equal(run('P.money'),balance);assert(!json('P.achievements?.claimed||[]').includes('first-hunt'));assert(run('claimAchievements("first-hunt")'));assert.equal(run('P.money'),balance+25);assert.equal(run('keeperProfile().title'),'First Light');assert.equal(run('profileTitles().length'),30);assert.equal(run('new Set(profileTitles().map(t=>t.title)).size'),30);
+// Favorite is a specific reserve or active UID, survives the active swap, keeps variant and tier.
+run('let reserveFavorite=addIndividual(0,{l:5,x:0,m:2,e:-1,nick:"Golden Guardian",variant:"gilded",bond:150,trait:0});go("Profile");openProfileSection("favorite");searchProfileFavorite("Golden Guardian")');
+const uid=run('reserveFavorite.uid');assert.match(s.elements['profile-results'].innerHTML,/Golden Guardian/);assert.match(s.elements['profile-results'].innerHTML,/Reserve/);
+assert(run('setFavoriteCreature('+uid+')'));assert.match(view(),/keeper-favorite-card/);assert.match(view(),/Golden Guardian/);assert.match(view(),/Gilded/);assert.match(view(),/Kindred/);assert.match(view(),/assets\/evolved\/00-2\.webp/);assert.match(view(),/codex-evolution[^>]*>III/);
+run('activate(0,'+uid+')');assert.equal(run('keeperProfile().favorite.o.uid'),uid);
+const preserved=saved();s=session(preserved,true);assert.deepEqual(saved(),preserved);run('go("Profile")');assert.equal(run('keeperProfile().name'),'Brahms');assert.equal(run('keeperProfile().title'),'First Light');assert.equal(run('keeperProfile().avatar'),hybrid);assert.equal(run('keeperProfile().favorite.o.uid'),uid);
+run('go("Collection");requestRelease('+uid+')');assert.match(s.elements['release-review'].innerHTML,/clear your favorite creature slot/);run('cancelRelease()');assert.equal(run('keeperProfile().favorite.o.uid'),uid);
+run('requestRelease('+uid+');confirmRelease('+uid+');go("Profile")');assert.equal(run('keeperProfile().favorite'),null);assert.match(view(),/Choose favorite/);assert(run('equipProfilePortrait(0)'));assert(run('equipProfileTitle("first-ascension")'));
+run('let released=P.owned[4].uid;go("Collection");requestRelease(released);confirmRelease(released);go("Profile")');assert.equal(run('!!P.owned[4]'),false);assert(run('equipProfilePortrait(4)'));assert.match(s.elements['profile-header'].innerHTML,/assets\/living\/04.webp/);
+run('setFavoriteCreature(P.owned[0].uid);setFavoriteCreature(null)');assert.equal(run('keeperProfile().favorite'),null);
+run('P.profile={name:"",avatar:999,title:"invalid",favoriteUid:999};go("Profile")');assert.equal(run('keeperProfile().name'),'Keeper');assert.equal(run('keeperProfile().avatar'),null);assert.equal(run('keeperProfile().titleId'),run('PROFILE_DEFAULT_TITLE'));assert.equal(run('keeperProfile().favorite'),null);
+run('openProfileSection("portraits");filterProfilePortraits("all");searchProfilePortraits("");setProfilePage("portraits",1000)');assert.equal(run("profilePortraitPage"),25);assert.match(s.elements["profile-results"].innerHTML,/26 \/ 26/);
+assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=022keeperprofile/);
+console.log('PASS: legacy save exact roundtrip, starter + all species portrait gates, failed/successful capture, mix/egg/hatch secrecy, 30 milestone titles and independent Essence reward, name validation/escaping, favorite UID/variant/evolution/swap/reload, release retention and stale slot safety.');
