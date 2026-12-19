@@ -413,8 +413,9 @@ let habitatOpen=null,habitatPage=0,habitatSelected=null,habitatMotionMode='auto'
 try{const value=localStorage.getItem('cryptarium-beta-habitat-motion');if(['auto','full','paused'].includes(value))habitatMotionMode=value}catch{}
 const habitatMotionReduced=()=>habitatMotionMode==='paused'||(habitatMotionMode==='auto'&&reducedMotion.matches);
 function habitatMotionClass(){return habitatMotionReduced()?'habitat-static':'habitat-full'}
-function syncHabitatMotion(){if(tab!=='Sanctuary'||habitatOpen===null)return;const map=$('habitat-map'),button=$('habitat-motion-button');if(!map?.classList||!button){render();return}const paused=habitatMotionReduced();map.classList.toggle('habitat-static',paused);map.classList.toggle('habitat-full',!paused);button.textContent=paused?'▶ Resume motion':'Ⅱ Pause motion';button.setAttribute('aria-pressed',String(paused));}
-function toggleHabitatMotion(){if(habitatOpen===null)return;habitatMotionMode=habitatMotionReduced()?'full':'paused';try{if(!GAME_PREVIEW)localStorage.setItem('cryptarium-beta-habitat-motion',habitatMotionMode)}catch{}syncHabitatMotion()}
+function syncHabitatMotion(){if(tab!=='Sanctuary'||habitatOpen===null)return;const map=$('habitat-map');if(!map?.classList){render();return}const paused=habitatMotionReduced();map.classList.toggle('habitat-static',paused);map.classList.toggle('habitat-full',!paused)}
+function setHabitatMotion(mode){if(!['auto','full','paused'].includes(mode))return false;habitatMotionMode=mode;storeSetting('cryptarium-beta-habitat-motion',mode);syncHabitatMotion();return true}
+function toggleHabitatMotion(){return setHabitatMotion(habitatMotionReduced()?'full':'paused')}
 const validHabitat=j=>Number.isInteger(j)&&j>=0&&j<habitats.length;
 const habitatBuilt=j=>validHabitat(j)&&Number.isFinite(P.habitats?.[j]);
 function habitatLevel(j){return habitatBuilt(j)?Math.max(1,Math.min(HABITAT_MAX,Math.floor(P.habitatMeta?.[j]?.level||1))):0}
@@ -500,7 +501,7 @@ function habitatWalker(v,k,count,j=habitatOpen??0){
 }
 function habitatMapPanel(j){
  const h=habitats[j],level=habitatLevel(j),members=habitatMembers(j),max=Math.max(0,Math.ceil(members.length/HABITAT_PAGE_SIZE)-1);habitatPage=Math.max(0,Math.min(habitatPage,max));const page=members.slice(habitatPage*HABITAT_PAGE_SIZE,(habitatPage+1)*HABITAT_PAGE_SIZE),selected=members.find(v=>v.o.uid===habitatSelected),cost=HABITAT_COST[level+1];
- return `<section class="habitat-detail" style="${habitatStyle(j)}"><div class="section-heading"><div><button class="habitat-back" onclick="closeHabitat()">‹ All habitats</button><h2>${h[0]}</h2><small>${habitatStage(j)} · ${level?'Level '+level+' / '+HABITAT_MAX:'Unbuilt'} · ${members.length} residents</small></div></div><div class="habitat-toolbar"><small>Tap a creature to inspect it</small><button id="habitat-motion-button" type="button" onclick="toggleHabitatMotion()" aria-pressed="${habitatMotionReduced()}">${habitatMotionReduced()?'▶ Resume motion':'Ⅱ Pause motion'}</button></div><div id="habitat-map" class="habitat-map habitat-map-v16 habitat-${HABITAT_SCENES[j].key} ${habitatMotionClass()}" data-habitat-level="${level}" aria-label="${h[0]} living habitat">${habitatDecor(j)}${page.map((v,k)=>habitatWalker(v,k,page.length,j)).join('')}${!page.length?'<div class="habitat-map-empty">No residents yet</div>':''}<div class="habitat-map-tag">${level?'Level '+level:'Wild territory'} · ${members.length} residents</div></div>${max?`<div class="habitat-page"><button onclick="setHabitatPage(${habitatPage-1})" ${habitatPage===0?'disabled':''}>‹</button><small>Residents ${habitatPage*HABITAT_PAGE_SIZE+1}–${Math.min(members.length,(habitatPage+1)*HABITAT_PAGE_SIZE)} of ${members.length}</small><button onclick="setHabitatPage(${habitatPage+1})" ${habitatPage===max?'disabled':''}>›</button></div>`:''}<div class="panel habitat-management"><div class="habitat-metrics"><div><small>Essence ready</small><b data-habitat-amount="${j}">◈${income(j)}</b></div><div><small>Per hour</small><b>◈${habitatRate(j)}</b></div><div><small>Offline storage cap</small><b>◈${habitatCapacity(j)}</b></div></div><div class="meter"><i data-habitat-meter="${j}" style="width:${habitatCapacity(j)?income(j)/habitatCapacity(j)*100:0}%"></i></div><p class="habitat-storage-note">${level?Math.min(members.length,HABITAT_RESIDENTS[level])+'/'+HABITAT_RESIDENTS[level]+' productive residents.':''} Storage fills online and offline; collect to free it up. Upgrade for greater hourly income and capacity.</p><div class="habitat-controls">${habitatAction(j)}${level&&level<HABITAT_MAX?`<button onclick="upgradeHabitat(${j})" ${P.money<cost?'disabled':''}>Upgrade to Lv.${level+1} · ◈${cost}</button>`:level===HABITAT_MAX?'<span class="habitat-max">Maximum level</span>':''}</div>${level&&level<HABITAT_MAX?`<small>Next: ${HABITAT_SCENES[j].stages[level]} · ◈${habitatRateAt(j,level+1)}/hr · ${HABITAT_CAPACITY[level+1]} storage · up to ${HABITAT_RESIDENTS[level+1]} productive residents</small>`:!level?'<small>Build to start earning Essence while online or away.</small>':''}</div><div class="panel habitat-inspector"><h3>Residents</h3>${members.length?`<label>Find a resident<select id="habitat-resident-select" onchange="selectHabitatCreature(+this.value)"><option value="" ${!selected?'selected':''} disabled>Tap a creature or choose one</option>${rosterOptions(members,habitatSelected)}</select></label>`:'<p>Capture ${h[1].join(', ')} creatures to populate this habitat.</p>'}<div id="habitat-creature-detail">${habitatCreatureDetail(selected)}</div></div></section>`;
+ return `<section class="habitat-detail" style="${habitatStyle(j)}"><div class="section-heading"><div><button class="habitat-back" onclick="closeHabitat()">‹ All habitats</button><h2>${h[0]}</h2><small>${habitatStage(j)} · ${level?'Level '+level+' / '+HABITAT_MAX:'Unbuilt'} · ${members.length} residents</small></div></div><div class="habitat-toolbar"><small>Tap a creature to inspect it</small></div><div id="habitat-map" class="habitat-map habitat-map-v16 habitat-${HABITAT_SCENES[j].key} ${habitatMotionClass()}" data-habitat-level="${level}" aria-label="${h[0]} living habitat">${habitatDecor(j)}${page.map((v,k)=>habitatWalker(v,k,page.length,j)).join('')}${!page.length?'<div class="habitat-map-empty">No residents yet</div>':''}<div class="habitat-map-tag">${level?'Level '+level:'Wild territory'} · ${members.length} residents</div></div>${max?`<div class="habitat-page"><button onclick="setHabitatPage(${habitatPage-1})" ${habitatPage===0?'disabled':''}>‹</button><small>Residents ${habitatPage*HABITAT_PAGE_SIZE+1}–${Math.min(members.length,(habitatPage+1)*HABITAT_PAGE_SIZE)} of ${members.length}</small><button onclick="setHabitatPage(${habitatPage+1})" ${habitatPage===max?'disabled':''}>›</button></div>`:''}<div class="panel habitat-management"><div class="habitat-metrics"><div><small>Essence ready</small><b data-habitat-amount="${j}">◈${income(j)}</b></div><div><small>Per hour</small><b>◈${habitatRate(j)}</b></div><div><small>Offline storage cap</small><b>◈${habitatCapacity(j)}</b></div></div><div class="meter"><i data-habitat-meter="${j}" style="width:${habitatCapacity(j)?income(j)/habitatCapacity(j)*100:0}%"></i></div><p class="habitat-storage-note">${level?Math.min(members.length,HABITAT_RESIDENTS[level])+'/'+HABITAT_RESIDENTS[level]+' productive residents.':''} Storage fills online and offline; collect to free it up. Upgrade for greater hourly income and capacity.</p><div class="habitat-controls">${habitatAction(j)}${level&&level<HABITAT_MAX?`<button onclick="upgradeHabitat(${j})" ${P.money<cost?'disabled':''}>Upgrade to Lv.${level+1} · ◈${cost}</button>`:level===HABITAT_MAX?'<span class="habitat-max">Maximum level</span>':''}</div>${level&&level<HABITAT_MAX?`<small>Next: ${HABITAT_SCENES[j].stages[level]} · ◈${habitatRateAt(j,level+1)}/hr · ${HABITAT_CAPACITY[level+1]} storage · up to ${HABITAT_RESIDENTS[level+1]} productive residents</small>`:!level?'<small>Build to start earning Essence while online or away.</small>':''}</div><div class="panel habitat-inspector"><h3>Residents</h3>${members.length?`<label>Find a resident<select id="habitat-resident-select" onchange="selectHabitatCreature(+this.value)"><option value="" ${!selected?'selected':''} disabled>Tap a creature or choose one</option>${rosterOptions(members,habitatSelected)}</select></label>`:'<p>Capture ${h[1].join(', ')} creatures to populate this habitat.</p>'}<div id="habitat-creature-detail">${habitatCreatureDetail(selected)}</div></div></section>`;
 }
 function habitatClock(){if(tab!=='Sanctuary'||!document.querySelectorAll)return;document.querySelectorAll('[data-habitat-amount]').forEach(el=>{el.textContent='◈'+income(+el.dataset.habitatAmount)});document.querySelectorAll('[data-habitat-collect]').forEach(el=>{const amount=income(+el.dataset.habitatCollect);el.textContent='Collect ◈'+amount;el.disabled=!amount});document.querySelectorAll('[data-habitat-meter]').forEach(el=>{const j=+el.dataset.habitatMeter;el.style.width=(habitatCapacity(j)?income(j)/habitatCapacity(j)*100:0)+'%'})}
 
@@ -543,7 +544,8 @@ const variantAccent=o=>CODEX_VARIANT_COLORS[variantEffect(o)];
 let cardMotionMode='auto';
 try{const value=localStorage.getItem('cryptarium-beta-card-motion');if(['auto','full','paused'].includes(value))cardMotionMode=value}catch{}
 const cardMotionReduced=()=>cardMotionMode==='paused'||(cardMotionMode==='auto'&&reducedMotion.matches);
-function toggleCardMotion(){cardMotionMode=cardMotionReduced()?'full':'paused';try{if(!GAME_PREVIEW)localStorage.setItem('cryptarium-beta-card-motion',cardMotionMode)}catch{}render()}
+function setCardMotion(mode){if(!['auto','full','paused'].includes(mode))return false;cardMotionMode=mode;storeSetting('cryptarium-beta-card-motion',mode);if(tab!=='Profile'||!profileSettingsOpen)render();return true}
+function toggleCardMotion(){return setCardMotion(cardMotionReduced()?'full':'paused')}
 const cardScenePath=i=>`assets/card-scenes/${String(i).padStart(2,'0')}.webp`;
 function cardBackdrop(d){
  if(isFabled(d.id))return '<span class="card-scene fabled-scene" aria-hidden="true"><img class="card-scene-img" src="assets/fabled/wendigo-arena.webp" alt="" loading="lazy" decoding="async"><span class="card-scene-vignette"></span></span>';
@@ -556,11 +558,11 @@ function cardVariantFX(o){
 }
 function codexFrame(d,o,extra=''){
  const origins=originsOf(d),a=SYNERGY_GLYPHS[origins[0]]?.[1]||'#b8c9b6',b=SYNERGY_GLYPHS[origins[1]||origins[0]]?.[1]||a,rare=isRareVariant(o),v=variantAccent(o);
- return `class="card codex-card ${extra}${d.parents?' codex-hybrid':''}${isFabled(d.id)?' codex-fabled '+(cardMotionReduced()?'codex-still':'codex-live'):''}${rare?' codex-variant card-variant-'+variantEffect(o)+' '+(cardMotionReduced()?'codex-still':'codex-live'):''}" style="--rarity:${colors[d.rarity]};--origin-a:${a};--origin-b:${b};--variant-color:${v}"${cryCardKnown(d,o)?` data-cry-id="${d.id}"`:''}`;
+ return `class="card codex-card ${extra}${d.parents?' codex-hybrid':''}${isFabled(d.id)?' codex-fabled '+(cardMotionReduced()?'codex-still':'codex-live'):''}${rare?' codex-variant card-variant-'+variantEffect(o)+' '+(cardMotionReduced()?'codex-still':'codex-live'):''}" style="--rarity:${colors[d.rarity]};--origin-a:${a};--origin-b:${b};--variant-color:${v}"${cryCardKnown(d,o)?` data-cry-id="${d.id}" tabindex="0" aria-label="${safe(d.name)}"`:''}`;
 }
 function codexSymbols(d,o){return `<div class="codex-symbols" aria-label="Creature types and rarity">${[...originsOf(d),d.role].map((type,k)=>{const [glyph,color]=SYNERGY_GLYPHS[type]||['◇','#b8c9b6'];return `<span class="codex-type ${k===originsOf(d).length?'codex-role':''}" title="${type}" aria-label="${type}" style="--type-color:${color}">${glyph}<span>${type}</span></span>`}).join('')}</div>`}
 function codexArt(d,o,content,label=''){
- return `<div class="art codex-art">${cardBackdrop(d)}${content}${cardVariantFX(o)}${isFabled(d.id)?fabledCardAura():''}<div class="codex-art-top"><span class="codex-rarity">${R[d.rarity]}</span>${o&&!isFabled(d.id)?`<span class="codex-evolution" title="${FORMS[formIndex(o)]}" aria-label="Evolution tier ${evolutionRoman(o)}">${evolutionRoman(o)}</span>`:''}</div><div class="codex-art-bottom">${d.parents?'<span class="codex-hybrid-tag">✧ Hybrid</span>':isFabled(d.id)?'<span class="fabled-tag">2 team slots</span>':''}${o&&(variantOf(o)!=='natural'||o.anomaly)?`<span class="codex-variant-tag">✦ ${variantLabel(o)}</span>`:''}${label?`<span class="codex-state">${label}</span>`:''}</div>${creatureCryButton(d,o)}</div>`;
+ return `<div class="art codex-art">${cardBackdrop(d)}${content}${cardVariantFX(o)}${isFabled(d.id)?fabledCardAura():''}<div class="codex-art-top"><span class="codex-rarity">${R[d.rarity]}</span>${o&&!isFabled(d.id)?`<span class="codex-evolution" title="${FORMS[formIndex(o)]}" aria-label="Evolution tier ${evolutionRoman(o)}">${evolutionRoman(o)}</span>`:''}</div><div class="codex-art-bottom">${d.parents?'<span class="codex-hybrid-tag">✧ Hybrid</span>':isFabled(d.id)?'<span class="fabled-tag">2 team slots</span>':''}${o&&(variantOf(o)!=='natural'||o.anomaly)?`<span class="codex-variant-tag">✦ ${variantLabel(o)}</span>`:''}${label?`<span class="codex-state">${label}</span>`:''}</div></div>`;
 }
 function hybridNameKnown(i){return hasDiscovered(i)||(P.hybridPreviews||[]).includes(i)||P.eggs.some(e=>e.i===i)}
 function discoverHybridName(i){if(!isHybrid(i)||hybridNameKnown(i))return false;(P.hybridPreviews??=[]).push(i);return true}
@@ -762,7 +764,7 @@ const PROFILE_TITLE_NAMES={
  'first-awakening':'The Awakened','first-ascension':'Ascendant Keeper','trained-five':'Creature Mentor','trained-ten':'Master Trainer','soulbound':'Soulbound','kindred':'Kindred Spirit','eternal-bond':'Eternal Companion',
  'realm-crest':'Realm Conqueror','realm-three':'Beyond the Horizon','realm-all':'Keeper of the Six Realms','secret-seeker':'Secret Seeker','veil-five':'Veilwalker','veil-fifteen':'Beyond the Veil'
 };
-let profileSection='portraits',profilePortraitFilter='unlocked',profilePortraitQuery='',profilePortraitPage=0,profileFavoriteQuery='',profileFavoritePage=0,profileTitleFilter='all',profileNotice='';
+let profileSettingsOpen=false,profileSection='portraits',profilePortraitFilter='unlocked',profilePortraitQuery='',profilePortraitPage=0,profileFavoriteQuery='',profileFavoritePage=0,profileTitleFilter='all',profileNotice='';
 function cleanKeeperName(value){return Array.from(String(value??'').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').trim().replace(/\s+/g,' ')).slice(0,PROFILE_NAME_LIMIT).join('').trim()}
 function profileTitles(){
  return [{id:PROFILE_DEFAULT_TITLE,title:'Wanderer of the Veil',category:'Starter',description:'Available from the beginning.',target:1,progress:1,unlocked:true},...achievementEntries().map(a=>({...a,title:PROFILE_TITLE_NAMES[a.id]||a.name,unlocked:a.claimed||a.ready,progress:a.claimed?a.target:a.progress}))];
@@ -799,10 +801,10 @@ function profileIcon(i){
  return '<span class="keeper-portrait creature-portrait" style="--portrait-rarity:'+colors[D[i].rarity]+'">'+portrait(i)+'</span>';
 }
 function profileHeaderButton(){
- const p=keeperProfile();return '<button type="button" class="profile-header-button" aria-label="Player profile" '+(tab==='Profile'?'aria-current="page"':'')+' onclick="go(\'Profile\')">'+profileIcon(p.avatar)+'</button>';
+ const p=keeperProfile();return '<button type="button" class="profile-header-button" aria-label="Player profile" '+(tab==='Profile'?'aria-current="page"':'')+' onclick="openKeeperProfile()">'+profileIcon(p.avatar)+'</button>';
 }
 function profileHomeBanner(){
- const p=keeperProfile();return '<button class="profile-home-banner" aria-label="Open keeper profile" onclick="go(\'Profile\')">'+profileIcon(p.avatar)+'<span class="profile-home-copy"><strong>'+safe(p.name)+'</strong><small>'+safe(p.title)+'</small></span><span class="profile-home-level">Lv. '+(1+Math.floor(P.wins/3))+'<small>Profile ›</small></span></button>';
+ const p=keeperProfile();return '<button class="profile-home-banner" aria-label="Open keeper profile" onclick="openKeeperProfile()">'+profileIcon(p.avatar)+'<span class="profile-home-copy"><strong>'+safe(p.name)+'</strong><small>'+safe(p.title)+'</small></span><span class="profile-home-level">Lv. '+(1+Math.floor(P.wins/3))+'<small>Profile ›</small></span></button>';
 }
 function profileFavoriteShowcase(p){
  if(!p.favorite)return '<section class="panel keeper-favorite empty-favorite"><div class="favorite-empty-emblem" aria-hidden="true">☆</div><div><h3>Favorite creature</h3><p>Showcase a creature from your collection.</p><button onclick="openProfileSection(\'favorite\')">Choose favorite</button></div></section>';
@@ -848,16 +850,61 @@ function profilePicker(){
  return '<section class="panel profile-picker"><h3>Creature portraits</h3><p>Collect a species to unlock its portrait permanently. Hatch hybrids to reveal their portraits.</p><div class="profile-portrait-controls"><label class="profile-filter">Search<input type="search" autocomplete="off" placeholder="Creature name…" value="'+safe(profilePortraitQuery)+'" oninput="searchProfilePortraits(this.value)"></label><label class="profile-filter">Show<select onchange="filterProfilePortraits(this.value)">'+[['unlocked','Unlocked'],['originals','Originals'],['hybrids','Hybrids'],['fabled','Fabled'],['all','All portraits']].filter(([v])=>v!=='fabled'||fabledCount()>0).map(([v,n])=>'<option value="'+v+'" '+(profilePortraitFilter===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="profile-results">'+profilePortraitResults()+'</div></section>';
 }
 function profilePanel(){
+ if(profileSettingsOpen)return keeperSettingsPanel();
  const p=keeperProfile(),titleCount=profileTitles().filter(t=>t.unlocked).length;
- return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div><form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div><p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
+ return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><button type="button" class="profile-settings-entry" onclick="openProfileSettings()"><span class="settings-gear" aria-hidden="true">⚙</span><span class="settings-entry-copy"><b>Settings</b><small>Audio and animations</small></span><span aria-hidden="true">›</span></button><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div><form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div><p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
 }
-function openProfileSection(section){if(!['portraits','titles','favorite'].includes(section))return;profileSection=section;profileNotice='';if(tab!=='Profile'){go('Profile');return}render();jumpSection('profile-picker')}
-function refreshProfileResults(){if(tab==='Profile')$('profile-results').innerHTML=profileSection==='titles'?profileTitleResults():profileSection==='favorite'?profileFavoriteResults():profilePortraitResults()}
+function openProfileSection(section){if(!['portraits','titles','favorite'].includes(section))return;profileSettingsOpen=false;profileSection=section;profileNotice='';if(tab!=='Profile'){go('Profile');return}render();jumpSection('profile-picker')}
+function refreshProfileResults(){if(tab==='Profile'&&!profileSettingsOpen)$('profile-results').innerHTML=profileSection==='titles'?profileTitleResults():profileSection==='favorite'?profileFavoriteResults():profilePortraitResults()}
 function searchProfilePortraits(q){profilePortraitQuery=String(q).slice(0,80);profilePortraitPage=0;refreshProfileResults()}
 function filterProfilePortraits(f){if(!['unlocked','originals','hybrids','fabled','all'].includes(f)||f==='fabled'&&!fabledCount())return;profilePortraitFilter=f;profilePortraitPage=0;refreshProfileResults()}
 function searchProfileFavorite(q){profileFavoriteQuery=String(q).slice(0,80);profileFavoritePage=0;refreshProfileResults()}
 function filterProfileTitles(f){if(!['all','unlocked','locked'].includes(f))return;profileTitleFilter=f;refreshProfileResults()}
 function setProfilePage(section,page){if(!Number.isInteger(page)||profileSection!==section)return;if(section==='portraits')profilePortraitPage=Math.max(0,page);else if(section==='favorite')profileFavoritePage=Math.max(0,page);else return;refreshProfileResults();jumpSection('profile-picker')}
+
+// Keeper settings are device preferences, not collection/progression fields.
+function readAudioVolume(key){
+ try{const value=localStorage.getItem(key);if(value!==null&&String(value).trim()!==''&&Number.isFinite(Number(value)))return Math.max(0,Math.min(100,Math.round(Number(value))))}catch{}
+ return 100;
+}
+function storeSetting(key,value){try{if(!GAME_PREVIEW)localStorage.setItem(key,String(value))}catch{}}
+function audioSettingsRow(id,name,description,on,volume,toggle){
+ return `<div class="audio-setting"><div class="setting-heading"><div><h4>${name}</h4><p>${description}</p></div><button type="button" id="settings-${id}-switch" class="settings-switch" role="switch" aria-label="${name}" aria-checked="${on}" onclick="${toggle}()"><span class="settings-switch-knob" aria-hidden="true"></span><span id="settings-${id}-state">${on?'On':'Off'}</span></button></div><div class="volume-heading"><label for="settings-${id}-volume">${name} volume</label><output id="settings-${id}-value" for="settings-${id}-volume">${volume}%</output></div><input type="range" id="settings-${id}-volume" class="volume-slider" min="0" max="100" step="1" value="${volume}" aria-valuetext="${volume}%" oninput="setAudioVolume('${id}',this.value)"><div class="volume-endpoints" aria-hidden="true"><span>0%</span><span>100%</span></div></div>`;
+}
+function animationSetting(id,name,description,value,options,fn){
+ return `<div class="animation-setting"><label for="${id}"><b>${name}</b><small>${description}</small></label><select id="${id}" onchange="${fn}(this.value)">${options.map(([v,n])=>`<option value="${v}" ${value===v?'selected':''}>${n}</option>`).join('')}</select></div>`;
+}
+function keeperSettingsPanel(){
+ const auto=['auto','Automatic (system)'],full=['full','Full motion'],paused=['paused','Paused'];
+ return `<div class="section-heading keeper-profile-heading"><h2>Settings</h2><button type="button" class="settings-back" onclick="closeProfileSettings()">‹ Profile</button></div><div class="keeper-settings"><section class="panel settings-panel" aria-labelledby="audio-settings-heading"><h3 id="audio-settings-heading">Audio</h3>${audioSettingsRow('creature','Creature voices','Roars, hisses and calls when selecting creatures.',creatureVoiceOn,creatureVoiceVolume,'toggleCreatureVoices')}${audioSettingsRow('battle','Battle sound effects','Attacks, abilities and status effects.',battleSoundOn,battleSoundVolume,'setBattleSound')}</section><section class="panel settings-panel" aria-labelledby="animation-settings-heading"><h3 id="animation-settings-heading">Animations</h3>${animationSetting('settings-battle-motion','Battle animations','Combat, arena effects and transitions.',motionMode,[auto,full,['reduced','Reduced motion']],'setMotionMode')}${animationSetting('settings-card-motion','Card animations','Variant auras and Fabled mist.',cardMotionMode,[auto,full,paused],'setCardMotion')}${animationSetting('settings-habitat-motion','Habitat animations','Roaming creatures and scenery.',habitatMotionMode,[auto,full,paused],'setHabitatMotion')}</section></div><p class="save-note">Settings are saved automatically on this device.</p>`;
+}
+function openProfileSettings(){
+ profileSettingsOpen=true;if(tab!=='Profile')go('Profile');else render();window.scrollTo?.({top:0,behavior:'instant'});
+}
+function closeProfileSettings(){profileSettingsOpen=false;render();window.scrollTo?.({top:0,behavior:'instant'})}
+function openKeeperProfile(){profileSettingsOpen=false;go('Profile');window.scrollTo?.({top:0,behavior:'instant'})}
+function syncAudioSettings(id){
+ if(tab!=='Profile'||!profileSettingsOpen)return;
+ const on=id==='creature'?creatureVoiceOn:battleSoundOn,volume=id==='creature'?creatureVoiceVolume:battleSoundVolume;
+ const button=$('settings-'+id+'-switch'),state=$('settings-'+id+'-state'),slider=$('settings-'+id+'-volume'),output=$('settings-'+id+'-value');
+ if(button)button.setAttribute?.('aria-checked',String(on));if(state)state.textContent=on?'On':'Off';
+ if(slider){slider.value=String(volume);slider.setAttribute?.('aria-valuetext',volume+'%')}if(output)output.textContent=volume+'%';
+}
+function setAudioVolume(id,value){
+ if(!['creature','battle'].includes(id)||value===null||String(value).trim()===''||!Number.isFinite(Number(value)))return false;
+ const volume=Math.max(0,Math.min(100,Math.round(Number(value))));
+ if(id==='creature'){
+  creatureVoiceVolume=volume;storeSetting('cryptarium-beta-creature-volume',volume);
+  if(volume===0)stopCreatureCry();else if(creatureVoicePlaying)setSoundGain(creatureVoicePlaying.gain,creatureVoiceAudio,.48*volume/100);
+ }else{
+  battleSoundVolume=volume;storeSetting('cryptarium-beta-battle-volume',volume);
+  if(volume===0)stopBattleSounds();if(battleAudioMaster)setSoundGain(battleAudioMaster,battleAudio,volume/100);
+ }
+ syncAudioSettings(id);return volume;
+}
+function setSoundGain(node,context,value){
+ try{const now=context.currentTime,param=node.gain;if(param.setTargetAtTime){param.cancelScheduledValues?.(now);param.setTargetAtTime(value,now,.025)}else param.value=value}catch{}
+}
 
 // v0.25 — caravan stock is independent of encounters; shop purchases are not captures.
 const DAILY_VARIANT_PRICE=25;
@@ -924,7 +971,7 @@ function shopClock(){
 }
 
 function navHtml(){return PRIMARY_NAV.map(([t,glyph,label])=>{const on=tab===t||t==='Home'&&['Achievements','Profile'].includes(tab)||t==='Bestiary'&&CODEX_TABS.includes(tab);return `<button type="button" class="nav-item ${on?'nav-active':''}" data-destination="${t.toLowerCase()}" aria-label="${t}" ${on?'aria-current="page"':''} onclick="go('${t}')"><span aria-hidden="true" class="nav-glyph">${glyph}</span><span>${label}</span></button>`}).join('')}
-function codexTabs(){return `<div class="codex-tabs" style="--codex-columns:${visibleCodexTabs().length}" role="group" aria-label="Codex sections">${visibleCodexTabs().map(t=>`<button class="${tab===t?'tab-current':''}" ${tab===t?'aria-current="page"':''} onclick="go('${t}')">${t}</button>`).join('')}</div>${tab==='Relics'?'':`<div class="card-motion-control"><button type="button" onclick="toggleCardMotion()" aria-pressed="${cardMotionReduced()}">${cardMotionReduced()?'▶ Resume card effects':'Ⅱ Pause card effects'}</button></div>`}`}
+function codexTabs(){return `<div class="codex-tabs" style="--codex-columns:${visibleCodexTabs().length}" role="group" aria-label="Codex sections">${visibleCodexTabs().map(t=>`<button class="${tab===t?'tab-current':''}" ${tab===t?'aria-current="page"':''} onclick="go('${t}')">${t}</button>`).join('')}</div>`}
 function jumpSection(id){$(id)?.scrollIntoView?.({block:'start',behavior:reducedMotion.matches?'instant':'smooth'})}
 function keeperStats(){return `<div class="resource essence"><span class="resource-icon" aria-hidden="true">◈</span><div><small>Essence</small><b>${P.money.toLocaleString('en-US')}</b></div></div><div class="resource soulshards" title="Rare currency for breeding, resetting care and caravan purchases"><span class="resource-icon" aria-hidden="true">✦</span><div><small>Soulshards</small><b>${shardWallet().toLocaleString('en-US')}</b></div></div><div class="resource"><small>Keeper level</small><b>${1+Math.floor(P.wins/3)}</b></div><div class="resource"><small>Originals</small><b>${speciesCount()}<span>/28</span></b></div><div class="resource"><small>Hybrids</small><b>${hybridCount()}<span>/${HYBRID_COUNT}</span></b></div>`}
 function homePanel(){
@@ -1035,8 +1082,8 @@ function quickDeploy(i){
  const {r,c}=choices[0];P.team.push({i,r,c});playCreatureCry(i);formationCommit(formationName(i)+' deployed.');
 }
 
-function card(i,extra='',o=P.owned[i]){const d=D[i];if(isFabled(i)&&!hasDiscovered(i))return '<div class="fabled-capture-encounter">'+portrait(i,o)+'<b>'+d.name+'</b>'+extra+'</div>';return `<article ${codexFrame(d,o,'capture-species-card')}>${codexArt(d,o,portrait(i,o))}<b>${d.name}${o?.anomaly?' ✦':''}</b>${isFabled(i)?'<strong class="fabled-title">'+d.title+'</strong><small class="fabled-passive-name">STALKING DREAD · 2 slots</small>':''}${o&&Number.isInteger(o.trait)?`<small>${personalities[o.trait][0]}</small>`:''}${isRareVariant(o)?`<small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}${codexSymbols(d,o)}${d.parents?`<small class="lineage-caption">${lineageLabel(d)}</small>`:''}${extra}</article>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){if(t==='Fabled'&&!fabledCount())t='Bestiary';const changedTab=tab!==t;if(t==='Sanctuary'||tab==='Sanctuary')habitatOpen=null;if(changedTab){closeRelicDialog();formationPicked=false;formationMessage='';fieldSynergyOpen=null;if(tab==='Collection'){cancelRelease();releaseNotice=''}if(t==='Shop')shopNotice='';}tab=t;if(t!=='Hunt'){stopFabledIntro();stopAnimation();stopBattleSounds();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
-function render(){daily();syncCreatureVoiceToggle();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
+function card(i,extra='',o=P.owned[i]){const d=D[i];if(isFabled(i)&&!hasDiscovered(i))return '<div class="fabled-capture-encounter">'+portrait(i,o)+'<b>'+d.name+'</b>'+extra+'</div>';return `<article ${codexFrame(d,o,'capture-species-card')}>${codexArt(d,o,portrait(i,o))}<b>${d.name}${o?.anomaly?' ✦':''}</b>${isFabled(i)?'<strong class="fabled-title">'+d.title+'</strong><small class="fabled-passive-name">STALKING DREAD · 2 slots</small>':''}${o&&Number.isInteger(o.trait)?`<small>${personalities[o.trait][0]}</small>`:''}${isRareVariant(o)?`<small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}${codexSymbols(d,o)}${d.parents?`<small class="lineage-caption">${lineageLabel(d)}</small>`:''}${extra}</article>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){if(t!=='Profile')profileSettingsOpen=false;if(t==='Fabled'&&!fabledCount())t='Bestiary';const changedTab=tab!==t;if(t==='Sanctuary'||tab==='Sanctuary')habitatOpen=null;if(changedTab){closeRelicDialog();formationPicked=false;formationMessage='';fieldSynergyOpen=null;if(tab==='Collection'){cancelRelease();releaseNotice=''}if(t==='Shop')shopNotice='';}tab=t;if(t!=='Hunt'){stopFabledIntro();stopAnimation();stopBattleSounds();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
+function render(){daily();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
 function quest(k){daily();const entry=DAILY_QUESTS.find(q=>q[0]===k);if(entry&&P.daily[k]>=entry[2]&&!P.daily.claimed.includes(k)){P.daily.claimed.push(k);P.money+=entry[3];render();return true}return false}
 function train(i){if(!P.owned[i]||P.money<TRAIN_COST||phase==='fight'||P.pending)return false;daily();P.money-=TRAIN_COST;xp(i,TRAIN_XP);gainBond(P.owned[i],1);P.daily.training++;changed();return true}
 function manifest(i){const o=P.owned[i],c=EVOLUTION_COST[o?.m];if(!o||isFabled(i)||phase==='fight'||P.pending||o.m>=2||o.l<(o.m?6:3)||P.money<c)return false;P.money-=c;o.m++;changed();return true}
@@ -1323,21 +1370,21 @@ function drawConditionAura(c,u,p,layout,now,moving){
  c.restore()
 }
 // Opt-in, procedural Web Audio effects, no external media or RNG used in combat.
-let battleSoundOn=false,battleAudio=null,battleSoundVoices=0,battleSoundLast=new Map(),battleSoundNodes=new Set();
+let battleSoundOn=false,battleSoundVolume=readAudioVolume('cryptarium-beta-battle-volume'),battleAudio=null,battleAudioMaster=null,battleSoundVoices=0,battleSoundLast=new Map(),battleSoundNodes=new Set();
 try{battleSoundOn=localStorage.getItem('cryptarium-beta-battle-sound')==='on'}catch{}
 const AUDIO_RECIPES={dread:[110,40,.23,'triangle'],impact:[115,43,.16,'triangle'],slash:[360,95,.12,'sawtooth'],arrow:[820,170,.10,'triangle'],fire:[185,55,.23,'sawtooth'],roar:[90,62,.24,'triangle'],water:[320,100,.20,'sine'],spectral:[660,315,.22,'sine'],magic:[480,930,.18,'sine'],arcane:[294,660,.20,'triangle'],beam:[630,240,.16,'sawtooth'],heal:[440,880,.20,'sine'],thunder:[75,35,.25,'sawtooth'],stone:[145,51,.16,'square'],wind:[560,145,.18,'triangle'],damage:[175,75,.095,'triangle'],critical:[480,140,.15,'triangle'],block:[900,380,.115,'triangle'],dodge:[760,480,.09,'sine'],poison:[240,130,.13,'sine'],burn:[165,65,.15,'sawtooth'],bleed:[240,95,.12,'triangle'],freeze:[880,440,.16,'sine'],fear:[112,64,.17,'triangle'],curse:[270,135,.18,'triangle'],slow:[380,160,.15,'sine'],mark:[570,720,.09,'triangle'],shred:[540,80,.12,'square'],healblock:[440,170,.14,'triangle'],fury:[130,290,.12,'triangle'],haste:[500,990,.13,'sine'],guard:[200,105,.12,'triangle'],taunt:[120,200,.14,'triangle'],rebirth:[330,990,.30,'sine']};
 function unlockBattleSound(){
  if(!battleSoundOn)return;
- try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!battleAudio)battleAudio=new A();if(battleAudio.state==='suspended')battleAudio.resume()?.catch?.(()=>{})}catch{}
+ try{const A=window.AudioContext||window.webkitAudioContext;if(!A)return;if(!battleAudio||battleAudio.state==='closed'){battleAudio=new A();battleAudioMaster=null}if(!battleAudioMaster){battleAudioMaster=battleAudio.createGain();battleAudioMaster.gain.value=battleSoundVolume/100;battleAudioMaster.connect(battleAudio.destination)}if(battleAudio.state==='suspended')battleAudio.resume()?.catch?.(()=>{})}catch{}
 }
 function stopBattleSounds(){for(const node of battleSoundNodes)try{node.stop()}catch{}battleSoundNodes.clear();battleSoundLast.clear();battleSoundVoices=0}
-function setBattleSound(){battleSoundOn=!battleSoundOn;try{if(!GAME_PREVIEW)localStorage.setItem('cryptarium-beta-battle-sound',battleSoundOn?'on':'off')}catch{}if(battleSoundOn)unlockBattleSound();else stopBattleSounds();const b=$('battle-sound');if(b){b.textContent=battleSoundOn?'♪ Sound on':'♪ Sound off';b.setAttribute?.('aria-pressed',String(battleSoundOn))}}
+function setBattleSound(){battleSoundOn=!battleSoundOn;storeSetting('cryptarium-beta-battle-sound',battleSoundOn?'on':'off');if(battleSoundOn)unlockBattleSound();else stopBattleSounds();syncAudioSettings('battle');return battleSoundOn}
 function battleSound(key,at=visualImpactAt??visualTime()){
- if(!battleSoundOn||tab!=='Hunt'||document.hidden||!battleAudio||battleAudio.state!=='running'||battleSoundVoices>=10)return;
+ if(!battleSoundOn||battleSoundVolume===0||tab!=='Hunt'||document.hidden||!battleAudio||battleAudio.state!=='running'||battleSoundVoices>=10)return;
  const recipe=AUDIO_RECIPES[key]||AUDIO_RECIPES.magic,delay=Math.max(0,at-performance.now())/1000;if(delay>1.2)return;
  const when=battleAudio.currentTime+delay,last=battleSoundLast.get(key)??-10;if(Math.abs(when-last)<.065)return;
  battleSoundLast.set(key,when);
- try{const [a,b,d,type]=recipe,o=battleAudio.createOscillator(),g=battleAudio.createGain(),duration=d/Math.sqrt(speed);o.type=type;o.frequency.setValueAtTime(a,when);o.frequency.exponentialRampToValueAtTime(b,when+duration);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(type==='square'||type==='sawtooth'?.018:.045,when+.012);g.gain.exponentialRampToValueAtTime(.0001,when+duration);o.connect(g);g.connect(battleAudio.destination);battleSoundVoices++;battleSoundNodes.add(o);o.onended=()=>{if(battleSoundNodes.delete(o))battleSoundVoices=Math.max(0,battleSoundVoices-1);o.disconnect();g.disconnect()};o.start(when);o.stop(when+duration+.015)}catch{}
+ try{const [a,b,d,type]=recipe,o=battleAudio.createOscillator(),g=battleAudio.createGain(),duration=d/Math.sqrt(speed);o.type=type;o.frequency.setValueAtTime(a,when);o.frequency.exponentialRampToValueAtTime(b,when+duration);g.gain.setValueAtTime(.0001,when);g.gain.exponentialRampToValueAtTime(type==='square'||type==='sawtooth'?.018:.045,when+.012);g.gain.exponentialRampToValueAtTime(.0001,when+duration);o.connect(g);g.connect(battleAudioMaster||battleAudio.destination);battleSoundVoices++;battleSoundNodes.add(o);o.onended=()=>{if(battleSoundNodes.delete(o))battleSoundVoices=Math.max(0,battleSoundVoices-1);o.disconnect();g.disconnect()};o.start(when);o.stop(when+duration+.015)}catch{}
 }
 
 // Bestiary voices — original deterministic, multi-layer vocal sound synthesis.
@@ -1460,13 +1507,9 @@ function creatureCryPCM(i){
  return cryNormalize(out);
 }
 // Creature selection audio is a separate, user-controlled, monophonic channel.
-let creatureVoiceOn=true,creatureVoiceAudio=null,creatureVoicePlaying=null,creatureVoiceToken=0,creatureVoiceLast=-Infinity,creatureVoiceId=-1;
+let creatureVoiceOn=true,creatureVoiceVolume=readAudioVolume('cryptarium-beta-creature-volume'),creatureVoiceAudio=null,creatureVoicePlaying=null,creatureVoiceToken=0,creatureVoiceLast=-Infinity,creatureVoiceId=-1;
 try{creatureVoiceOn=localStorage.getItem('cryptarium-beta-creature-voices')!=='off'}catch{}
 const cryBufferCache=new Map();
-function syncCreatureVoiceToggle(){
- const b=$('creature-voice-toggle');if(!b)return;
- b.textContent=creatureVoiceOn?'🔊':'🔇';b.setAttribute?.('aria-pressed',String(creatureVoiceOn));b.title=creatureVoiceOn?'Mute creature voices':'Enable creature voices';
-}
 function stopCreatureCry(){
  creatureVoiceToken++;
  const active=creatureVoicePlaying;creatureVoicePlaying=null;if(!active)return;
@@ -1476,7 +1519,7 @@ function toggleCreatureVoices(){
  creatureVoiceOn=!creatureVoiceOn;if(!creatureVoiceOn)stopCreatureCry();
  creatureVoiceLast=-Infinity;creatureVoiceId=-1;
  try{if(!GAME_PREVIEW)localStorage.setItem('cryptarium-beta-creature-voices',creatureVoiceOn?'on':'off')}catch{}
- syncCreatureVoiceToggle();return creatureVoiceOn;
+ syncAudioSettings('creature');return creatureVoiceOn;
 }
 function cryAudioBuffer(i){
  if(cryBufferCache.has(i)){const cached=cryBufferCache.get(i);cryBufferCache.delete(i);cryBufferCache.set(i,cached);return cached}
@@ -1486,17 +1529,17 @@ function cryAudioBuffer(i){
  return buf;
 }
 function playCreatureCry(i){
- if(!creatureVoiceOn||document.hidden||!Number.isInteger(i)||!D[i])return false;
+ if(!creatureVoiceOn||creatureVoiceVolume===0||document.hidden||!Number.isInteger(i)||!D[i])return false;
  const now=performance.now();if(now-creatureVoiceLast<(i===creatureVoiceId?360:90))return false;
  try{
   const A=window.AudioContext||window.webkitAudioContext;if(!A)return false;
   if(!creatureVoiceAudio||creatureVoiceAudio.state==='closed'){creatureVoiceAudio=new A();cryBufferCache.clear()}
   stopCreatureCry();const token=creatureVoiceToken;creatureVoiceLast=now;creatureVoiceId=i;
   const begin=()=>{
-   if(token!==creatureVoiceToken||!creatureVoiceOn||document.hidden||creatureVoiceAudio.state!=='running')return;
+   if(token!==creatureVoiceToken||!creatureVoiceOn||creatureVoiceVolume===0||document.hidden||creatureVoiceAudio.state!=='running')return;
    try{
     const buf=cryAudioBuffer(i);if(!buf)return;const source=creatureVoiceAudio.createBufferSource(),gain=creatureVoiceAudio.createGain();
-    source.buffer=buf;gain.gain.value=.48;source.connect(gain);gain.connect(creatureVoiceAudio.destination);
+    source.buffer=buf;gain.gain.value=.48*creatureVoiceVolume/100;source.connect(gain);gain.connect(creatureVoiceAudio.destination);
     const active={source,gain};creatureVoicePlaying=active;
     source.onended=()=>{if(creatureVoicePlaying===active)creatureVoicePlaying=null;try{source.disconnect();gain.disconnect()}catch{}};
     source.start();
@@ -1513,8 +1556,13 @@ function creatureVoiceTap(event){
  const target=el.closest('[data-cry-id]');if(target)playCreatureCry(Number(target.dataset.cryId));
 }
 function cryCardKnown(d,o){return !!d&&(!!o||hasDiscovered(d.id))}
-function creatureCryButton(d,o){return cryCardKnown(d,o)?`<button type="button" class="creature-cry-button" aria-label="Hear ${safe(d.name)}" title="Hear ${safe(d.name)}" onclick="playCreatureCry(${d.id})">🔊</button>`:''}
+// Keyboard users can audition a focused, revealed card without an extra button.
+function creatureVoiceKey(event){
+ const el=event.target;if(!el?.matches?.('.codex-card[data-cry-id]')||!['Enter',' '].includes(event.key)||event.repeat)return;
+ event.preventDefault();playCreatureCry(Number(el.dataset.cryId));
+}
 document.addEventListener('click',creatureVoiceTap,true);
+document.addEventListener('keydown',creatureVoiceKey);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCreatureCry()});
 
 let animFrame=0,lastFrame=0,frameDeadline=0,visualAt=null,visualDuration=0,visualImpactAt=null;
@@ -1530,7 +1578,7 @@ function updateMotionState(){
  if(el&&el.textContent!==label)el.textContent=label;
  if(retry)retry.hidden=!motionFault;
 }
-function motionPanel(){return `<div class="motion-panel"><label for="motion-mode">Battle animations</label><select id="motion-mode" onchange="setMotionMode(this.value)" aria-label="Battle animation setting"><option value="auto" ${motionMode==='auto'?'selected':''}>Auto (system)</option><option value="full" ${motionMode==='full'?'selected':''}>Full motion</option><option value="reduced" ${motionMode==='reduced'?'selected':''}>Reduced motion</option></select><span id="motion-state" class="motion-state">${motionLabel()}</span><button type="button" id="battle-sound" aria-pressed="${battleSoundOn}" onclick="setBattleSound()">${battleSoundOn?'♪ Sound on':'♪ Sound off'}</button><button type="button" id="motion-retry" ${motionFault?'':'hidden'} onclick="restartMotion()">Restart</button></div>`}
+function motionPanel(){return `<div class="motion-panel"><span>Battle motion</span><span id="motion-state" class="motion-state">${motionLabel()}</span><button type="button" id="motion-retry" ${motionFault?'':'hidden'} onclick="restartMotion()">Restart</button></div>`}
 function resetMotionQueues(){for(const u of units){delete u.visualMoves;delete u.visualActions;delete u.visualHits;delete u.visualGauge;delete u.visualHealth;delete u.visualDeathAt}fx.length=0;floaters.length=0;visualAt=visualImpactAt=null;visualDuration=0}
 function setMotionMode(mode){
  if(!['auto','full','reduced'].includes(mode))return;motionMode=mode;
