@@ -166,3 +166,21 @@ details[open]>summary{margin-bottom:6px}
 .motion-state{margin-left:auto;font-variant-numeric:tabular-nums;color:#bde0b8;font-size:11px;white-space:nowrap}
 #motion-retry{min-height:36px;font-size:12px}#motion-retry[hidden]{display:none}
 @media(max-width:390px){.motion-panel{padding:6px 7px;gap:5px}.motion-state{margin-left:0}.motion-panel select{flex:1;min-height:44px}.motion-panel label{font-size:11px}}
+
+/* Field formation editor: readable touch cards and a separate searchable bench. */
+.formation-instructions{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 10px;margin:0 0 7px;background:#23372e;border:1px solid #69856a;border-radius:9px;color:#d9eed3;font-size:12px;line-height:1.35}
+.formation-instructions span{flex:1;min-width:0}.formation-instructions button{min-height:44px;padding:7px 10px;font-size:12px;flex:none;margin:0}.formation-instructions button[hidden]{display:none}
+.formation-editor{padding:12px;margin:10px 0 14px}.formation-editor .section-heading{margin-bottom:8px;align-items:center}.formation-editor .section-heading h3{margin:0;font-size:19px}.formation-editor .formation-strip,.bench-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible;padding:0;scroll-snap-type:none}
+.formation-card{display:flex;min-width:0;flex-direction:column;gap:3px;background:linear-gradient(150deg,#24332f,#142129);border:1px solid #4e6058;border-top:2px solid var(--unit-rarity,#b8c7a9);border-radius:9px;padding:3px;position:relative}
+.formation-card.is-picked{border-color:#f2d28c;box-shadow:0 0 0 2px #e3bd73,inset 0 0 18px #d0ab5730;background:#303e31}
+.formation-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;width:100%;min-width:0;flex:1;padding:4px 2px;background:transparent;border:1px solid transparent;min-height:88px;margin:0;line-height:1.1}
+.formation-pick .sprite-stage,.formation-pick .lineage-crest{width:56px;height:56px;max-width:100%;margin:0}.formation-pick .lineage-crest>span{display:none}.formation-pick .pixel-creature{width:100%;height:100%}
+.formation-name{font-size:12px;color:#f0e6d2;font-weight:750;max-width:100%;overflow-wrap:anywhere;line-height:1.15}.formation-pick small{font-weight:500;font-size:10px;color:#bfcdbd;max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+.formation-action{min-height:44px;width:100%;margin:0;font-size:11px;padding:5px 2px;line-height:1.2}.formation-action.send-bench{color:#ecc2b7;border-color:#86625a;background:#30282a}.formation-action.send-field{color:#d6edcf;border-color:#62886b;background:#233b2d}
+.formation-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:128px;gap:4px;border-radius:9px;border:1px dashed #566c5b;background:#14211e;color:#8caa91;text-align:center}.formation-empty span{font-size:25px;line-height:1}.formation-empty small{font-size:11px}
+.bench-heading{margin-top:16px}.bench-heading h3 small{font:600 12px system-ui;color:#c0cbbb;margin-left:3px}.bench-search{margin:0 0 9px}.bench-search input{min-height:44px;margin-top:4px}
+.bench-empty{grid-column:1/-1;text-align:center;color:#b8caba;margin:2px 0;padding:14px;background:#14211f;border-radius:8px}.bench-pager{display:flex;align-items:center;justify-content:space-between;margin-top:9px;gap:6px;font-size:12px}
+#formation-stats:not(:empty){margin-top:10px}#formation-stats details{padding:0 9px}
+@media(min-width:660px){.formation-editor .formation-strip,.bench-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.formation-pick .sprite-stage,.formation-pick .lineage-crest{width:64px;height:64px}.formation-name{font-size:13px}.formation-pick small{font-size:11px}}
+@media(max-width:360px){.formation-editor{padding:9px}.formation-editor .formation-strip,.bench-grid{gap:5px}.formation-card{padding:2px}.formation-pick{padding:3px 1px}.formation-name{font-size:11px}.formation-action{font-size:10px}.formation-instructions{min-height:60px}}
+.formation-status-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:5px;max-width:44%}.formation-status-actions:has(button:not([hidden])){flex-shrink:0}.formation-status-actions #formation-quick{background:#394b33;border-color:#869c67;color:#e1edc4}
