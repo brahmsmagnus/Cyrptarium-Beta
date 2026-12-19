@@ -247,7 +247,7 @@ function sanctuaryPanel(){const r=roster(),v=r.find(v=>v.o.uid===careChoice)||r[
 function nurseryClock(){if(tab!=='Sanctuary'||!document.querySelectorAll)return;const now=Date.now();document.querySelectorAll('[data-egg-clock]').forEach(el=>{const left=Math.max(0,+el.dataset.eggClock-now);el.textContent=left?Math.ceil(left/1000)+'s remaining':'Ready to hatch'});document.querySelectorAll('[data-egg-progress]').forEach(el=>{el.style.width=Math.min(100,Math.max(0,100-(+el.dataset.eggProgress-now)/INCUBATION*100))+'%'});document.querySelectorAll('[data-egg-ready]').forEach(el=>{el.disabled=now<+el.dataset.eggReady||phase==='fight'||!!P.pending})}
 
 function expedition(){if(phase==='fight'||P.pending||realmActive())return;endless=true;replay=true;area=(P.depth-1)%regions.length;phase='prep';setup();go('Hunt')}
-const $=id=>document.getElementById(id), view=$('view');let tab='Home',phase=P.pending?'win':'prep',selected=0,area=Math.min(5,Math.floor((P.stage-1)/4)),replay=false,units=[],speed=1,timer=null,round=0,logs=[],choice=null,seal=0;const current=()=>Math.min(5,Math.floor((P.stage-1)/4)),cap=()=>Math.min(6,3+Math.floor((P.stage-1)/4)),boss=()=>realmEncounter()?.kind==='boss'||(!replay&&P.stage%4===0);const power=o=>1+(o.l-1)*.12+o.m*.25;function xp(i,n){let o=P.owned[i];o.x+=n;while(o.x>=o.l*100){o.x-=o.l*100;o.l++}}function log(s){logs.unshift(s);logs=logs.slice(0,5);if($('log'))$('log').textContent=logs.join(' · ')}
+const $=id=>document.getElementById(id), view=$('view');let tab='Home',phase=P.pending?'win':'prep',selected=0,area=Math.min(5,Math.floor((P.stage-1)/4)),replay=false,units=[],speed=1,timer=null,round=0,logs=[],choice=null,seal=0;const current=()=>Math.min(5,Math.floor((P.stage-1)/4)),cap=()=>Math.min(6,3+Math.floor((P.stage-1)/4)),boss=()=>realmEncounter()?.kind==='boss'||(!replay&&P.stage%4===0);const power=o=>1+(o.l-1)*.12+o.m*.25;function xp(i,n){let o=P.owned[i];o.x+=n;while(o.x>=o.l*100){o.x-=o.l*100;o.l++}}function log(s){logs.unshift(s);logs=logs.slice(0,5);if(phase!=='fight'&&$('log'))$('log').textContent=logs.join(' · ')}
 let hybridFilter='all',hybridParent=-1,hybridPage=0;
 const HYBRID_PAGE_SIZE=24;
 function hybridAvailable(d){return d.parents.every(i=>!!P.owned[i])}
@@ -303,7 +303,7 @@ function ownedSpeciesCard(d){
 function removeDeployed(i){if(phase!=='prep'||P.pending)return;P.team=P.team.filter(f=>f.i!==i);changed()}
 function deploymentPanel(d){return `<section class="panel deploy-panel"><div class="section-heading"><h3>Formation</h3><small>${P.team.length}/${cap()} deployed</small></div><div class="formation-strip">${P.team.map(f=>`<div class="formation-slot">${portrait(f.i,P.owned[f.i])}<small>${D[f.i].name}</small><button aria-label="Remove ${D[f.i].name}" onclick="removeDeployed(${f.i})">Remove</button></div>`).join('')||'<small>No creatures deployed.</small>'}</div><label class="deploy-selector">Choose creature<select id="deploy-select" onchange="selectUnit(+this.value)">${Object.keys(P.owned).map(i=>`<option value="${i}" ${+i===selected?'selected':''}>${D[i].name} · Lv.${P.owned[i].l}</option>`).join('')}</select></label><p class="hint">Tap a friendly hex to place or move the chosen creature. Tap its current hex to remove it.</p>${d&&P.owned[selected]?`<div class="selected-species"><div class="selected-creature">${portrait(selected,P.owned[selected])}<div><b>${d.name}</b><small>${d.role} · ${originLabel(d)}</small></div></div><details><summary>Creature combat stats</summary>${unitStatsHtml(d,P.owned[selected])}</details></div>`:''}<details class="combat-help"><summary>How combat works</summary><p>Basic attacks grant 24 mana; taking damage grants 7. At 100 mana a creature uses its signature ability. Speed is actions per round, armor mitigates physical damage, resistance mitigates magic damage, and basic attacks can crit or be dodged. Freeze prevents actions; fear reduces damage; curse reduces healing.</p></details>${btn('Reset formation preview','reset()')}</section>`}
 
-function card(i,extra='',o=P.owned[i]){let d=D[i];return `<div class="card" style="border-color:${colors[d.rarity]}"><div class="art">${portrait(i,o)}</div><b>${d.name}${o?.anomaly?' ✦':''}</b>${o&&Number.isInteger(o.trait)?`<br><small>${personalities[o.trait][0]}</small>`:''}${o&&variantOf(o)!=='natural'?`<br><small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}<br><small style="color:${colors[d.rarity]}">${R[d.rarity]}</small><br><small>${originLabel(d)} · ${d.role}</small>${d.parents?`<small class="lineage-caption">${lineageLabel(d)}${hybridArtReady(i)?'':' · Artwork pending'}</small>`:''}${extra}</div>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){const changedTab=tab!==t;tab=t;if(t!=='Hunt'){cancelAnimationFrame(animFrame);animFrame=0;}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
+function card(i,extra='',o=P.owned[i]){let d=D[i];return `<div class="card" style="border-color:${colors[d.rarity]}"><div class="art">${portrait(i,o)}</div><b>${d.name}${o?.anomaly?' ✦':''}</b>${o&&Number.isInteger(o.trait)?`<br><small>${personalities[o.trait][0]}</small>`:''}${o&&variantOf(o)!=='natural'?`<br><small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}<br><small style="color:${colors[d.rarity]}">${R[d.rarity]}</small><br><small>${originLabel(d)} · ${d.role}</small>${d.parents?`<small class="lineage-caption">${lineageLabel(d)}${hybridArtReady(i)?'':' · Artwork pending'}</small>`:''}${extra}</div>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){const changedTab=tab!==t;tab=t;if(t!=='Hunt'){stopAnimation();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
 function render(){daily();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else hunt();save()}
 function quest(k,n,v){daily();if(P.daily[k]>=n&&!P.daily.claimed.includes(k)){P.daily.claimed.push(k);P.money+=v;render()}}function train(i){if(P.money<40||phase==='fight')return;P.money-=40;xp(i,50);gainBond(P.owned[i],3);P.daily.training++;changed()}function manifest(i){let o=P.owned[i],c=o.m?250:100;if(phase==='fight'||o.m>=2||o.l<(o.m?6:3)||P.money<c)return;P.money-=c;o.m++;changed()}function equip(i,j){if(phase==='fight'||j!==-1&&!P.relics.includes(j))return;if(j>=0)roster().forEach(({o})=>{if(o.e===j)o.e=-1});P.owned[i].e=j;changed()}function buy(j){if(P.money>=relics[j][1]&&!P.relics.includes(j)){P.money-=relics[j][1];P.relics.push(j);render()}}function income(j){return Math.min(240,Math.max(0,Math.floor((Date.now()-P.habitats[j])/60000))*2*Object.keys(P.owned).filter(i=>originsOf(D[i]).some(v=>habitats[j][1].includes(v))).length)}function habitat(j){if(P.habitats[j])P.money+=income(j);else{if(P.money<100)return;P.money-=100}P.habitats[j]=Date.now();render()}function changed(){if(phase==='prep')setup(false);render()}
 // Living Battlefields: projected ground coordinates are visual only. Logical cells and distance rules are unchanged.
@@ -313,6 +313,7 @@ const cells=Array.from({length:56},(_,i)=>{
  const r=Math.floor(i/7),c=i%7,t=r/7,y=53+326*(.76*t+.24*t*t),scale=.83+.19*t;
  return {r,c,x:275+(42+c*67+(r%2)*33.5-275)*scale,y};
 });
+const cellNeighbors=cells.map(p=>cells.filter(n=>dist(n,p)===1).map(n=>n.r*7+n.c));
 function cellAt(x,y){const p=cells.reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a);return Math.hypot((p.x-x)/34,(p.y-y)/27)<=1.10?p:null}
 function dist(a,b){let r=a.r-b.r,q=a.c-Math.floor(a.r/2)-b.c+Math.floor(b.r/2);return(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2}function explore(i){if(phase==='fight'||P.pending||realmActive()||P.stage<i*4+1)return;endless=false;area=i;replay=i!==current();phase='prep';setup();go('Hunt')}
 function selectUnit(i){selected=i;hunt()}function place(e){if(phase!=='prep')return;let b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)*BOARD_W/b.width,y=(e.clientY-b.top)*BOARD_H/b.height,p=cellAt(x,y);if(!p||p.r<4)return;let old=P.team.find(f=>f.i===selected),occ=P.team.find(f=>f.r===p.r&&f.c===p.c);if(old===occ&&old)P.team=P.team.filter(f=>f!==old);else if(old){if(occ){occ.r=old.r;occ.c=old.c}old.r=p.r;old.c=p.c}else if(occ)occ.i=selected;else if(P.team.length<cap())P.team.push({i:selected,r:p.r,c:p.c});changed()}
@@ -331,47 +332,101 @@ function portrait(i,specimen=false){
 }
 function sprite(i,m=0){
  const key=i*3+m;
- if(!portraits[key]){let im=new Image();im.onload=()=>draw(performance.now());im.onerror=()=>{im.onerror=null;im.src=spritePath(D[i].parents?.[0]??i)};im.src=spritePath(i,m);portraits[key]=im}
+ if(!portraits[key]){let im=new Image();im.onload=()=>requestBattleDraw();im.onerror=()=>{im.onerror=null;im.src=spritePath(D[i].parents?.[0]??i)};im.src=spritePath(i,m);portraits[key]=im}
  return portraits[key];
 }
-const ease=t=>1-Math.pow(1-t,3), clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const ease=t=>t*t*(3-2*t),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const point=u=>cells[u.r*7+u.c];
 const fx=[],floaters=[];
-let animFrame=0,lastFrame=0;
+let animFrame=0,lastFrame=0,frameDeadline=0,visualAt=null,visualDuration=0,visualImpactAt=null;
+const frameQuality={scale:1,slow:0,fast:0,lastAt:0};
+function measureFrame(cost,gap){
+ // Degrade only the transparent effects layer, not the sharp terrain. Recover with hysteresis.
+ const slow=cost>13||gap>29;
+ if(slow){frameQuality.slow++;frameQuality.fast=0}
+ else{frameQuality.slow=Math.max(0,frameQuality.slow-1);frameQuality.fast=cost<7&&gap<23?frameQuality.fast+1:0}
+ if(frameQuality.slow>=18&&frameQuality.scale>.70){frameQuality.scale=frameQuality.scale===1?.82:.70;frameQuality.slow=0;frameQuality.fast=0}
+ if(frameQuality.fast>=150&&frameQuality.scale<1){frameQuality.scale=frameQuality.scale===.70?.82:1;frameQuality.fast=0;frameQuality.slow=0}
+}
+function clearFrameClock(){lastFrame=0;frameDeadline=0;frameQuality.lastAt=0}
+function stopAnimation(){cancelAnimationFrame(animFrame);animFrame=0;clearFrameClock()}
+function visualTime(){return visualAt??performance.now()}
+function trimVisual(list,now){while(list.length&&list[0].at+list[0].duration<now)list.shift()}
 function motionPoint(u,now){
-  let p=point(u), m=u.motion;
-  if(!m||reducedMotion.matches)return p;
-  let k=ease(clamp((now-m.at)/m.duration,0,1));
-  return {x:m.x+(p.x-m.x)*k,y:m.y+(p.y-m.y)*k};
+ const p=point(u),moves=u.visualMoves;if(reducedMotion.matches||!moves?.length)return p;
+ for(const m of moves){
+   if(now<m.at)return {x:m.x,y:m.y,walk:0};
+   if(now<=m.at+m.duration){const k=clamp((now-m.at)/m.duration,0,1),q=ease(k);return {x:m.x+(m.tx-m.x)*q,y:m.y+(m.ty-m.y)*q,walk:Math.sin(k*Math.PI),stride:k,dx:m.tx-m.x,dy:m.ty-m.y}}
+ }
+ return p;
 }
-function stepVisual(u,r,c){let now=performance.now(),p=motionPoint(u,now);u.motion={x:p.x,y:p.y,at:now,duration:Math.min(310,420/speed)};u.r=r;u.c=c}
+function stepVisual(u,r,c){
+ const at=visualTime(),dest=cells[r*7+c],p=motionPoint(u,at),moveDuration=visualDuration||650/speed*.78;
+ if(!reducedMotion.matches&&tab==='Hunt'){
+  const moves=u.visualMoves??=[];trimVisual(moves,performance.now());
+  // Queue rather than overwrite a second move in the same simulation round.
+  const prev=moves[moves.length-1],start=prev?Math.max(at,prev.at+prev.duration):at;
+  const from=prev?{x:prev.tx,y:prev.ty}:p;
+  moves.push({x:from.x,y:from.y,tx:dest.x,ty:dest.y,at:start,duration:Math.max(95,moveDuration)});
+  if(moves.length>5)moves.shift();
+ }
+ u.r=r;u.c=c;
+}
 function actVisual(u,t,kind){
-  const now=performance.now(),a=point(u),b=point(t),duration=Math.max(130,Math.min(360,550/speed));
-  u.action={at:now,duration,dx:b.x-a.x,dy:b.y-a.y,kind};
-  if(!reducedMotion.matches&&tab==='Hunt'&&(kind==='cast'||D[u.i].range>1)){fx.push({kind:kind==='cast'?'magic':'bolt',x:a.x,y:a.y-7,tx:b.x,ty:b.y-7,at:now,duration:duration+70,color:kind==='cast'?'#cfadee':'#ffdc88'});}
+ const at=visualTime(),a=point(u),b=point(t),duration=visualDuration||650/speed*.76;
+ if(!reducedMotion.matches&&tab==='Hunt'){
+  const actions=u.visualActions??=[];trimVisual(actions,performance.now());
+  const moveTail=u.visualMoves?.at(-1),actionTail=actions.at(-1);
+  const start=Math.max(at,moveTail?moveTail.at+moveTail.duration:at,actionTail?actionTail.at+actionTail.duration:at);
+  const dur=Math.max(95,duration);
+  actions.push({at:start,duration:dur,dx:b.x-a.x,dy:b.y-a.y,kind});if(actions.length>6)actions.shift();
+  const ranged=kind==='cast'||D[u.i].range>1;
+  visualImpactAt=start+dur*(ranged?.62:.45);
+  if(ranged){fx.push({kind:kind==='cast'?'magic':'bolt',x:a.x,y:a.y-18,tx:b.x,ty:b.y-14,at:start+dur*.18,duration:dur*.48,color:kind==='cast'?'#cfadee':'#ffdc88'});if(fx.length>64)fx.shift()}
+ }
 }
-function impactVisual(u,kind){u.hit={at:performance.now(),kind};}
+function currentVisual(list,now){if(!list)return null;trimVisual(list,now);return list.find(v=>now>=v.at&&now<=v.at+v.duration)||null}
+function impactVisual(u,kind){
+ if(reducedMotion.matches||tab!=='Hunt')return;
+ const at=visualImpactAt??visualTime(),hits=u.visualHits??=[];trimVisual(hits,performance.now());hits.push({at,duration:260,kind});if(hits.length>5)hits.shift()
+}
 function renderFrame(now){
-  animFrame=0;
-  if(tab!=='Hunt'||!$('board')||document.hidden)return;
-  if(now-lastFrame>=30){draw(now);lastFrame=now;}
-  if(!reducedMotion.matches)animFrame=requestAnimationFrame(renderFrame);
+ animFrame=0;if(tab!=='Hunt'||!$('board')||document.hidden||reducedMotion.matches)return;
+ // Pace high-refresh displays at 60 FPS without the former fixed 30-ms throttle.
+ if(!frameDeadline||now+1.25>=frameDeadline){
+  const gap=lastFrame?now-lastFrame:16.7,begin=performance.now();
+  draw(now);const cost=performance.now()-begin;
+  if(gap<150)measureFrame(cost,gap);
+  frameDeadline=(!frameDeadline||now-frameDeadline>50)?now+1000/60:frameDeadline+1000/60;
+  lastFrame=now;
+ }
+ animFrame=requestAnimationFrame(renderFrame);
 }
-function ensureAnimation(){if(!animFrame&&tab==='Hunt'&&!document.hidden&&!reducedMotion.matches)animFrame=requestAnimationFrame(renderFrame)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(animFrame);animFrame=0}else{draw();ensureAnimation()}});
-reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches){cancelAnimationFrame(animFrame);animFrame=0;draw()}else ensureAnimation()});
+function ensureAnimation(){if(!animFrame&&tab==='Hunt'&&!document.hidden&&!reducedMotion.matches&&$('board'))animFrame=requestAnimationFrame(renderFrame)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAnimation();else{draw();ensureAnimation()}});
+reducedMotion.addEventListener('change',()=>{if(reducedMotion.matches){stopAnimation();draw()}else ensureAnimation()});
+window.addEventListener?.('resize',()=>{boardLayout.cv=null;if(tab==='Hunt'&&$('board')){draw();ensureAnimation()}});
+function requestBattleDraw(){if(tab!=='Hunt'||document.hidden||!$('board'))return;if(reducedMotion.matches)draw();else ensureAnimation()}
 // Environment art is lazily decoded and cached. No simulation RNG is used for scenery.
 const ARENA_ART=['mosswood','drowned-stone','red-frontier','spirit-court','oracle-ruins','abyssal-reef'];
 const ARENA_PALETTES=[['#1a332a','#53684b','#b8e99a'],['#183446','#577375','#a7e4e5'],['#3b2425','#65513e','#ff9770'],['#263842','#6c6371','#ffc3d7'],['#422d24','#86734e','#ffc778'],['#0a2633','#396477','#70f0e7']];
-const arenaImages=new Map();
-const arenaPath=i=>`assets/arenas/${ARENA_ART[i]||ARENA_ART[0]}.webp`;
+const arenaImages=new Map(),arenaPreviews=new Map();
+const arenaPath=i=>`assets/arenas/hd-${ARENA_ART[i]||ARENA_ART[0]}.webp`;
 function arenaImage(i){
- if(!arenaImages.has(i)){const im=new Image();arenaImages.set(i,im);im.onload=()=>{if(tab==='Hunt'&&area===i)draw()};im.onerror=()=>{if(tab==='Hunt'&&area===i)draw()};im.src=arenaPath(i)}
+ if(!arenaImages.has(i)){
+  const changed=()=>{if(tab==='Hunt'&&area===i)requestBattleDraw()},im=new Image(),low=new Image();
+  arenaImages.set(i,im);arenaPreviews.set(i,low);low.onload=changed;low.src=`assets/arenas/${ARENA_ART[i]||ARENA_ART[0]}.webp`;
+  im.onload=changed;im.onerror=changed;im.src=arenaPath(i);
+  // Keep only the three most recently visited high-resolution arenas in JS memory.
+  if(arenaImages.size>3){const oldest=arenaImages.keys().next().value;arenaImages.delete(oldest);arenaPreviews.delete(oldest)}
+ }else{const im=arenaImages.get(i);arenaImages.delete(i);arenaImages.set(i,im)}
  return arenaImages.get(i);
 }
+function readyArena(i){const hi=arenaImage(i);return hi.complete&&hi.naturalWidth?hi:arenaPreviews.get(i)||hi}
+
 function seededVisual(i){return ((Math.imul(i+173,2654435761)>>>0)%10007)/10007}
 function sceneGround(c,now){
- const palette=ARENA_PALETTES[area]||ARENA_PALETTES[0],im=arenaImage(area);
+ const palette=ARENA_PALETTES[area]||ARENA_PALETTES[0],im=readyArena(area);
  c.imageSmoothingEnabled=true;c.fillStyle=palette[0];c.fillRect(0,0,BOARD_W,BOARD_H);
  if(im.complete&&im.naturalWidth)c.drawImage(im,0,0,BOARD_W,BOARD_H);
  else {const g=c.createLinearGradient(0,0,0,BOARD_H);g.addColorStop(0,palette[0]);g.addColorStop(1,palette[1]);c.fillStyle=g;c.fillRect(0,0,BOARD_W,BOARD_H);
@@ -390,68 +445,175 @@ function sceneGround(c,now){
  }
  c.imageSmoothingEnabled=false;
 }
-function atmosphere(c,now,near=false){
+// Reusable glow/haze/soft shadow textures. The static terrain is a separate layer.
+const effectTextures=new Map();
+function effectTexture(key,stops,wide=false){
+ if(effectTextures.has(key))return effectTextures.get(key);
+ if(!document.createElement)return null;
+ const cv=document.createElement('canvas');cv.width=96;cv.height=96;const c=cv.getContext('2d');
+ const g=wide?c.createLinearGradient(0,0,0,96):c.createRadialGradient(48,48,1,48,48,48);
+ for(const [at,color] of stops)g.addColorStop(at,color);c.fillStyle=g;c.fillRect(0,0,96,96);effectTextures.set(key,cv);return cv;
+}
+function glow(c,key,x,y,w,h,color,alpha){
+ const tex=effectTexture(key,[[0,color],[.36,color],[1,'#00000000']]);
+ c.save();c.globalAlpha=alpha;
+ if(tex)c.drawImage(tex,x-w/2,y-h/2,w,h);
+ else{c.fillStyle=color;c.beginPath();c.ellipse(x,y,w/2,h/2,0,0,Math.PI*2);c.fill()}
+ c.restore();
+}
+// Each realm has an original translucent foreground prop, anchored in the floor
+// or at a distant brazier, with unique wind/hover/flame motion.
+const PROP_NAMES=['fern','reeds','shard','blossom','flame','kelp'],propImages=new Map();
+const propPath=i=>`assets/arena-props/${PROP_NAMES[i]||PROP_NAMES[0]}.webp`;
+const PROP_PLACEMENTS=[
+ [{x:20,y:428,h:66,w:75},{x:532,y:402,h:49,w:52,flip:true},{x:8,y:175,h:26,w:31,back:true}],
+ [{x:20,y:425,h:80,w:57},{x:533,y:395,h:62,w:42,flip:true},{x:14,y:136,h:28,w:19,back:true}],
+ [{x:38,y:125,h:42,w:35,back:true},{x:520,y:131,h:38,w:31,back:true,flip:true}],
+ [{x:3,y:0,h:72,w:90,back:true,hang:true},{x:548,y:5,h:74,w:88,back:true,hang:true,flip:true}],
+ [{x:115,y:89,h:25,w:15,back:true},{x:482,y:89,h:25,w:15,back:true,flip:true}],
+ [{x:15,y:433,h:76,w:60},{x:538,y:420,h:68,w:47,flip:true},{x:10,y:172,h:28,w:25,back:true}]
+];
+function propImage(i){
+ if(!propImages.has(i)){const im=new Image();propImages.set(i,im);im.onload=()=>{if(tab==='Hunt'&&area===i)requestBattleDraw()};im.src=propPath(i)}
+ return propImages.get(i);
+}
+function drawProps(c,now,near){
+ const im=propImage(area);if(!im.complete||!im.naturalWidth)return;
+ const t=reducedMotion.matches?0:now/1000;
+ for(let i=0;i<PROP_PLACEMENTS[area].length;i++){const p=PROP_PLACEMENTS[area][i];if(near===!!p.back)continue;
+  const offset=i*1.8,wind=reducedMotion.matches?0:Math.sin(t*(area===5?1.7:1.1)+offset);
+  const sway=area===4?wind*.035:area===2?wind*.09:wind*(area===5?.13:.075);
+  const hover=area===2?wind*4:0,flame=area===4?1+.12*Math.sin(t*9+offset)+.06*Math.sin(t*16+offset):1;
+  c.save();c.translate(p.x,p.y+hover);c.rotate(sway);c.scale(p.flip?-1:1,flame);
+  c.globalAlpha=area===4?.86:area===2?.92:.89;
+  const yy=p.hang?0:-p.h;c.drawImage(im,-p.w/2,yy,p.w,p.h);c.restore();
+ }
+}
+function arenaLife(c,now,near){
  if(reducedMotion.matches)return;
+ const t=now/1000;
+ // Mapped local light, water and vegetation motion; distinct per realm.
+ if(!near){
+  if(area===0){glow(c,'forestlight',290+Math.sin(t*.30)*22,78,240,135,'#a4d8d070',.16+.05*Math.sin(t*.6));for(let i=0;i<5;i++)glow(c,'forestfly',32+i*115+Math.sin(t*.9+i)*6,130+Math.sin(t*.5+i)*19,11,11,'#b4e887d0',.32+.20*Math.sin(t*1.9+i))}
+  if(area===1||area===5){
+   c.save();c.strokeStyle=area===1?'#b9e0e5a0':'#72e3f4b0';c.lineWidth=1;
+   for(let i=0;i<6;i++){const age=(t*.24+i*.173)%1,x=i%2?506:34,y=95+i*47;c.globalAlpha=.28*(1-age);c.beginPath();c.ellipse(x,y,8+age*33,3+age*9,0,0,Math.PI*2);c.stroke()}
+   c.restore();
+   if(area===5){for(let i=0;i<4;i++)glow(c,'caustic',120+i*106+Math.sin(t*.52+i)*15,60+i*42,130,220,'#48ddef50',.10+.045*Math.sin(t*.73+i))}
+  }
+  if(area===2){for(let i=0;i<2;i++)glow(c,'redbeacon',i?510:40,73+i*10,72,100,'#ff503e80',.33+.17*Math.sin(t*1.45+i))}
+  if(area===3){glow(c,'shrineMoon',280+Math.sin(t*.24)*11,60,180,78,'#c7d9ff6a',.22);for(let i=0;i<2;i++)glow(c,'lantern',i?520:28,111,45,65,'#ffc78388',.35+.09*Math.sin(t*4+i))}
+  if(area===4){for(let i=0;i<2;i++){const a=.55+.10*Math.sin(t*4.5+i)+.07*Math.sin(t*11+i*3);glow(c,'brazier',i?500:50,95,95,140,'#ffa64485',a);glow(c,'flamecore',i?500:50,95+Math.sin(t*6+i)*2,16,32,'#ffdea8aa',a)}}
+ }
+}
+let ambientSeeds=[];
+function atmosphere(c,now,near=false){
+ drawProps(c,now,near);if(reducedMotion.matches)return;
  const t=now/1000,palette=ARENA_PALETTES[area]||ARENA_PALETTES[0];
- c.save();
- // Particles have deterministic paths; combat rolls and save data are never affected.
- for(let i=0;i<(near?12:30);i++){
-   const n=i+(near?100:0)+area*73,rx=seededVisual(n*3),ry=seededVisual(n*3+1),v=seededVisual(n*3+2);
-   const x=(rx*BOARD_W+Math.sin(t*.48+n)*20+BOARD_W)%BOARD_W,y=(ry*BOARD_H+(area===3?1:-1)*(t*(4+v*9))%BOARD_H+BOARD_H)%BOARD_H;
-   const opacity=(near?.16:.36)*(.45+.55*Math.sin(t*1.3+n)**2),r=(near?1.8:1.1)+v*(near?1.8:1.4);
-   c.globalAlpha=opacity;c.fillStyle=palette[2];c.strokeStyle=palette[2];c.lineWidth=.7;
-   c.beginPath();if(area===1||area===5){c.ellipse(x,y,r,r*.85,0,0,Math.PI*2);c.stroke()}else if(area===3){c.ellipse(x,y,r*1.5,r*.65,t*.4+n,0,Math.PI*2);c.fill()}else {c.arc(x,y,r,0,Math.PI*2);c.fill()}
+ arenaLife(c,now,near);c.save();
+ const max=near?16:36,count=Math.round(max*frameQuality.scale);
+ for(let i=0;i<count;i++){
+   const n=i+(near?100:0)+area*73,v=ambientSeeds[n]??=( [seededVisual(n*3),seededVisual(n*3+1),seededVisual(n*3+2)] );
+   const [rx,ry,rate]=v,wind=area===3?Math.sin(t*.55+n)*30:Math.sin(t*.48+n)*18;
+   const x=(rx*BOARD_W+wind+(area===3?t*8:0)%BOARD_W+BOARD_W)%BOARD_W,y=(ry*BOARD_H+(area===3?1:-1)*(t*(4+rate*13))%BOARD_H+BOARD_H)%BOARD_H;
+   const opacity=(near?.24:.44)*(.40+.60*Math.sin(t*1.3+n)**2),r=(near?1.6:1)+rate*(near?1.6:1.3);
+   c.globalAlpha=opacity;c.fillStyle=palette[2];c.strokeStyle=palette[2];c.lineWidth=.7;c.beginPath();
+   if(area===1||area===5){c.ellipse(x,y,r,r*.85,0,0,Math.PI*2);c.stroke()}
+   else if(area===3||area===0){c.ellipse(x,y,r*1.5,r*.60,Math.sin(t*.75+n)*1.3,0,Math.PI*2);c.fill()}
+   else {c.arc(x,y,r,0,Math.PI*2);c.fill()}
  }
  c.globalAlpha=1;
  if(near&&(weather===3||weather===4)){
-  c.strokeStyle=weather===4?'#a0cde449':'#bfd5eb32';c.lineWidth=.75;c.beginPath();
-  for(let i=0;i<38;i++){const x=(seededVisual(i+200)*BOARD_W+ t*35)%BOARD_W,y=(seededVisual(i+400)*BOARD_H+t*(115+(i%5)*14))%BOARD_H;c.moveTo(x,y);c.lineTo(x-4,y+12+(i%3)*4)}c.stroke();
+  c.strokeStyle=weather===4?'#a0cde46a':'#bfd5eb55';c.lineWidth=.8;c.beginPath();
+  for(let i=0;i<Math.round(54*frameQuality.scale);i++){const x=(seededVisual(i+200)*BOARD_W+t*42)%BOARD_W,y=(seededVisual(i+400)*BOARD_H+t*(200+(i%5)*18))%BOARD_H;c.moveTo(x,y);c.lineTo(x-6,y+16+(i%3)*4)}c.stroke();
  }
  if(near&&(weather===2||area===1||area===5)){
-  const y=315+Math.sin(t*.19)*34,g=c.createLinearGradient(0,y-45,0,y+48);g.addColorStop(0,'#add4d900');g.addColorStop(.5,weather===2?'#c2dbed2a':'#a6dce51c');g.addColorStop(1,'#add4d900');c.fillStyle=g;c.fillRect(0,y-45,BOARD_W,93);
+  const haze=effectTexture('haze',[[0,'#add4d900'],[.5,'#a8ccdc50'],[1,'#add4d900']],true);
+  if(haze){c.globalAlpha=weather===2?.52:.30;c.drawImage(haze,-60+Math.sin(t*.18)*50,256+Math.sin(t*.22)*30,680,130)}
  }
  c.restore();
 }
 function unitShadow(c,u,x,y,k){
- c.save();c.translate(x,y);c.scale(1,.32);
- const g=c.createRadialGradient(0,0,1,0,0,25*k);g.addColorStop(0,'#02080dbb');g.addColorStop(.55,'#02080d70');g.addColorStop(1,'#02080d00');c.fillStyle=g;
- c.beginPath();c.arc(0,0,25*k,0,Math.PI*2);c.fill();
- if((phase==='prep'&&!u.team&&u.i===selected)||u.boss){c.strokeStyle=u.boss?'#f3b35b':'#bcecd0';c.lineWidth=2;c.beginPath();c.arc(0,0,22*k,0,Math.PI*2);c.stroke()}
+ const shadow=effectTexture('contactShadow',[[0,'#02080dbb'],[.55,'#02080d70'],[1,'#02080d00']]);
+ c.save();c.translate(x,y);
+ if(shadow)c.drawImage(shadow,-25*k,-8*k,50*k,16*k);
+ else{c.fillStyle='#02080d55';c.beginPath();c.ellipse(0,0,25*k,8*k,0,0,Math.PI*2);c.fill()}
+ if((phase==='prep'&&!u.team&&u.i===selected)||u.boss){c.strokeStyle=u.boss?'#f3b35b':'#bcecd0';c.lineWidth=1;c.beginPath();c.ellipse(0,0,22*k,6*k,0,0,Math.PI*2);c.stroke()}
  c.restore();
 }
+let terrainCanvas=null,terrainStamp='';const boardLayout={cv:null,width:BOARD_W};
+function boardPixels(cv,quality=1,terrain=false){
+ if(boardLayout.cv!==cv){boardLayout.cv=cv;boardLayout.width=cv.getBoundingClientRect().width||BOARD_W}
+ const css=boardLayout.width,dpr=Math.max(1,window.devicePixelRatio||1);
+ const width=Math.max(320,Math.round(Math.min(terrain?1800:1320,css*Math.min(terrain?3:2,dpr)*quality)));
+ return [width,Math.round(width*BOARD_H/BOARD_W)];
+}
+function cachedGround(cv,now){
+ const bg=$('terrain');if(!bg)return false;
+ const [w,h]=boardPixels(cv,1,true),im=readyArena(area),stamp=[area,weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
+ if(bg===terrainCanvas&&terrainStamp===stamp)return true;
+ if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h}
+ const c=bg.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);sceneGround(c,now);
+ terrainCanvas=bg;terrainStamp=stamp;return true;
+}
+function smoothGauge(u,now){
+ const v=u.visualGauge??={hp:u.hp,energy:u.energy,last:now};
+ const dt=clamp(now-v.last,0,100),blend=reducedMotion.matches?1:1-Math.exp(-dt/92);
+ if(reducedMotion.matches||!u.visualHits?.some(hit=>hit.at>now)||u.visualHits?.some(hit=>hit.at<=now&&now<=hit.at+hit.duration))v.hp+=(u.hp-v.hp)*blend;v.energy+=(u.energy-v.energy)*blend;v.last=now;return v;
+}
+const styledSprites=new Map();
+function styledSprite(im,u){
+ const style=spriteFilter(u);if(style==='none'||!im.complete||!im.naturalWidth||!document.createElement)return im;
+ const key=spritePath(u.i,u.m||0)+'|'+style;if(styledSprites.has(key))return styledSprites.get(key);
+ const cv=document.createElement('canvas');cv.width=cv.height=im.naturalWidth;const c=cv.getContext('2d');c.filter=style;c.drawImage(im,0,0,cv.width,cv.height);
+ if(styledSprites.size>=100)styledSprites.delete(styledSprites.keys().next().value);styledSprites.set(key,cv);return cv;
+}
 function draw(now=performance.now()){
-  let cv=$('board');if(!cv)return;
-  // Keep the existing 550x435 logical geometry while rendering sharply at device scale.
-  let dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1)),w=Math.round(550*dpr),h=Math.round(435*dpr);
-  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
-  let c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.imageSmoothingEnabled=false;c.clearRect(0,0,550,435);
-  sceneGround(c,now);atmosphere(c,now);
+  let cv=$('board');if(!cv||tab!=='Hunt'||document.hidden)return;
+  // High-resolution backdrop stays sharp; only moving overlay adapts to device load.
+  const [w,h]=boardPixels(cv,frameQuality.scale);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  const c=cv.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);c.clearRect(0,0,BOARD_W,BOARD_H);
+  if(!cachedGround(cv,now))sceneGround(c,now);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';atmosphere(c,now);
   let moving=!reducedMotion.matches;
-  let active=units.filter(u=>u.hp>0).map(u=>({u,p:motionPoint(u,now)})).sort((a,b)=>a.p.y-b.p.y);
-  for(let {u,p} of active){
-    let x=p.x,y=p.y,kDepth=depthScale(y),size=63*kDepth,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
+  let active=units.filter(u=>u.hp>0||moving&&u.visualDeathAt!=null&&now<u.visualDeathAt+280).map(u=>({u,p:motionPoint(u,now),opacity:u.hp>0?1:clamp(1-(now-u.visualDeathAt)/280,0,1)})).sort((a,b)=>a.p.y-b.p.y);
+  for(let {u,p,opacity} of active){
+    c.save();c.globalAlpha=opacity;let x=p.x,y=p.y,kDepth=depthScale(y),size=63*kDepth,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
     if(moving){
       if(kind==='floating'){bob=Math.sin(t*2.7)*2.8-1;sy=1+Math.sin(t*2.7)*.018;}
       else if(kind==='winged'){bob=Math.sin(t*4.2)*1.65;sx=1+Math.sin(t*4.2)*.045;sy=1-Math.sin(t*4.2)*.022;}
       else if(kind==='swimming'){bob=Math.sin(t*3)*.9;shiftX=Math.sin(t*3)*1.1;angle=Math.sin(t*3)*.022;}
       else{sy=1+Math.sin(t*2.5)*.025;sx=1-Math.sin(t*2.5)*.012;}
-      if(u.action){let a=u.action,k=(now-a.at)/a.duration;if(k>=0&&k<1){let len=Math.hypot(a.dx,a.dy)||1,lunge=Math.sin(k*Math.PI)*(a.kind==='cast'?4:D[u.i].range===1?11:4);shiftX+=lunge*a.dx/len;shiftY+=lunge*a.dy/len;angle+=a.dx/len*Math.sin(k*Math.PI)*.07;}}
-      if(u.hit&&now-u.hit.at<180&&u.hit.kind==='damage'){shiftX+=Math.sin((now-u.hit.at)/180*Math.PI*4)*1.8*(1-(now-u.hit.at)/180);}
+      if(p.walk){const stride=Math.sin((p.stride||0)*Math.PI*4);bob-=p.walk*(kind==='grounded'?1.6+Math.abs(stride)*1.5:2.8);angle+=Math.sign(p.dx||0)*stride*.035*p.walk;sy+=stride*.015*p.walk}
+      const action=currentVisual(u.visualActions,now);
+      if(action){const k=clamp((now-action.at)/action.duration,0,1),len=Math.hypot(action.dx,action.dy)||1,lunge=k<.20?-2*Math.sin(k/.20*Math.PI):Math.sin((k-.20)/.80*Math.PI)*(action.kind==='cast'?5:D[u.i].range===1?14:6);
+       shiftX+=lunge*action.dx/len;shiftY+=lunge*action.dy/len;angle+=action.dx/len*Math.sin(k*Math.PI)*.08;sy+=Math.sin(k*Math.PI)*.025}
+      const hit=currentVisual(u.visualHits,now);
+      if(hit&&hit.kind==='damage'){const k=(now-hit.at)/hit.duration;shiftX+=Math.sin(k*Math.PI*3)*2.8*(1-k)}
+
     }
     unitShadow(c,u,x+shiftX,footY+shiftY,kDepth);
     let im=sprite(u.i,u.m||0);
     if(isHybrid(u.i)&&!hybridArtReady(u.i)){const d=D[u.i],other=sprite(d.parents[1],u.m||0);c.save();c.translate(x,footY);c.scale(kDepth,kDepth);c.fillStyle='#182b3b';c.strokeStyle='#c7a879';c.lineWidth=1.5;c.beginPath();c.ellipse(0,-26,24,23,0,0,Math.PI*2);c.fill();c.stroke();c.filter=spriteFilter(u);if(im.complete&&im.naturalWidth)c.drawImage(im,-21,-48,31,31);if(other.complete&&other.naturalWidth)c.drawImage(other,-2,-29,28,28);c.restore()}
-    else if(im.complete&&im.naturalWidth){c.save();c.translate(Math.round(x+shiftX),Math.round(footY+bob+shiftY));c.rotate(angle);c.scale(sx,sy);c.filter=spriteFilter(u);c.drawImage(im,-size/2,-size+3*kDepth,size,size);c.restore();}
+    else if(im.complete&&im.naturalWidth){c.save();c.translate(x+shiftX,footY+bob+shiftY);c.rotate(angle);c.scale(sx,sy);const art=styledSprite(im,u);if(art===im)c.filter=spriteFilter(u);c.drawImage(art,-size/2,-size+3*kDepth,size,size);c.restore();}
     else {c.font='22px sans-serif';c.textAlign='center';c.fillText(D[u.i].art,x,footY-9);}
-    if(moving&&u.hit&&now-u.hit.at<260){let k=(now-u.hit.at)/260;c.save();c.globalAlpha=.7*(1-k);c.strokeStyle=u.hit.kind==='heal'?'#99f7bf':'#ffb080';c.lineWidth=1.5;c.beginPath();c.arc(x,y-7,9+k*15,0,Math.PI*2);c.stroke();c.restore();}
+    const hit=currentVisual(u.visualHits,now);
+    if(moving&&hit){const k=(now-hit.at)/hit.duration;c.save();c.globalAlpha=opacity*.65*(1-k);c.strokeStyle=hit.kind==='heal'?'#99f7bf':'#ffb080';c.lineWidth=1.5;c.beginPath();c.arc(x,y-7,9+k*15,0,Math.PI*2);c.stroke();c.restore()}
+    c.restore();
   }
   atmosphere(c,now,true);
   // Effects sit above creatures but never cover their health indicators.
-  for(let j=fx.length-1;j>=0;j--){let f=fx[j],k=(now-f.at)/f.duration;if(k>=1){fx.splice(j,1);continue}if(!moving||k<0)continue;let x=f.x+(f.tx-f.x)*k,y=f.y+(f.ty-f.y)*k-Math.sin(k*Math.PI)*7;c.save();c.strokeStyle=f.color;c.fillStyle=f.color;c.globalAlpha=1-k*.6;if(f.kind==='magic'){c.lineWidth=1.5;c.beginPath();c.arc(f.tx,f.ty,5+k*21,0,Math.PI*2);c.stroke();for(let a=0;a<5;a++){let r=8+k*15,theta=a*2*Math.PI/5+k*2;c.fillRect(f.tx+Math.cos(theta)*r,f.ty+Math.sin(theta)*r,2,2)}}else{c.lineWidth=2;c.beginPath();c.moveTo(x-(f.tx-f.x)*.07,y-(f.ty-f.y)*.07);c.lineTo(x,y);c.stroke();c.fillRect(x-1.5,y-1.5,3,3)}c.restore();}
+  for(let j=fx.length-1;j>=0;j--){const f=fx[j],k=(now-f.at)/f.duration;if(k>=1){fx.splice(j,1);continue}if(!moving||k<0)continue;
+   c.save();c.strokeStyle=f.color;c.fillStyle=f.color;c.globalAlpha=1-k*.35;
+   const travel=Math.min(1,k/.81),x=f.x+(f.tx-f.x)*travel,y=f.y+(f.ty-f.y)*travel-Math.sin(travel*Math.PI)*12;
+   if(k<.81){c.lineWidth=f.kind==='magic'?2.5:1.7;c.beginPath();c.moveTo(x-(f.tx-f.x)*.12,y-(f.ty-f.y)*.12);c.lineTo(x,y);c.stroke();c.beginPath();c.arc(x,y,f.kind==='magic'?3.5:1.9,0,Math.PI*2);c.fill()}
+   else{const q=(k-.81)/.19;c.globalAlpha=1-q;c.lineWidth=1.3;c.beginPath();c.arc(f.tx,f.ty,4+q*(f.kind==='magic'?18:8),0,Math.PI*2);c.stroke()}
+   c.restore();
+  }
   for(let j=floaters.length-1;j>=0;j--){let f=floaters[j],k=(now-f.at)/f.duration;if(k>=1){floaters.splice(j,1);continue}if(!moving||k<0)continue;c.save();c.globalAlpha=1-k*.85;c.font='bold 11px system-ui';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#10151c';c.strokeText(f.label,f.x,f.y-12*k);c.fillStyle=f.color;c.fillText(f.label,f.x,f.y-12*k);c.restore();}
-  for(let {u,p} of active){
-   const k=depthScale(p.y),x=p.x,y=p.y,foot=y+8*k,top=Math.max(5,foot-63*k-6),bar=44*k;
-   c.fillStyle='#101820e8';c.fillRect(x-bar/2-1,top-1,bar+2,6);c.fillStyle=u.team?'#ea877a':'#93dfae';c.fillRect(x-bar/2,top,bar*clamp(u.hp/u.max,0,1),4);c.fillStyle='#8ec7ff';c.fillRect(x-bar/2,top+6,bar*u.energy/100,2);
+  for(let {u,p,opacity} of active){
+   if(u.hp<=0)continue;const gauge=smoothGauge(u,now);const k=depthScale(p.y),x=p.x,y=p.y,foot=y+8*k,top=Math.max(5,foot-63*k-6),bar=44*k;
+   c.fillStyle='#101820e8';c.fillRect(x-bar/2-1,top-1,bar+2,6);c.fillStyle=u.team?'#ea877a':'#93dfae';c.fillRect(x-bar/2,top,bar*clamp(gauge.hp/u.max,0,1),4);c.fillStyle='#8ec7ff';c.fillRect(x-bar/2,top+6,bar*gauge.energy/100,2);
    if(u.shield>0){c.fillStyle='#d5e5fa';c.fillRect(x-bar/2,top-3,bar*clamp(u.shield/u.max,0,1),1.5)}
    c.font='bold '+Math.max(9,10*k)+'px system-ui';c.textAlign='center';c.lineWidth=2.6;c.strokeStyle='#101820';const name=(variantOf(u)!=='natural'?'✦ ':'')+D[u.i].name;
    c.strokeText(name,x,foot+12,65);c.fillStyle='#eee8d8';c.fillText(name,x,foot+12,65);
@@ -475,7 +637,7 @@ function shield(u,amount,source=u,duration=3){if(!u.hp)return;u.shield=Math.min(
 function mana(u,n){u.energy=clamp(u.energy+n,0,100)}
 function effectiveAttack(u){return u.atk*(1+value(u,'fury'))*(1-value(u,'fear'))*(u.infernal&&u.hp/u.max<.5?1.10:1)}
 function effectiveSpeed(u){return clamp(u.as*(1+value(u,'haste'))*(1-value(u,'slow')),.4,1.85)}
-function floater(u,label,color){if(tab!=='Hunt'||reducedMotion.matches)return;const p=motionPoint(u,performance.now());floaters.push({x:p.x,y:p.y-15,label:String(label),color,at:performance.now(),duration:550});if(floaters.length>48)floaters.shift()}
+function floater(u,label,color){if(tab!=='Hunt'||reducedMotion.matches)return;const at=visualImpactAt??visualTime(),p=motionPoint(u,at);floaters.push({x:p.x,y:p.y-15,label:String(label),color,at,duration:550});if(floaters.length>48)floaters.shift()}
 function hurt(u,n,basic=false,source=null,type='physical',opts={}){
  if(!u.hp||n<=0)return 0;
  if(basic&&!opts.noDodge&&Math.random()*100<clamp(u.dodge+value(u,'dodge'),0,55)){floater(u,'DODGE','#b9d7ea');return 0}
@@ -488,13 +650,23 @@ function hurt(u,n,basic=false,source=null,type='physical',opts={}){
  if(actual>0){mana(u,7);impactVisual(u,'damage');floater(u,(critical?'✦ ':'')+Math.max(1,Math.round(actual)),critical?'#ffe09c':'#ff9f98')}else if(blocked>0)floater(u,'BLOCK','#b3d6ff');
  if(u.hp>0)u.minLiving=Math.min(u.minLiving,u.hp/u.max);
  if(!u.hp&&u.i===14&&!u.revived){u.revived=true;u.hp=u.max*.35;u.shield=0;u.conditions={};u.minLiving=Math.min(u.minLiving,.35);log('Phoenix rises from the ashes');floater(u,'REBIRTH','#ffd36d')}
+ if(!u.hp&&!reducedMotion.matches&&tab==='Hunt')u.visualDeathAt=visualImpactAt??visualTime();
  return actual;
 }
 function heal(u,n,source=u){if(!u.hp||n<=0||status(u,'healblock'))return 0;const gain=Math.min(u.max-u.hp,n*source.healPower*(1-value(u,'curse')));if(gain>0){u.hp+=gain;source.healingDone+=gain;impactVisual(u,'heal');floater(u,'+'+Math.max(1,Math.round(gain)),'#a0ecb5')}return gain}
 function nearby(u,foes,range){return foes.filter(v=>v.hp>0&&dist(u,v)<=range).sort((a,b)=>dist(u,a)-dist(u,b)||a.hp/a.max-b.hp/b.max)}
 function lowest(list){return [...list].filter(u=>u.hp>0).sort((a,b)=>a.hp/a.max-b.hp/b.max)}
 function free(p){return !units.some(u=>u.hp>0&&u.r===p.r&&u.c===p.c)}
-function move(u,t){let q=[{r:u.r,c:u.c,path:[]}],seen=new Set([u.r+','+u.c]);while(q.length){let p=q.shift();if(p.path.length&&dist(p,t)<=D[u.i].range){stepVisual(u,p.path[0].r,p.path[0].c);return true}for(let n of cells.filter(n=>dist(n,p)===1&&free(n))){let k=n.r+','+n.c;if(!seen.has(k)){seen.add(k);q.push({...n,path:[...p.path,n]})}}}return false}
+function move(u,t){
+ const start=u.r*7+u.c,occupied=new Set(units.filter(v=>v.hp>0).map(v=>v.r*7+v.c)),seen=new Uint8Array(cells.length),queue=[start],first=new Int16Array(cells.length);
+ seen[start]=1;first[start]=-1;
+ for(let head=0;head<queue.length;head++){const idx=queue[head],p=cells[idx];
+  if(idx!==start&&dist(p,t)<=D[u.i].range){const dest=cells[first[idx]];stepVisual(u,dest.r,dest.c);return true}
+  for(const n of cellNeighbors[idx])if(!seen[n]&&!occupied.has(n)){seen[n]=1;first[n]=idx===start?n:first[idx];queue.push(n)}
+ }
+ return false;
+}
+
 function castAbility(u,foes,allies){
  const parents=D[u.i].parents;let id=parents?parents[u.casts%2]:u.i;let def=signatures[id],targets=nearby(u,foes,def[2]);if(parents&&def[3]!=='support'&&!targets.length){const alt=parents[1-u.casts%2],next=signatures[alt],near=nearby(u,foes,next[2]);if(next[3]==='support'||near.length){id=alt;def=next;targets=near}}const t=targets[0],weak=lowest(allies),n=effectiveAttack(u)*u.abilityPower;
  if(def[3]!=='support'&&!t)return false;
@@ -534,24 +706,59 @@ function castAbility(u,foes,allies){
 }
 function beginRound(u){if(!u.hp)return;if(round>u.shieldUntil)u.shield=0;for(const k of Object.keys(u.conditions)){const v=u.conditions[k];if(round>v.until){delete u.conditions[k];continue}if(u.hp&&['poison','burn','bleed'].includes(k)&&round>v.applied)hurt(u,v.val,false,v.source,k==='bleed'?'physical':'magic')}
  if(u.hp&&u.e===4)heal(u,u.max*.03);if(u.hp)realmBossPulse(u);}
-function tick(){if(phase!=='fight')return;round++;for(const u of units)beginRound(u);
- // Alternate which side has initiative each round; faster creatures move earlier within each side.
+function tick(){if(phase!=='fight')return;round++;const at=performance.now(),interval=650/speed;visualAt=at;visualDuration=interval*.76;visualImpactAt=null;for(const u of units)beginRound(u);
+ // Alternate initiative exactly as before; only presentation is staggered within the round.
  const ordered=[0,1].map(side=>units.filter(u=>u.team===side).sort((a,b)=>effectiveSpeed(b)-effectiveSpeed(a)));
  const order=[];for(let k=0;k<Math.max(...ordered.map(a=>a.length));k++){for(const side of round%2?[0,1]:[1,0])if(ordered[side][k])order.push(ordered[side][k])}
- for(const u of order){if(!u.hp||status(u,'freeze'))continue;u.tempo=Math.min(2,u.tempo+effectiveSpeed(u));while(u.tempo>=1&&u.hp){u.tempo-=1;const foes=units.filter(v=>v.hp>0&&v.team!==u.team).sort((a,b)=>dist(u,a)-dist(u,b)),allies=units.filter(v=>v.hp>0&&v.team===u.team);if(!foes.length)break;let t=foes.find(v=>status(v,'taunt')&&dist(u,v)<=2)||foes[0];if(u.energy>=100&&castAbility(u,foes,allies))continue;
- if(dist(u,t)<=D[u.i].range){actVisual(u,t,'attack');const type=['Mystic','Hexer','Harbinger'].includes(D[u.i].role)?'magic':'physical',dealt=hurt(t,effectiveAttack(u)*(u.e===3?1.25:1),true,u,type);mana(u,24+(u.e===2?12:0));if(u.lifesteal)heal(u,dealt*u.lifesteal)}else move(u,t);
- }}
- draw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
+ for(let n=0;n<order.length;n++){const u=order[n];if(!u.hp||status(u,'freeze'))continue;
+  u.tempo=Math.min(2,u.tempo+effectiveSpeed(u));const steps=Math.floor(u.tempo),delay=interval*.12*n/Math.max(1,order.length-1),duration=interval*(steps>1?.39:.79);let step=0;
+  while(u.tempo>=1&&u.hp){u.tempo-=1;visualAt=at+delay+step++*duration;visualDuration=duration;visualImpactAt=null;
+   const foes=units.filter(v=>v.hp>0&&v.team!==u.team).sort((a,b)=>dist(u,a)-dist(u,b)),allies=units.filter(v=>v.hp>0&&v.team===u.team);if(!foes.length)break;let t=foes.find(v=>status(v,'taunt')&&dist(u,v)<=2)||foes[0];if(u.energy>=100&&castAbility(u,foes,allies))continue;
+   if(dist(u,t)<=D[u.i].range){actVisual(u,t,'attack');const type=['Mystic','Hexer','Harbinger'].includes(D[u.i].role)?'magic':'physical',dealt=hurt(t,effectiveAttack(u)*(u.e===3?1.25:1),true,u,type);mana(u,24+(u.e===2?12:0));if(u.lifesteal)heal(u,dealt*u.lifesteal)}else move(u,t);
+  }
+ }
+ visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
+
 function start(){if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render()}
-function faster(){speed=speed%3+1;if(phase==='fight'){clearInterval(timer);timer=setInterval(tick,650/speed)}render()}
+function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio}for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
+function faster(){const previous=speed;speed=speed%3+1;if(phase==='fight'){retimeVisuals(previous,speed);clearInterval(timer);timer=setInterval(tick,650/speed);const b=$('battle-speed');if(b)b.textContent=speed+'×';updateCombatHud()}else render()}
 function reset(){if(P.pending||phase==='fight')return;phase='prep';round=0;logs=[];setup();render()}
 function captureInfo(u){return {weakness:u.minLiving<=.20?15:u.minLiving<=.40?10:0,condition:u.bound?5:0}}
-function finish(win){clearInterval(timer);if(phase!=='fight')return;phase=win?'win':'loss';if(win){daily();P.wins++;P.daily.wins++;const enc=realmEncounter(),run=realmActive();P.money+=enc?enc.reward:65+8*(replay?area*4+1:P.stage)+(boss()?80:0);P.team.forEach(f=>{xp(f.i,70);gainBond(P.owned[f.i],5)});if(endless){P.bestDepth=Math.max(P.bestDepth,P.depth);P.money+=P.depth*20;P.depth++}const enemies=units.filter(u=>u.team);P.pending={ids:[...new Set(enemies.map(u=>u.i))],replay,area,result:null,capture:Object.fromEntries(enemies.map(u=>[u.i,captureInfo(u)])),variants:Object.fromEntries(enemies.map(u=>[u.i,variantOf(u)])),...(enc&&run?{realmRun:run.id,realmStep:run.step}:{})};choice=P.pending.ids[0];seal=0;save()}render()}
+function finish(win){clearInterval(timer);if(phase!=='fight')return;phase=win?'win':'loss';if(win){daily();P.wins++;P.daily.wins++;const enc=realmEncounter(),run=realmActive();P.money+=enc?enc.reward:65+8*(replay?area*4+1:P.stage)+(boss()?80:0);P.team.forEach(f=>{xp(f.i,70);gainBond(P.owned[f.i],5)});if(endless){P.bestDepth=Math.max(P.bestDepth,P.depth);P.money+=P.depth*20;P.depth++}const enemies=units.filter(u=>u.team);P.pending={ids:[...new Set(enemies.map(u=>u.i))],replay,area,result:null,capture:Object.fromEntries(enemies.map(u=>[u.i,captureInfo(u)])),variants:Object.fromEntries(enemies.map(u=>[u.i,variantOf(u)])),...(enc&&run?{realmRun:run.id,realmStep:run.step}:{})};choice=P.pending.ids[0];seal=0;save()}showBattleResult()}
+function showBattleResult(){
+ // Persist the result immediately, but let the last visible animation resolve
+ // before moving to capture/retry. Navigating away or reduced motion skips it.
+ const board=$('board');if(tab!=='Hunt'||!board||document.hidden||reducedMotion.matches||typeof setTimeout!=='function'){render();return}
+ const now=performance.now(),resultPhase=phase,pending=P.pending;
+ let end=now+180;
+ for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits])if(list?.length){const last=list.at(-1);end=Math.max(end,last.at+last.duration)}if(u.visualDeathAt!=null)end=Math.max(end,u.visualDeathAt+280)}
+ const wait=clamp(end-now,180,700);updateCombatHud();ensureAnimation();
+ setTimeout(()=>{if(tab==='Hunt'&&phase===resultPhase&&P.pending===pending&&$('board')===board)render()},wait);
+}
 
-function updateCombatHud(){const bossMeter=$('realm-boss-hp');if(bossMeter&&realmEncounter()?.kind==='boss'){const b=units.find(u=>u.team&&u.boss);if(b)bossMeter.innerHTML=`<span>${D[b.i].name} · ${Math.ceil(b.hp)}/${Math.ceil(b.max)} HP</span><div><i style="width:${Math.max(0,Math.min(100,b.hp/b.max*100))}%"></i></div>`}const el=$('combat-hud');if(!el)return;el.innerHTML=[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>{const st=Object.keys(u.conditions).filter(k=>status(u,k));return `<div class="combat-unit ${u.hp<=0?'defeated':''}"><div class="combat-unit-top"><b>${D[u.i].name}${variantOf(u)!=='natural'?' · '+VARIANTS[variantOf(u)][0]:''}</b><span>${u.hp>0?Math.ceil(u.hp)+'/'+Math.ceil(u.max)+' HP':'Defeated'}</span></div><div class="battle-bars"><i style="width:${100*clamp(u.hp/u.max,0,1)}%"></i></div><div class="battle-bars mana"><i style="width:${u.energy}%"></i></div><small>${u.hp>0?`Mana ${Math.floor(u.energy)}/100${u.shield>0?' · Shield '+Math.ceil(u.shield):''}`:`${Math.round(u.damageDone)} DMG · ${u.casts} casts`}</small>${u.hp>0&&st.length?`<div class="status-chips">${st.map(k=>`<span style="--status:${STATUS[k][1]}">${STATUS[k][0]}</span>`).join('')}</div>`:''}</div>`}).join('')}</div>`).join('');const r=$('battle-round');if(r)r.textContent=phase==='fight'?`Round ${round} · ${speed}×`:`${phase==='prep'?'Preparation':phase==='win'?'Victory':'Defeat'} · ${P.team.length}/${cap()} deployed`}
-function hunt(){if(realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=realmRoutePanel();cancelAnimationFrame(animFrame);animFrame=0;return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;const d=D[selected];if(P.pending){view.innerHTML=`<div class="hunt-heading"><h2>${P.pending.realmRun?'Expedition victory':'Victory'} · Capture opportunity</h2></div><div id="reward"></div>${round>0?`<details class="panel combat-details"><summary>Battle recap · ${round} rounds</summary><div class="combat-hud">${[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>`<div class="combat-unit"><b>${D[u.i].name}</b><br><small>${Math.round(u.damageDone)} damage · ${Math.round(u.healingDone)} healing · ${u.casts} casts</small></div>`).join('')}</div>`).join('')}</div></details>`:''}`;cancelAnimationFrame(animFrame);animFrame=0;capture();return;}view.innerHTML=`${realmEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
- <div class="battle-scene"><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}"></canvas>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone · tap a marker</span></div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button class="primary" ')}${btn(speed+'×','faster()')}</div></div>
+
+function updateCombatHud(){
+ if(tab!=='Hunt')return;
+ const label=$('battle-round');if(label)label.textContent=phase==='fight'?`Round ${round} · ${speed}×`:`${phase==='prep'?'Preparation':phase==='win'?'Victory':'Defeat'} · ${P.team.length}/${cap()} deployed`;
+ const logEl=$('log'),logText=logs.join(' · ');if(logEl&&logEl.textContent!==logText)logEl.textContent=logText;
+ const bossMeter=$('realm-boss-hp');if(bossMeter&&realmEncounter()?.kind==='boss'){const b=units.find(u=>u.team&&u.boss);if(b){const text=`${D[b.i].name} · ${Math.ceil(b.hp)}/${Math.ceil(b.max)} HP`,width=Math.max(0,Math.min(100,b.hp/b.max*100))+'%';if(bossMeter.querySelector?.('span')&&bossMeter.querySelector('i')){bossMeter.querySelector('span').textContent=text;bossMeter.querySelector('i').style.width=width}else bossMeter.innerHTML=`<span>${text}</span><div><i style="width:${width}"></i></div>`}}
+ const el=$('combat-hud');if(!el)return;
+ const group=[...units.filter(u=>u.team===0),...units.filter(u=>u.team===1)];
+ const statuses=u=>Object.keys(u.conditions).filter(k=>status(u,k));
+ const statusHtml=u=>u.hp>0?statuses(u).map(k=>`<span style="--status:${STATUS[k][1]}">${STATUS[k][0]}</span>`).join(''):'';
+ const hpText=u=>u.hp>0?Math.ceil(u.hp)+'/'+Math.ceil(u.max)+' HP':'Defeated';
+ const unitText=u=>u.hp>0?`Mana ${Math.floor(u.energy)}/100${u.shield>0?' · Shield '+Math.ceil(u.shield):''}`:`${Math.round(u.damageDone)} DMG · ${u.casts} casts`;
+ const hpWidth=u=>100*clamp(u.hp/u.max,0,1)+'%';
+ if(el._units!==units||!el.querySelectorAll){
+  el.innerHTML=[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>`<div class="combat-unit ${u.hp<=0?'defeated':''}"><div class="combat-unit-top"><b>${D[u.i].name}${variantOf(u)!=='natural'?' · '+VARIANTS[variantOf(u)][0]:''}</b><span>${hpText(u)}</span></div><div class="battle-bars"><i style="width:${hpWidth(u)}"></i></div><div class="battle-bars mana"><i style="width:${u.energy}%"></i></div><small>${unitText(u)}</small><div class="status-chips">${statusHtml(u)}</div></div>`).join('')}</div>`).join('');
+  el._units=units;el._refs=el.querySelectorAll?[...el.querySelectorAll('.combat-unit')].map(node=>({node,hp:node.querySelector('.combat-unit-top span'),bar:node.querySelector('.battle-bars i'),mana:node.querySelector('.mana i'),text:node.querySelector('small'),status:node.querySelector('.status-chips'),lastStatus:null})):null;
+ }
+ if(el._refs)group.forEach((u,i)=>{const ref=el._refs[i];if(!ref)return;ref.node.classList.toggle('defeated',u.hp<=0);const hp=hpText(u),info=unitText(u),width=hpWidth(u),mana=u.energy+'%',status=statusHtml(u);if(ref.hp.textContent!==hp)ref.hp.textContent=hp;if(ref.text.textContent!==info)ref.text.textContent=info;if(ref.bar.style.width!==width)ref.bar.style.width=width;if(ref.mana.style.width!==mana)ref.mana.style.width=mana;if(ref.lastStatus!==status){ref.status.innerHTML=status;ref.lastStatus=status}});
+}
+
+function hunt(){if(realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;const d=D[selected];if(P.pending){view.innerHTML=`<div class="hunt-heading"><h2>${P.pending.realmRun?'Expedition victory':'Victory'} · Capture opportunity</h2></div><div id="reward"></div>${round>0?`<details class="panel combat-details"><summary>Battle recap · ${round} rounds</summary><div class="combat-hud">${[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>`<div class="combat-unit"><b>${D[u.i].name}</b><br><small>${Math.round(u.damageDone)} damage · ${Math.round(u.healingDone)} healing · ${u.casts} casts</small></div>`).join('')}</div>`).join('')}</div></details>`:''}`;stopAnimation();capture();return;}view.innerHTML=`${realmEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
+ <div class="battle-scene"><div class="battle-layers"><canvas id="terrain" width="550" height="435" aria-hidden="true"></canvas><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}"></canvas></div>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone · tap a marker</span></div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button class="primary" ')}${btn(speed+'×','faster()').replace('<button ','<button id="battle-speed" ')}</div></div>
  <div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
  <details class="panel combat-details" ${phase==='fight'?'open':''}><summary>Battle status</summary><div id="combat-hud" class="combat-hud"></div></details>
  ${phase==='prep'?deploymentPanel(d):''}
