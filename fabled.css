@@ -72,7 +72,7 @@
 .fabled-codex-grid .codex-card.codex-fabled .codex-art .sprite-stage{width:96%;max-width:345px}
 .fabled-lore{font-family:Georgia,serif;font-size:15px;line-height:1.6;color:#e3cbd6;font-style:italic;margin:6px 0}
 @media(max-width:540px){.codex-fabled .fabled-fog-spill{left:-14px;right:-14px}.fabled-codex-grid .fabled-fog-spill{left:-20px;right:-20px}.codex-fabled .codex-art-bottom{bottom:4px}.codex-fabled .fabled-tag{font-size:9px}}
-.fabled-encounter-banner{border:1px solid #bf8f9f;border-radius:12px;padding:13px 15px;margin:0 0 11px;background:linear-gradient(90deg,#100d18f5,#1f1423be 70%,#211b2baf),url('assets/fabled/wendigo-arena.webp') center 33%/cover;box-shadow:0 0 13px #bf7c9c33}
+.fabled-encounter-banner{border:1px solid #bf8f9f;border-radius:12px;padding:13px 15px;margin:0 0 11px;background:linear-gradient(90deg,#100d18f5,#1f1423be 70%,#211b2baf),url('assets/fabled/wendigo-arena.webp?v=034pixel') center 33%/cover;box-shadow:0 0 13px #bf7c9c33}
 .fabled-encounter-banner small{font-size:11px;color:#e8b5c6;letter-spacing:.11em}
 .fabled-encounter-banner h2{font-size:clamp(25px,6vw,38px);color:#f8e6e9;margin:3px 0 1px}
 .fabled-encounter-banner p{color:#e1cddc;font-size:12px;line-height:1.5;margin:7px 0}

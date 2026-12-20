@@ -11,7 +11,7 @@ let hashes=new Set();
 for(const path of ['assets/nursery/chamber.webp',...names.map(n=>'assets/nursery/eggs/'+n+'.webp')]){
  const b=fs.readFileSync(path);assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');hashes.add(crypto.createHash('sha256').update(b).digest('hex'));
 }
-assert.equal(hashes.size,13);assert.match(fs.readFileSync('index.html','utf8'),/nursery\.css\?v=032eggs/);
+assert.equal(hashes.size,13);assert.match(fs.readFileSync('index.html','utf8'),/nursery\.css\?v=034pixel/);
 // Every original species maps to its origin shell, and all 378 hybrids to Confluence.
 assert.equal(r('D.slice(0,BASE_COUNT).every(d=>eggKind({i:d.id}).origin===d.origin)'),true);
 assert.equal(r('D.filter(d=>isHybrid(d.id)).every(d=>eggKind({i:d.id}).id==="confluence"&&deriveEggTier({i:d.id})>=1)'),true);

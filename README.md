@@ -418,3 +418,15 @@ The **Latest illustrated** filter in Codex → Hybrids shows these twelve recipe
 **Test preview:** `?preview=hybrids` opens the twelve in an isolated level-6 collection, with sufficient Essence to manifest all three forms. Switch between tabs to try them in combat or care. Changes in the preview are never saved; use Exit preview to return to your normal collection.
 
 Verify with `node tests/new-hybrids-smoke.cjs`, `node tests/infinite-smoke.cjs`, and `node tests/living-world-smoke.cjs`.
+
+## v0.34 — Pixel Art Unification
+
+A cohesive dark-fantasy pixel-art presentation throughout the game, retaining the supplied gold-and-violet Cryptarium emblem and the original creature style.
+
+- **Sanctuary:** all 24 habitat restoration scenes (four distinct themes, six stages each) and all four care enclosures use crisp pixel textures, distinct landmarks and open space for the existing resident paths. Keep the existing income, restoration, feeding and motion behavior.
+- **Merchant and supplies:** redrawn Wandering Caravan, six capture-aid illustrations and matching inventory icons, twelve foods and nine relics. Transparent icons retain distinctive silhouettes even at small sizes.
+- **Breeding and collection:** a pixel-art ritual chamber, twelve individual egg shells, 28 species card backgrounds and four lineage backgrounds. The three older illustrated hybrid families (art indices 36–38, all nine forms) and the Wendigo now match the pixel style of the original creatures.
+- **Combat:** six HD arena paintings with matching lightweight loading previews, six foreground props and the Wendigo's dedicated arena are redrawn. Existing weather, status effects, movement, fog, and combat logic remain intact.
+- **Presentation:** 136 unique optimized WebP images, with cache-versioned display URLs and targeted pixel sampling. Existing original creatures, evolved sprites, previously consistent hybrids, world-region art and exact logo are preserved. Current art files are smaller in total than the corresponding previous set.
+
+Use `?preview=habitats`, `?preview=care`, `?preview=shop` and `?preview=nursery` after deployment for isolated examples. Review the animated scenes and battles on a phone before publishing. All dependency-free smoke and balance tests, including `node tests/pixel-art-smoke.cjs`, passed; no native browser/device rendering test was available in the development environment. No save migration, roster, prices, progression or gameplay changes.
