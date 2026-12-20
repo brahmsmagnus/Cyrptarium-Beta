@@ -53,3 +53,18 @@ system. Confirm new species meet the visual quality bar before adding more.
 
 The runtime shares a decoded image between all three evolution forms and
 uses bounded weighted caches to account for larger atlases.
+
+## Directional quality gate (v0.40)
+
+A full cell is not proof of correct anatomy. Inspect every pose in each
+evolution, especially the rear stance and side signature impacts. A rear
+pose must turn the whole body (back, heel, shoulder/wing overlap), not
+simply erase the eyes from a front pose. Right-facing cast/strike poses
+must still look right: no front-facing chest, paired frontal eyes or head
+hidden by wing/weapon. Check the actual workshop at peak lift, plus battle
+health, relic and status indicators. Use the targeted 3-pose strip tool
+`scripts/replace_actor_cels.cjs` for isolated legacy cel corrections, rather
+than regenerating otherwise-approved sheets.
+
+Run `node tests/actor-art-qa-smoke.cjs` and
+`node tests/actor-art-qa-native.cjs` alongside the existing pose checks.

@@ -12,3 +12,18 @@ Original animation poses drawn using the existing Cryptarium creature and its tw
 | 12–15 | Stagger/fall/collapse/fallen |
 
 Original static collection/care/habitat portraits and the prior Bigfoot atlas files remain unchanged. Actual battle rendering uses the existing visual timeline and nearest-neighbor sampling. No damage or environment effects are embedded in the art.
+
+## v0.40 — facing correction
+
+All sixteen rear poses were reillustrated for every form, not just the head.
+They show the dorsal/outer wing surfaces overlapping the back, the nape,
+rear-facing limbs and heel silhouette. The evolved tiers use a slight
+rear three-quarter view to make the orientation unmistakable. The side
+Omen of Ruin impact cel (10) was reillustrated in every tier as an actual
+right-facing cast with one visible eye; left is mirrored. All other
+front/side poses retain their previous illustrations.
+
+The corrected side poses were packed from one three-character strip with
+`scripts/replace_actor_cels.cjs`. The runtime uses the `040artqa` cache
+revision for this family. Runtime HUD and workshop clearance guards keep
+high wing, horn and antenna poses within view.

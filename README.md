@@ -497,3 +497,21 @@ Review via `?preview=animations` or `?preview=jersey-devil`,
 from the real save. See [the reusable art workflow](assets/animations/PACKED-ACTORS.md).
 Run `node tests/packed-actors-smoke.cjs` and
 `node tests/packed-actors-native.cjs` (requires @napi-rs/canvas).
+
+## v0.40 — Directional Art QA
+
+A targeted consistency pass over all six animated creatures. Mothman's
+three new rear atlases make the entire anatomy face away from the player:
+rear wing drape, nape, shoulders and back-facing limbs. Its three side
+Omen of Ruin impact poses now keep their correct right-facing profile
+and visible eye, mirrored for left. The existing collection portraits
+and all other approved illustrations are retained.
+
+The workshop fits the whole sprite tile even at maximum flight lift; battle
+indicators follow upward and horizontal attack motion, with a top-edge
+clearance guard preventing a health bar or tier marker from covering a
+creature's head. These are visual-only changes; stats, moves, capture,
+progression, saved data and reduced-motion behavior remain intact.
+The QA tests exercise the full board and real raster margins, including
+the previously missed side cast. Review on a phone using
+`?preview=animations` or `?preview=mothman`.
