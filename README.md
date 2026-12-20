@@ -344,3 +344,27 @@ Run the regression suite with `node tests/habitat-restoration-smoke.cjs`, plus `
 ### v0.30.1 — Habitat lighting hotfix
 
 Steady painted lighting and temple glows are now a separate, non-animated overlay. Removed overlapping brightness pulses, screen blends, animated masks and large filtered mist surfaces. Fog, water glints, leaves, particles and residents still move, with softer continuous animation loops and fewer simultaneous particles. The habitat income clock updates only changed values rather than rewriting neighboring DOM each second. All artwork, level progression, prices, saves and animation preferences are unchanged. Review with `?preview=habitats` after deployment. Run `node tests/habitat-lighting-smoke.cjs` for regression coverage.
+
+## v0.31 — Creature Care: The Keeper's Table
+
+Creature Care in Sanctuary now has four freshly illustrated care enclosures, where the selected specimen idles, walks, floats or swims in an origin-themed pen. Select any original, reserve, hybrid or Fabled creature. The existing Habitat animation preference also applies to its care enclosure.
+
+**Provisions:** 12 illustrated food items, nine Rare origin-specific provisions (+4 bond), plus three Epic delicacies (+7 bond) that each match three origins. A hybrid may eat food compatible with either of its actual origins; a rare variant still follows its species' origins. Other food is displayed but cannot be fed. Each individual may eat two servings per local calendar day; the count and inventory are saved. Feeding consumes one item and shows the creature walking to its plate, nibbling, hearts, and actual bond gained. Feeding is blocked during battle or unresolved capture, and at maximum bond. The existing 12-hour care ritual (+5 bond) and Soulshard timer reset remain separate and do not reset the food limit. No food is sold or awarded passively.
+
+| Origin | Rare food |
+| --- | --- |
+| Cryptid | Wildwood Forage |
+| Spectral | Veil Essence |
+| Abyssal | Tidal Roe |
+| Fae | Moondew Blossom |
+| Yokai | Shrine Offering |
+| Anomalous | Riftfruit |
+| Mythic | Golden Ambrosia |
+| Celestial | Astral Starfruit |
+| Infernal | Cinderpod |
+
+Epic: Heartroot Honey (Cryptid / Fae / Yokai); Veilmilk Crescent (Spectral / Anomalous / Abyssal); Sunforge Fruit (Celestial / Mythic / Infernal).
+
+**Rare battle loot:** Victorious hunts and field hunts have a 12% food drop chance; endless encounters 17%; normal expedition encounters 20%; elite/secret encounters 24%; expedition boss or Fabled encounter 30%. A successful roll awards one compatible provision drawn from the defeated creatures' origins, with 15% of successful drops preferring Epic food where available. Losses and route discovery without combat do not award food. Food is credited and recorded on the victory receipt before capture resolution; reloading and continuing cannot duplicate the reward. Existing saves start with an empty pouch and retain all creatures, bonds, currency, habitat levels and care timers.
+
+Test all diets and animations immediately at `?preview=care`: the unsaved preview supplies five of each food and representative creatures for every origin. Use Exit preview to return to normal progress. Regression: `node tests/creature-care-smoke.cjs`.
