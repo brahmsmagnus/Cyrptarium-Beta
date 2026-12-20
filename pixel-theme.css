@@ -1,9 +1,6 @@
 /* v0.34 — unified pixel-art presentation. The illustrated logo, interface text,
    pointer targets and animated atmosphere remain untouched. Artwork alone uses
    crisp pixel sampling; retain the existing responsive camera, clipping and transforms. */
-.living-habitat .habitat-cover,
-.habitat-map-v030,
-.habitat-next-stage img,
 .biome-banner,
 .realm-encounter-banner,
 .field-atlas-event,
@@ -42,4 +39,13 @@
    lanterns instead of illuminating the merchant's wheels. */
 .caravan-hero .lantern-one {left:2%;top:20%}
 .caravan-hero .lantern-two {right:6%;top:19%}
-.fabled-encounter-banner {image-rendering:pixelated}
+/* High-definition environment paintings are not tiny creature sprites.
+   Smooth fractional/high-DPI scaling keeps their native fine pixel detail
+   legible without chunky nearest-neighbor blocks. */
+.living-habitat .habitat-cover,
+.habitat-map-v030,
+.habitat-next-stage img,
+.home-links button.home-link.menu-nursery,
+.home-links button.home-link.menu-achievements,
+.fabled-encounter-banner,
+.battle-layers #terrain {image-rendering:auto}

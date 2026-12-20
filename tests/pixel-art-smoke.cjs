@@ -33,17 +33,18 @@ function meta(b){
 const hashes=new Set();let total=0;
 for(const p of paths){
  const b=fs.readFileSync(p),[w,h,alpha]=meta(b);
- assert(w>=96&&h>=96,p);assert(w<=1408&&h<=1117,p);assert(b.length<320000,p);
+ const environment=/^assets\/(?:habitats|arenas)\//.test(p)||p==='assets/fabled/wendigo-arena.webp';
+ assert(w>=96&&h>=96,p);assert(w<=(environment?1440:1408)&&h<=(environment?1280:1117),p);assert(b.length<=(environment?550000:320000),p);
  if(transparent.has(p))assert(alpha,p+' must have transparent background');
- if(p.includes('habitats/'))assert.deepEqual([w,h],[1024,1024]);
+ if(p.includes('habitats/'))assert.deepEqual([w,h],[1280,1280]);
  if(p.includes('hybrids/'))assert.deepEqual([w,h],[160,160]);
  hashes.add(crypto.createHash('sha256').update(b).digest('hex'));total+=b.length;
 }
-assert.equal(hashes.size,paths.length);assert(total<14000000,'keep refreshed art under 14 MB');
+assert.equal(hashes.size,paths.length);assert(total<24000000,'keep refreshed art under 24 MB');
 const s=session(null,true),r=s.run,seed=JSON.parse(s.saved.get('cryptarium-beta-standalone'));
-for(const p of paths)assert.equal(r('pixelArtUrl('+JSON.stringify(p)+')'),p+'?v=034pixel');
+for(const p of paths)assert.equal(r('pixelArtUrl('+JSON.stringify(p)+')'),p+'?v='+(/^assets\/(habitats|arenas)\//.test(p)||p==='assets/fabled/wendigo-arena.webp'?'035hd':'034pixel'));
 for(const p of ['assets/living/00.webp','assets/evolved/00-1.webp','assets/biomes/00.webp','assets/brand/cryptarium-emblem.webp','assets/fabled/card-mist.webp','assets/hybrids/39-0.webp'])assert.equal(r('pixelArtUrl('+JSON.stringify(p)+')'),p);
-for(const [preview,re] of [['shop',/shop\/caravan\.webp\?v=034pixel/],['care',/care\/enclosures\/(woodland|spirit|lagoon|temple)\.webp\?v=034pixel/],['habitats',/habitats\/\w+-\d\.webp\?v=034pixel/],['nursery',/nursery\/eggs\/\w+\.webp\?v=034pixel/]]){
+for(const [preview,re] of [['shop',/shop\/caravan\.webp\?v=034pixel/],['care',/care\/enclosures\/(woodland|spirit|lagoon|temple)\.webp\?v=034pixel/],['habitats',/habitats\/\w+-\d\.webp\?v=035hd/],['nursery',/nursery\/eggs\/\w+\.webp\?v=034pixel/]]){
  const p=session(seed,true,null,preview);
  assert.match(p.elements.view.innerHTML,re,preview);
  assert.deepEqual(JSON.parse(p.saved.get('cryptarium-beta-standalone')),seed,preview+' must not change real save');
@@ -53,5 +54,5 @@ assert.deepEqual(JSON.parse(s.saved.get('cryptarium-beta-standalone')),seed);
 const css=fs.readFileSync('pixel-theme.css','utf8'),html=fs.readFileSync('index.html','utf8');
 assert.match(css,/image-rendering:\s*pixelated/);
 assert(!css.includes('@keyframes'),'no new looping animations');
-assert.match(html,/pixel-theme\.css\?v=034pixel/);
+assert.match(html,/pixel-theme\.css\?v=035hd/);
 console.log('PASS: 136 unique optimized WebPs, transparent objects and sprites, 24 square habitat maps, 9 160px evolution sprites, versioned paths, unchanged original art URLs, four isolated previews, save-preserving navigation, and targeted pixel styling.');

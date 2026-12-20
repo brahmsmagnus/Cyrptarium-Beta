@@ -17,7 +17,7 @@ const hashes=new Set();
 for(let j=0;j<4;j++){
  for(let level=0;level<=5;level++){
   const path=s.run(`habitatMapPath(${j},${level})`),b=fs.readFileSync(path),[w,h]=webpDimensions(b);
-  assert.equal(w,h,path+' square');assert(w>=800,path+' high resolution');assert(b.length<260000,path+' mobile image budget');
+  assert.equal(w,h,path+' square');assert.equal(w,1280,path+' high-resolution detail canvas');assert(b.length<=550000,path+' mobile image budget');
   hashes.add(crypto.createHash('sha256').update(b).digest('hex'));
  }
  s.run(`go('Sanctuary');openHabitat(${j})`);

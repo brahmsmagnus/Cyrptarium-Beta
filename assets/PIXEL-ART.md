@@ -17,3 +17,9 @@ Original images are redrawn using ImageGen, with the existing game art as a scen
 | **Total** | **136** |
 
 The original brand emblem, original and evolved species sprites, other illustrated hybrids, six travel-region images, and atmospheric mist texture are intentionally retained. Existing per-folder ART.md files document earlier art versions. No art IDs, data attributes, collision/formation cells, economy, incubation, save fields, or animation loops changed. Sprite atlas borders were checked and stray neighboring pixels removed. Existing previews can exercise the art without saving progress.
+
+## v0.35 follow-up: high-definition habitat and arena art
+
+Repainted all 24 habitat stages in 12 paired native 1774×887 ImageGen panels (887 square pixels per stage versus 512 before), maintaining distinct restoration landmarks and foreground paths. Cropped each square and exported 1280×1280 high-quality WebP. Separately exported 640×640 thumbnails at lower size from the same sources, for overview and upgrade menus. All seven battle scenes have separately generated single approximately 1400×1120 native images, exported as matching 1440×1139 WebPs. The six normal battle regions include 576×456 quick-load previews. The visual details are newly illustrated rather than simply nearest-neighbor enlargements; output dimensions are resampled from the actual native sources.
+
+Full scene art loads only as needed; the existing battle LRU, animated overlay and static layer remain unchanged except for high-quality texture sampling and explicit preview/HD invalidation. Existing creature imagery and effects are unmodified.
