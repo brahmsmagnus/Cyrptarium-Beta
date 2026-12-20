@@ -1,8 +1,10 @@
 'use strict';
 // v0.34 — revisioned display URLs for repainted artwork. Raw path helpers still
 // identify files for preloading, asset caches and regression tests.
-const PIXEL_ART_VERSION='034pixel';
+const PIXEL_ART_VERSION='034pixel',ENVIRONMENT_ART_VERSION='035hd';
 function pixelArtUrl(path){
+ // Only the backgrounds replaced in v0.35 get a new URL. Other art stays cached.
+ if(/^assets\/(habitats|arenas)\//.test(path)||path==='assets/fabled/wendigo-arena.webp')return path+'?v='+ENVIRONMENT_ART_VERSION;
  const refreshed=/^assets\/(habitats|care|shop|nursery|relics|card-scenes|arenas|arena-props)\//.test(path)||/^assets\/fabled\/wendigo(?:-arena)?\.webp$/.test(path)||/^assets\/hybrids\/(?:36|37|38)-[012]\.webp$/.test(path);
  return refreshed?path+'?v='+PIXEL_ART_VERSION:path;
 }
@@ -878,12 +880,13 @@ function upgradeHabitat(j){
 function habitatStage(j){return habitatLevel(j)?HABITAT_SCENES[j].stages[habitatLevel(j)-1]:HABITAT_SCENES[j].wild}
 function habitatMapPath(j,level=habitatLevel(j)){return `assets/habitats/${HABITAT_SCENES[j].key}-${level}.webp`}
 function habitatArtUrl(j,level=habitatLevel(j)){return pixelArtUrl(habitatMapPath(j,level))}
-function habitatStyle(j){const s=HABITAT_SCENES[j];return `--habitat-tint:${s.color};--habitat-bg:url('${habitatArtUrl(j)}')`}
+function habitatPreviewArtUrl(j,level=habitatLevel(j)){return pixelArtUrl(habitatMapPath(j,level).replace('assets/habitats/','assets/habitats/previews/'))}
+function habitatStyle(j,preview=false){const s=HABITAT_SCENES[j];return `--habitat-tint:${s.color};--habitat-bg:url('${preview?habitatPreviewArtUrl(j):habitatArtUrl(j)}')`}
 function habitatStageSteps(level){return `<div class="habitat-stage-steps" role="img" aria-label="Habitat upgrade level ${level} of ${HABITAT_MAX}">${Array.from({length:HABITAT_MAX},(_,i)=>`<i class="${i<level?'stage-built':''}"></i>`).join('')}</div>`}
 function habitatNextStage(j,level){
  if(level===HABITAT_MAX)return `<div class="habitat-completed">${habitatStageSteps(level)}<strong>${habitatStage(j)}</strong><small>Fully restored · maximum habitat income and storage</small></div>`;
  const next=level+1;
- return `<div class="habitat-next-stage"><img src="${habitatArtUrl(j,next)}" loading="lazy" decoding="async" width="112" height="112" alt="${HABITAT_SCENES[j].stages[level]} habitat artwork"><div>${habitatStageSteps(level)}<small>Next restoration · Lv.${next}</small><strong>${HABITAT_SCENES[j].stages[level]}</strong><small>◈${habitatRateAt(j,next)}/hr · ${HABITAT_CAPACITY[next]} storage · ${HABITAT_RESIDENTS[next]} productive residents max</small></div></div>`;
+ return `<div class="habitat-next-stage"><img src="${habitatPreviewArtUrl(j,next)}" loading="lazy" decoding="async" width="112" height="112" alt="${HABITAT_SCENES[j].stages[level]} habitat artwork"><div>${habitatStageSteps(level)}<small>Next restoration · Lv.${next}</small><strong>${HABITAT_SCENES[j].stages[level]}</strong><small>◈${habitatRateAt(j,next)}/hr · ${HABITAT_CAPACITY[next]} storage · ${HABITAT_RESIDENTS[next]} productive residents max</small></div></div>`;
 }
 function habitatPreviewControls(j,level){return HABITAT_PREVIEW?`<label class="habitat-preview-control"><span>Preview restoration</span><select aria-label="Preview habitat restoration level" onchange="setHabitatPreviewLevel(${j},+this.value)">${[HABITAT_SCENES[j].wild,...HABITAT_SCENES[j].stages].map((name,l)=>`<option value="${l}" ${l===level?'selected':''}>${l?'Lv. '+l:'Wild'} · ${name}</option>`).join('')}</select></label>`:''}
 function setHabitatPreviewLevel(j,level){
@@ -893,7 +896,7 @@ function setHabitatPreviewLevel(j,level){
  render();return true;
 }
 function habitatAction(j){return habitatBuilt(j)?`<button class="primary habitat-collect" data-habitat-collect="${j}" onclick="habitat(${j})" ${income(j)?'':'disabled'}>Collect ◈${income(j)}</button>`:`<button class="primary" onclick="habitat(${j})" ${P.money<HABITAT_COST[1]?'disabled':''}>Build · ◈${HABITAT_COST[1]}</button>`}
-function habitatOverview(){return `<div class="section-heading"><div><h2 id="habitat-section">Living habitats</h2><small>${roster().length} residents across four habitats</small></div></div><div class="habitat-grid living-habitats">${habitats.map((h,j)=>{const members=habitatMembers(j),level=habitatLevel(j);return `<section class="habitat-card living-habitat" style="${habitatStyle(j)}"><button type="button" class="habitat-enter" onclick="openHabitat(${j})" aria-label="Enter ${h[0]}"><div class="habitat-cover"><span class="habitat-level">${level?'LEVEL '+level:'UNBUILT'}</span><div><small>${habitatStage(j)}</small><h3>${h[0]}</h3></div><span class="habitat-enter-label">Explore ›</span></div></button><div class="habitat-body"><div class="habitat-summary-line"><span>${members.length} resident${members.length===1?'':'s'}</span><strong>◈${habitatRate(j)}/hr</strong></div><small>${h[1].join(' · ')} · Storage ◈${habitatCapacity(j)}</small><div class="habitat-residents">${members.slice(0,5).map(({i,o})=>portrait(i,o)).join('')}${members.length>5?`<small>+${members.length-5}</small>`:''}${!members.length?'<small>No residents yet</small>':''}</div>${habitatAction(j)}</div></section>`}).join('')}</div>`}
+function habitatOverview(){return `<div class="section-heading"><div><h2 id="habitat-section">Living habitats</h2><small>${roster().length} residents across four habitats</small></div></div><div class="habitat-grid living-habitats">${habitats.map((h,j)=>{const members=habitatMembers(j),level=habitatLevel(j);return `<section class="habitat-card living-habitat" style="${habitatStyle(j,true)}"><button type="button" class="habitat-enter" onclick="openHabitat(${j})" aria-label="Enter ${h[0]}"><div class="habitat-cover"><span class="habitat-level">${level?'LEVEL '+level:'UNBUILT'}</span><div><small>${habitatStage(j)}</small><h3>${h[0]}</h3></div><span class="habitat-enter-label">Explore ›</span></div></button><div class="habitat-body"><div class="habitat-summary-line"><span>${members.length} resident${members.length===1?'':'s'}</span><strong>◈${habitatRate(j)}/hr</strong></div><small>${h[1].join(' · ')} · Storage ◈${habitatCapacity(j)}</small><div class="habitat-residents">${members.slice(0,5).map(({i,o})=>portrait(i,o)).join('')}${members.length>5?`<small>+${members.length-5}</small>`:''}${!members.length?'<small>No residents yet</small>':''}</div>${habitatAction(j)}</div></section>`}).join('')}</div>`}
 function openHabitat(j){if(!validHabitat(j))return;habitatOpen=j;habitatPage=0;habitatSelected=null;render();window.scrollTo?.({top:0,behavior:'instant'})}
 function closeHabitat(){habitatOpen=null;habitatSelected=null;render();jumpSection('habitat-section')}
 function setHabitatPage(p){if(habitatOpen===null)return;const members=habitatMembers(habitatOpen);habitatPage=Math.max(0,Math.min(Math.ceil(members.length/HABITAT_PAGE_SIZE)-1,Math.floor(p)));habitatSelected=null;render()}
@@ -1011,7 +1014,7 @@ function setCardMotion(mode){if(!['auto','full','paused'].includes(mode))return 
 function toggleCardMotion(){return setCardMotion(cardMotionReduced()?'full':'paused')}
 const cardScenePath=i=>`assets/card-scenes/${String(i).padStart(2,'0')}.webp`;
 function cardBackdrop(d){
- if(isFabled(d.id))return '<span class="card-scene fabled-scene" aria-hidden="true"><img class="card-scene-img" src="assets/fabled/wendigo-arena.webp?v=034pixel" alt="" loading="lazy" decoding="async"><span class="card-scene-vignette"></span></span>';
+ if(isFabled(d.id))return '<span class="card-scene fabled-scene" aria-hidden="true"><img class="card-scene-img" src="assets/fabled/wendigo-arena.webp?v=035hd" alt="" loading="lazy" decoding="async"><span class="card-scene-vignette"></span></span>';
  const locked=d.parents&&!hasDiscovered(d.id),base=locked?`assets/card-scenes/lineage-${Math.max(0,habitatHome(d.id))}.webp`:cardScenePath(d.parents?.[0]??d.id),other=d.parents&&!locked?cardScenePath(d.parents[1]):null;
  return `<span class="card-scene" aria-hidden="true"><img class="card-scene-img" src="${pixelArtUrl(base)}" alt="" loading="lazy" decoding="async">${other?`<img class="card-scene-img card-scene-second" src="${pixelArtUrl(other)}" alt="" loading="lazy" decoding="async">`:''}<span class="card-scene-vignette"></span></span>`;
 }
@@ -2153,7 +2156,8 @@ function readyArena(i){const hi=arenaImage(i);return hi.complete&&hi.naturalWidt
 function seededVisual(i){return ((Math.imul(i+173,2654435761)>>>0)%10007)/10007}
 function sceneGround(c,now){
  const palette=fabledEvent()?['#202b39','#53616c','#d6eaff']:ARENA_PALETTES[area]||ARENA_PALETTES[0],im=readyBattleArena();
- c.imageSmoothingEnabled=true;c.fillStyle=palette[0];c.fillRect(0,0,BOARD_W,BOARD_H);
+ // Resample the high-resolution environment only when rebuilding the static canvas.
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.fillStyle=palette[0];c.fillRect(0,0,BOARD_W,BOARD_H);
  if(im.complete&&im.naturalWidth)c.drawImage(im,0,0,BOARD_W,BOARD_H);
  else {const g=c.createLinearGradient(0,0,0,BOARD_H);g.addColorStop(0,palette[0]);g.addColorStop(1,palette[1]);c.fillStyle=g;c.fillRect(0,0,BOARD_W,BOARD_H);
    for(let i=0;i<260;i++){c.globalAlpha=.10+seededVisual(i+900)*.15;c.fillStyle=i%2?palette[0]:palette[1];let x=seededVisual(i*3)*BOARD_W,y=seededVisual(i*3+1)*BOARD_H;c.fillRect(x,y,2+seededVisual(i*3+2)*9,1+seededVisual(i+33)*3)}c.globalAlpha=1;}
@@ -2307,7 +2311,7 @@ function unitShadow(c,u,x,y,k){
  if((phase==='prep'&&formationPicked&&!u.team&&u.i===selected)||u.boss){c.strokeStyle=u.boss?'#f3b35b':'#bcecd0';c.lineWidth=1;c.beginPath();c.ellipse(0,0,22*k,6*k,0,0,Math.PI*2);c.stroke()}
  c.restore();
 }
-let terrainCanvas=null,terrainStamp='';const boardLayout={cv:null,width:BOARD_W};
+let terrainCanvas=null,terrainSource=null,terrainStamp='';const boardLayout={cv:null,width:BOARD_W};
 function boardPixels(cv,quality=1,terrain=false){
  if(boardLayout.cv!==cv){boardLayout.cv=cv;boardLayout.width=cv.getBoundingClientRect().width||BOARD_W}
  const css=boardLayout.width,dpr=Math.max(1,window.devicePixelRatio||1);
@@ -2317,10 +2321,12 @@ function boardPixels(cv,quality=1,terrain=false){
 function cachedGround(cv,now){
  const bg=$('terrain');if(!bg)return false;
  const [w,h]=boardPixels(cv,1,true),im=readyBattleArena(),stamp=[area,!!fabledEvent(),weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
- if(bg===terrainCanvas&&terrainStamp===stamp)return true;
+ // Track the actual source as well as its dimensions: a decoded HD image must
+ // replace its lightweight preview even if the browser reports equal widths.
+ if(bg===terrainCanvas&&im===terrainSource&&terrainStamp===stamp)return true;
  if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h}
  const c=bg.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);sceneGround(c,now);
- terrainCanvas=bg;terrainStamp=stamp;return true;
+ terrainCanvas=bg;terrainSource=im;terrainStamp=stamp;return true;
 }
 function smoothGauge(u,now){
  const v=u.visualGauge??={energy:u.energy,last:now};const dt=clamp(now-v.last,0,100),blend=motionReduced()?1:1-Math.exp(-dt/92);v.energy+=(u.energy-v.energy)*blend;v.last=now;return {...visualHealthAt(u,now),energy:v.energy}

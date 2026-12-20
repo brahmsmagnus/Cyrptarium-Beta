@@ -5,7 +5,7 @@ const html=fs.readFileSync('index.html','utf8'),theme=fs.readFileSync('emblem.cs
 const hash=path=>crypto.createHash('sha256').update(fs.readFileSync(path)).digest('hex');
 assert.equal(hash('assets/brand/cryptarium-emblem.webp'),'773c57dd2ac7e18143f96a7da6c0564d8a3286471bb55e67d8419467b66418d9','exact supplied original emblem');
 for(const path of ['assets/brand/cryptarium-emblem.webp','assets/brand/tome-icon.webp','assets/brand/tome-icon.png'])assert(fs.statSync(path).size>0,path);
-assert.match(html,/emblem\.css\?v=034pixel/);assert.match(html,/game\.js\?v=034pixel/);
+assert.match(html,/emblem\.css\?v=035hd/);assert.match(html,/game\.js\?v=035hd/);
 assert.match(html,/theme-color" content="#0e0916"/);assert.match(html,/apple-touch-icon" href="assets\/brand\/tome-icon\.png"/);
 assert.match(html,/class="brand-mark" src="assets\/brand\/tome-icon\.webp"/);
 for(const match of theme.matchAll(/url\(['"]?([^'")]+)['"]?\)/g))assert(fs.existsSync(match[1].split('?')[0]),match[1]);

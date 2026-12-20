@@ -430,3 +430,14 @@ A cohesive dark-fantasy pixel-art presentation throughout the game, retaining th
 - **Presentation:** 136 unique optimized WebP images, with cache-versioned display URLs and targeted pixel sampling. Existing original creatures, evolved sprites, previously consistent hybrids, world-region art and exact logo are preserved. Current art files are smaller in total than the corresponding previous set.
 
 Use `?preview=habitats`, `?preview=care`, `?preview=shop` and `?preview=nursery` after deployment for isolated examples. Review the animated scenes and battles on a phone before publishing. All dependency-free smoke and balance tests, including `node tests/pixel-art-smoke.cjs`, passed; no native browser/device rendering test was available in the development environment. No save migration, roster, prices, progression or gameplay changes.
+
+## v0.35 — High-Definition Environments
+
+Following mobile playtest feedback, all 24 habitat restoration maps and seven battlefield backgrounds (six regions plus the Wendigo encounter) were redrawn with finer native pixel-painted details, less visual noise, sharper outlines and consistent terrain composition. The new habitat art is drawn in two-square panels (887×887 native pixels per scene, previously 512×512) and exported as 1280×1280 WebP using high-quality resampling; normal arenas use individual roughly 1400×1120 native paintings (previously roughly 572×458 per arena) exported at 1440×1139. The Wendigo arena receives a refined redraw at the same export size. Original creature sprites are untouched.
+
+- 24 smaller 640×640 habitat previews are used for Sanctuary overview tiles, restoration previews and relevant home tiles; detailed scenes load only the currently opened full-size map. Six battlefield loading previews remain separate, matching the new HD artwork.
+- Background-only smooth sampling preserves fine details at fractional/mobile sizes, independently of the crisp pixel-sampled creature sprites. Static battle terrain uses high-quality canvas resampling and retains the existing high-DPI cache and adaptive animation overlay. Source-identity invalidation ensures decoded HD images replace their previews.
+- Higher detail increases total environment downloads if every full-size scene is visited. Individual habitat detail files are limited to 550 KB and arena HD files to 500 KB; previews are limited to 150 KB/110 KB. The menu preview assets keep overview loads smaller than loading the full-size maps.
+- No changes to movement paths, map progression, currency, creature stats, breeding, combat rules, saved data, fog or weather animation.
+
+Use `?preview=habitats` after deployment to review all 24 levels without saving changes; normal hunts and the existing `?preview=fabled` sandbox demonstrate the HD arenas. Automated regression includes `node tests/hd-environments-smoke.cjs` and the previous suites. Actual device/browser playback remains to be reviewed.
