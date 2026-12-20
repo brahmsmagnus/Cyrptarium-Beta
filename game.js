@@ -1,4 +1,12 @@
 'use strict';
+// v0.34 — revisioned display URLs for repainted artwork. Raw path helpers still
+// identify files for preloading, asset caches and regression tests.
+const PIXEL_ART_VERSION='034pixel';
+function pixelArtUrl(path){
+ const refreshed=/^assets\/(habitats|care|shop|nursery|relics|card-scenes|arenas|arena-props)\//.test(path)||/^assets\/fabled\/wendigo(?:-arena)?\.webp$/.test(path)||/^assets\/hybrids\/(?:36|37|38)-[012]\.webp$/.test(path);
+ return refreshed?path+'?v='+PIXEL_ART_VERSION:path;
+}
+
 // Explicit sandbox URL: cloned in-memory save, no progression writes.
 const FABLED_PREVIEW=/(?:^|[?&])preview=fabled(?:&|$)/.test(window.location?.search||'');
 const SHOP_PREVIEW=/(?:^|[?&])preview=shop(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW;
@@ -591,7 +599,7 @@ function sealEgg(e,now=Date.now()){
 }
 const eggArtPath=kind=>`assets/nursery/eggs/${kind.id}.webp`;
 const eggDurationLabel=ms=>{const m=Math.max(1,Math.round(ms/60000));return m>=60?(Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')):m+'m'};
-function eggIcon(kind,cls=''){return `<img class="nursery-egg-icon ${cls}" src="${eggArtPath(kind)}" width="288" height="288" alt="" decoding="async">`}
+function eggIcon(kind,cls=''){return `<img class="nursery-egg-icon ${cls}" src="${pixelArtUrl(eggArtPath(kind))}" width="288" height="288" alt="" decoding="async">`}
 function eggStyle(e){const k=eggKind(e);return `--egg-tint:${k.color};--egg-rarity:${colors[eggTier(e)]}`}
 function eggTierName(tier){return R[tier]}
 function eggPreviewPanel(i){
@@ -761,7 +769,7 @@ function grantBattleFood(ids,report,enc){
  const quantity=awardFood(drop.id,drop.quantity);return quantity?{id:drop.id,quantity}:null;
 }
 function foodIcon(food,cls=''){
- return `<img class="food-icon ${cls}" src="${foodPath(food.id)}" width="80" height="80" alt="" loading="lazy" decoding="async">`;
+ return `<img class="food-icon ${cls}" src="${pixelArtUrl(foodPath(food.id))}" width="80" height="80" alt="" loading="lazy" decoding="async">`;
 }
 function foodRewardReceipt(report){
  const drop=report?.foodDrop,food=foodDef(drop?.id);
@@ -771,7 +779,7 @@ function foodRewardReceipt(report){
 const careEnclosureKey=i=>HABITAT_SCENES[Math.max(0,habitatHome(i))].key;
 function careEnclosure(v){
  const {i,o}=v,key=careEnclosureKey(i),fx=careFeedFx?.uid===o.uid&&careFeedFx.until>Date.now()?careFeedFx:null,food=foodDef(fx?.id),playing=!!food&&!habitatMotionReduced();
- return `<div id="care-enclosure" class="care-enclosure care-${key} ${habitatMotionClass()} ${playing?'care-feeding':''}" style="--care-bg:url('assets/care/enclosures/${key}.webp');--care-size:${isFabled(i)?24:20*evolutionScale(o)}%;${playing?`--care-feed-start-x:${fx.start.x}%;--care-feed-start-y:${fx.start.y}%`:''}" aria-label="${safe(o.nick||D[i].name)} roaming in the care enclosure"><div class="care-scene-vignette"></div><div class="care-creature-walker ${spriteMotion(i)}" ${playing?`onanimationend="if(event.animationName==='careFeedApproach')completeCareFeed(${fx.token})"`:''}><div class="care-creature-body"><span class="care-ground-shadow"></span><div class="care-creature-avatar">${portrait(i,o)}</div></div></div>${playing?`<div id="care-feed-animation" aria-hidden="true"><div class="care-meal">${foodIcon(food)}</div><span class="care-heart care-heart-one">♥</span><span class="care-heart care-heart-two">♥</span><span class="care-heart care-heart-three">♥</span><span class="care-feed-gain">+${fx.gain} bond</span></div>`:''}<span class="care-enclosure-tag">${{woodland:'Grove enclosure',spirit:'Veil enclosure',lagoon:'Tidal enclosure',temple:'Ritual enclosure'}[key]}</span></div>`;
+ return `<div id="care-enclosure" class="care-enclosure care-${key} ${habitatMotionClass()} ${playing?'care-feeding':''}" style="--care-bg:url('assets/care/enclosures/${key}.webp?v=${PIXEL_ART_VERSION}');--care-size:${isFabled(i)?24:20*evolutionScale(o)}%;${playing?`--care-feed-start-x:${fx.start.x}%;--care-feed-start-y:${fx.start.y}%`:''}" aria-label="${safe(o.nick||D[i].name)} roaming in the care enclosure"><div class="care-scene-vignette"></div><div class="care-creature-walker ${spriteMotion(i)}" ${playing?`onanimationend="if(event.animationName==='careFeedApproach')completeCareFeed(${fx.token})"`:''}><div class="care-creature-body"><span class="care-ground-shadow"></span><div class="care-creature-avatar">${portrait(i,o)}</div></div></div>${playing?`<div id="care-feed-animation" aria-hidden="true"><div class="care-meal">${foodIcon(food)}</div><span class="care-heart care-heart-one">♥</span><span class="care-heart care-heart-two">♥</span><span class="care-heart care-heart-three">♥</span><span class="care-feed-gain">+${fx.gain} bond</span></div>`:''}<span class="care-enclosure-tag">${{woodland:'Grove enclosure',spirit:'Veil enclosure',lagoon:'Tidal enclosure',temple:'Ritual enclosure'}[key]}</span></div>`;
 }
 function foodCard(v,food){
  const qty=foodQuantity(food.id),reason=feedEligibility(v,food),label=!foodFits(v.i,food)?'Wrong type':!qty?'Not found':fedToday(v.o)>=FOOD_DAILY_LIMIT?'Full today':bondOf(v.o)>=BOND_MAX?'Max bond':reason?'Unavailable':'Feed';
@@ -869,7 +877,7 @@ function upgradeHabitat(j){
 }
 function habitatStage(j){return habitatLevel(j)?HABITAT_SCENES[j].stages[habitatLevel(j)-1]:HABITAT_SCENES[j].wild}
 function habitatMapPath(j,level=habitatLevel(j)){return `assets/habitats/${HABITAT_SCENES[j].key}-${level}.webp`}
-function habitatArtUrl(j,level=habitatLevel(j)){return habitatMapPath(j,level)+'?v=030habitats'}
+function habitatArtUrl(j,level=habitatLevel(j)){return pixelArtUrl(habitatMapPath(j,level))}
 function habitatStyle(j){const s=HABITAT_SCENES[j];return `--habitat-tint:${s.color};--habitat-bg:url('${habitatArtUrl(j)}')`}
 function habitatStageSteps(level){return `<div class="habitat-stage-steps" role="img" aria-label="Habitat upgrade level ${level} of ${HABITAT_MAX}">${Array.from({length:HABITAT_MAX},(_,i)=>`<i class="${i<level?'stage-built':''}"></i>`).join('')}</div>`}
 function habitatNextStage(j,level){
@@ -1003,9 +1011,9 @@ function setCardMotion(mode){if(!['auto','full','paused'].includes(mode))return 
 function toggleCardMotion(){return setCardMotion(cardMotionReduced()?'full':'paused')}
 const cardScenePath=i=>`assets/card-scenes/${String(i).padStart(2,'0')}.webp`;
 function cardBackdrop(d){
- if(isFabled(d.id))return '<span class="card-scene fabled-scene" aria-hidden="true"><img class="card-scene-img" src="assets/fabled/wendigo-arena.webp" alt="" loading="lazy" decoding="async"><span class="card-scene-vignette"></span></span>';
+ if(isFabled(d.id))return '<span class="card-scene fabled-scene" aria-hidden="true"><img class="card-scene-img" src="assets/fabled/wendigo-arena.webp?v=034pixel" alt="" loading="lazy" decoding="async"><span class="card-scene-vignette"></span></span>';
  const locked=d.parents&&!hasDiscovered(d.id),base=locked?`assets/card-scenes/lineage-${Math.max(0,habitatHome(d.id))}.webp`:cardScenePath(d.parents?.[0]??d.id),other=d.parents&&!locked?cardScenePath(d.parents[1]):null;
- return `<span class="card-scene" aria-hidden="true"><img class="card-scene-img" src="${base}" alt="" loading="lazy" decoding="async">${other?`<img class="card-scene-img card-scene-second" src="${other}" alt="" loading="lazy" decoding="async">`:''}<span class="card-scene-vignette"></span></span>`;
+ return `<span class="card-scene" aria-hidden="true"><img class="card-scene-img" src="${pixelArtUrl(base)}" alt="" loading="lazy" decoding="async">${other?`<img class="card-scene-img card-scene-second" src="${pixelArtUrl(other)}" alt="" loading="lazy" decoding="async">`:''}<span class="card-scene-vignette"></span></span>`;
 }
 function cardVariantFX(o){
  if(!isRareVariant(o))return '';
@@ -1023,7 +1031,7 @@ function hybridNameKnown(i){return hasDiscovered(i)||(P.hybridPreviews||[]).incl
 function discoverHybridName(i){if(!isHybrid(i)||hybridNameKnown(i))return false;(P.hybridPreviews??=[]).push(i);return true}
 function previewSelectedPair(){const r=roster(),c=compatibility(r.find(v=>v.o.uid===parentAChoice),r.find(v=>v.o.uid===parentBChoice));if(!c.ok)return false;const changed=discoverHybridName(c.offspring);return changed}
 function mixParents(){previewSelectedPair();render()}
-function hybridSilhouette(i){const d=D[i],art=hybridArtReady(i)?[i]:d.parents;return `<span class="hybrid-silhouette ${art.length>1?'silhouette-pair':''}" role="img" aria-label="Locked hybrid silhouette">${art.map(id=>`<img src="${spritePath(id)}" alt="" width="128" height="128" loading="lazy" decoding="async">`).join('')}<b aria-hidden="true">?</b></span>`}
+function hybridSilhouette(i){const d=D[i],art=hybridArtReady(i)?[i]:d.parents;return `<span class="hybrid-silhouette ${art.length>1?'silhouette-pair':''}" role="img" aria-label="Locked hybrid silhouette">${art.map(id=>`<img src="${pixelArtUrl(spritePath(id))}" alt="" width="128" height="128" loading="lazy" decoding="async">`).join('')}<b aria-hidden="true">?</b></span>`}
 function hybridSearchMatches(d,q){if(hybridNameKnown(d.id))return matchesSearch(d,q,P.owned[d.id]);return [lineageLabel(d),originLabel(d),d.role,R[d.rarity],'Undiscovered hybrid'].join(' ').toLocaleLowerCase().includes(q.toLocaleLowerCase().trim())}
 function offspringPreview(i){const d=D[i];if(!d)return '';const known=!isHybrid(i)||hybridNameKnown(i),revealed=!isHybrid(i)||hasDiscovered(i);return `<div class="offspring-preview"><div class="offspring-art">${revealed?portrait(i):hybridSilhouette(i)}</div><div><small>Expected offspring</small><h3>${known?d.name:'Undiscovered hybrid'}</h3><small>${R[d.rarity]} · ${originLabel(d)}</small>${d.parents?`<p>${lineageLabel(d)}</p><small>${revealed?(hybridArtReady(i)?'Original hybrid artwork':'Lineage preview · unique artwork pending'):known?'Name discovered · hatch to reveal artwork':'Mix parents to discover the name'}</small>`:''}</div></div>`}
 function setHybridFilter(f){if(!['all','owned','available','illustrated','latest'].includes(f))return;hybridFilter=f;hybridPage=0;render()}
@@ -1124,7 +1132,7 @@ const ownsRelic=j=>!!relicDef(j)&&P.relics.includes(j);
 const relicOwner=j=>relicDef(j)?roster().find(v=>v.o.e===j)||null:null;
 const specimenName=v=>v?safe(v.o.nick||D[v.i].name)+' #'+v.o.uid:'';
 function relicIcon(j,extra=''){
- const item=relicDef(j);return item?'<img class="relic-icon '+extra+'" src="'+relicPath(j)+'" width="112" height="112" alt="" decoding="async" draggable="false">':'<span class="relic-empty-icon '+extra+'" aria-hidden="true">＋</span>';
+ const item=relicDef(j);return item?'<img class="relic-icon '+extra+'" src="'+pixelArtUrl(relicPath(j))+'" width="112" height="112" alt="" decoding="async" draggable="false">':'<span class="relic-empty-icon '+extra+'" aria-hidden="true">＋</span>';
 }
 function relicBonuses(j){return '<div class="relic-bonuses">'+relicBonusLabels(j).map(b=>'<span><b>'+b.value+'</b> '+b.name+'</span>').join('')+'</div>'}
 function relicAbility(j){const item=relicDef(j);return item?.effect?'<div class="relic-ability"><b>✦ '+item.effect.name+'</b><p>'+item.effect.text+'</p></div>':''}
@@ -1368,7 +1376,7 @@ function setSoundGain(node,context,value){
 const DAILY_VARIANT_PRICE=25;
 const aidById=id=>TRAPS.find(t=>t.id===id);
 const aidQuantity=id=>id===0?Infinity:Math.max(0,Math.floor(Number(P.captureAids?.[id])||0));
-const aidIcon=t=>`<img class="aid-icon" src="assets/shop/${t.icon}.webp" alt="" width="96" height="96" loading="lazy" decoding="async">`;
+const aidIcon=t=>`<img class="aid-icon" src="assets/shop/${t.icon}.webp?v=${PIXEL_ART_VERSION}" alt="" width="96" height="96" loading="lazy" decoding="async">`;
 const aidPrice=t=>t.id===0?'Free':t.shards?'✦ '+t.shards:'◈ '+t.cost;
 const aidStock=t=>t.id===0?'Unlimited':aidQuantity(t.id)+' owned';
 const canBuyAid=t=>!!t&&t.id!==0&&phase!=='fight'&&(t.shards?shardWallet()>=t.shards:P.money>=t.cost);
@@ -1410,11 +1418,11 @@ function buyMarketVariant(index,day){
 }
 function shopAidCard(t){
  const canBuy=canBuyAid(t),currency=t.shards?'Soulshards':'Essence';
- return `<article class="shop-aid aid-${t.icon}" style="--aid-color:${t.color}" aria-label="${t.name}"><div class="shop-aid-art"><img class="aid-card-illustration" src="assets/shop/cards/${t.icon}.webp" alt="" width="512" height="512" loading="lazy" decoding="async"><span class="aid-rarity">${t.tier}</span></div><div class="shop-aid-copy"><h4>${t.name}</h4><p class="aid-lore">${t.lore}</p><div class="aid-effect"><span class="aid-effect-label">Capture effect</span><strong>${t.desc}</strong></div></div><div class="shop-aid-footer"><span class="aid-owned">${aidStock(t)}</span>${t.id===0?'<div class="shop-free">Always free</div>':`<button type="button" class="shop-buy" onclick="buyAid(${t.id})" ${canBuy?'':'disabled'} aria-label="Buy ${t.name} for ${t.shards?t.shards+' Soulshards':t.cost+' Essence'}"><span class="aid-price">${aidPrice(t)} <small>${currency}</small></span><span>Buy</span></button>`}</div></article>`;
+ return `<article class="shop-aid aid-${t.icon}" style="--aid-color:${t.color}" aria-label="${t.name}"><div class="shop-aid-art"><img class="aid-card-illustration" src="assets/shop/cards/${t.icon}.webp?v=${PIXEL_ART_VERSION}" alt="" width="512" height="512" loading="lazy" decoding="async"><span class="aid-rarity">${t.tier}</span></div><div class="shop-aid-copy"><h4>${t.name}</h4><p class="aid-lore">${t.lore}</p><div class="aid-effect"><span class="aid-effect-label">Capture effect</span><strong>${t.desc}</strong></div></div><div class="shop-aid-footer"><span class="aid-owned">${aidStock(t)}</span>${t.id===0?'<div class="shop-free">Always free</div>':`<button type="button" class="shop-buy" onclick="buyAid(${t.id})" ${canBuy?'':'disabled'} aria-label="Buy ${t.name} for ${t.shards?t.shards+' Soulshards':t.cost+' Essence'}"><span class="aid-price">${aidPrice(t)} <small>${currency}</small></span><span>Buy</span></button>`}</div></article>`;
 }
 function shopPanel(){
  const market=marketForDay();
- return `<section class="caravan-hero"><img class="caravan-scene" src="assets/shop/caravan.webp" alt="An ornate traveling magical caravan illuminated by golden lanterns in a violet forest" width="1440" height="960" fetchpriority="high" decoding="async"><span class="caravan-lantern lantern-one"></span><span class="caravan-lantern lantern-two"></span><div class="caravan-copy"><span class="caravan-kicker">✧ Traveling merchant</span><h2>The Wandering Caravan</h2><p>Capture supplies &amp; rare creatures</p></div></section><div class="shop-notice" role="status">${shopNotice?safe(shopNotice):''}</div>${P.pending?'<button class="shop-return" onclick="go(\'Hunt\')">↶ Return to capture</button>':SHOP_PREVIEW?'<button class="shop-return" onclick="testShopCapture()">Try capture animation · test encounter</button>':''}<section class="panel caravan-section"><div class="section-heading"><div><h3>Capture aids</h3><small>Always in stock · single-use except basic binding</small></div></div><div class="shop-aid-grid">${TRAPS.map(shopAidCard).join('')}</div></section><section class="panel caravan-section variant-market"><div class="section-heading"><div><h3>Daily variant market</h3><small>Four specimens · one of each per day</small></div><span class="market-countdown">Restocks in <b id="market-clock">${marketResetText()}</b></span></div><p class="shop-market-note">Each costs 25 Soulshards. Purchased duplicates join your reserves; Fabled and hybrids remain encounter- and breeding-exclusive.</p><div class="cards market-offers">${market.offers.map((offer,index)=>{const d=D[offer.i],o={variant:offer.variant,m:0};return `<article ${codexFrame(d,o,'market-offer'+(offer.sold?' sold-offer':''))}>${codexArt(d,o,portrait(d.id,o),offer.sold?'Sold':'') }<b class="creature-name">${d.name}</b>${codexSymbols(d,o)}<small class="market-price">✦ 25 Soulshards</small><button class="shop-buy market-buy" onclick="buyMarketVariant(${index},'${market.day}')" ${offer.sold||phase==='fight'||P.pending||shardWallet()<DAILY_VARIANT_PRICE?'disabled':''}>${offer.sold?'Sold out':'Purchase'}</button></article>`}).join('')}</div>${P.pending?'<p class="hint">Finish your capture before buying a creature.</p>':''}</section>`;
+ return `<section class="caravan-hero"><img class="caravan-scene" src="assets/shop/caravan.webp?v=${PIXEL_ART_VERSION}" alt="An ornate traveling magical caravan illuminated by golden lanterns in a violet forest" width="1280" height="640" fetchpriority="high" decoding="async"><span class="caravan-lantern lantern-one"></span><span class="caravan-lantern lantern-two"></span><div class="caravan-copy"><span class="caravan-kicker">✧ Traveling merchant</span><h2>The Wandering Caravan</h2><p>Capture supplies &amp; rare creatures</p></div></section><div class="shop-notice" role="status">${shopNotice?safe(shopNotice):''}</div>${P.pending?'<button class="shop-return" onclick="go(\'Hunt\')">↶ Return to capture</button>':SHOP_PREVIEW?'<button class="shop-return" onclick="testShopCapture()">Try capture animation · test encounter</button>':''}<section class="panel caravan-section"><div class="section-heading"><div><h3>Capture aids</h3><small>Always in stock · single-use except basic binding</small></div></div><div class="shop-aid-grid">${TRAPS.map(shopAidCard).join('')}</div></section><section class="panel caravan-section variant-market"><div class="section-heading"><div><h3>Daily variant market</h3><small>Four specimens · one of each per day</small></div><span class="market-countdown">Restocks in <b id="market-clock">${marketResetText()}</b></span></div><p class="shop-market-note">Each costs 25 Soulshards. Purchased duplicates join your reserves; Fabled and hybrids remain encounter- and breeding-exclusive.</p><div class="cards market-offers">${market.offers.map((offer,index)=>{const d=D[offer.i],o={variant:offer.variant,m:0};return `<article ${codexFrame(d,o,'market-offer'+(offer.sold?' sold-offer':''))}>${codexArt(d,o,portrait(d.id,o),offer.sold?'Sold':'') }<b class="creature-name">${d.name}</b>${codexSymbols(d,o)}<small class="market-price">✦ 25 Soulshards</small><button class="shop-buy market-buy" onclick="buyMarketVariant(${index},'${market.day}')" ${offer.sold||phase==='fight'||P.pending||shardWallet()<DAILY_VARIANT_PRICE?'disabled':''}>${offer.sold?'Sold out':'Purchase'}</button></article>`}).join('')}</div>${P.pending?'<p class="hint">Finish your capture before buying a creature.</p>':''}</section>`;
 }
 function testShopCapture(){
  if(!SHOP_PREVIEW||tab!=='Shop'||P.pending||phase==='fight')return false;
@@ -1610,11 +1618,11 @@ const spritePath=(i,m=0)=>{if(isFabled(i))return 'assets/fabled/wendigo.webp';if
 function spriteFilter(o){return o?.anomaly?'hue-rotate(125deg) saturate(1.25) drop-shadow(0 0 3px #72e3ef)'+(variantOf(o)==='natural'?'':' '+VARIANTS[variantOf(o)][1]):VARIANTS[variantOf(o)][1]}
 function portrait(i,specimen=false){
  const o=typeof specimen==='boolean'?{anomaly:specimen}:specimen||{},m=isFabled(i)?0:Math.max(0,Math.min(2,o.m||0));
- if(isHybrid(i)&&!hybridArtReady(i)){const d=D[i];return `<span class="lineage-crest" data-cry-id="${i}" role="img" aria-label="${d.name} ancestry preview">${d.parents.map(p=>`<img src="${spritePath(p,m)}" alt="${D[p].name}${isRareVariant(o)?' · '+variantLabel(o):''}" width="80" height="80" loading="lazy" decoding="async" style="filter:${spriteFilter(o)}"${portraitVariantAttrs(o)}>`).join('')}<span>Lineage preview</span></span>`}return `<span class="sprite-stage ${o.anomaly?'anomaly':''} variant-${variantOf(o)} form-${m}" data-cry-id="${i}"><img class="pixel-creature motion-${spriteMotion(i)}" src="${spritePath(i,m)}" alt="${D[i].name}${isFabled(i)?'':' · '+FORMS[m]}${isRareVariant(o)?' · '+variantLabel(o):''}" width="128" height="128" loading="lazy" decoding="async" style="--delay:${-(i%7)*.29}s;filter:${spriteFilter(o)}"${portraitVariantAttrs(o)} onerror="this.onerror=null;this.dataset.variantBaked='';this.style.filter='${spriteFilter(o)}';this.src='${spritePath(D[i].parents?.[0]??i)}'"></span>`;
+ if(isHybrid(i)&&!hybridArtReady(i)){const d=D[i];return `<span class="lineage-crest" data-cry-id="${i}" role="img" aria-label="${d.name} ancestry preview">${d.parents.map(p=>`<img src="${pixelArtUrl(spritePath(p,m))}" alt="${D[p].name}${isRareVariant(o)?' · '+variantLabel(o):''}" width="80" height="80" loading="lazy" decoding="async" style="filter:${spriteFilter(o)}"${portraitVariantAttrs(o)}>`).join('')}<span>Lineage preview</span></span>`}return `<span class="sprite-stage ${o.anomaly?'anomaly':''} variant-${variantOf(o)} form-${m}" data-cry-id="${i}"><img class="pixel-creature motion-${spriteMotion(i)}" src="${pixelArtUrl(spritePath(i,m))}" alt="${D[i].name}${isFabled(i)?'':' · '+FORMS[m]}${isRareVariant(o)?' · '+variantLabel(o):''}" width="128" height="128" loading="lazy" decoding="async" style="--delay:${-(i%7)*.29}s;filter:${spriteFilter(o)}"${portraitVariantAttrs(o)} onerror="this.onerror=null;this.dataset.variantBaked='';this.style.filter='${spriteFilter(o)}';this.src='${spritePath(D[i].parents?.[0]??i)}'"></span>`;
 }
 function sprite(i,m=0){
  const key=i*3+m;
- if(!portraits[key]){let im=new Image();im.onload=()=>requestBattleDraw();im.onerror=()=>{im.onerror=null;im.src=spritePath(D[i].parents?.[0]??i)};im.src=spritePath(i,m);portraits[key]=im}
+ if(!portraits[key]){let im=new Image();im.onload=()=>requestBattleDraw();im.onerror=()=>{im.onerror=null;im.src=pixelArtUrl(spritePath(D[i].parents?.[0]??i))};im.src=pixelArtUrl(spritePath(i,m));portraits[key]=im}
  return portraits[key];
 }
 const ease=t=>t*t*(3-2*t),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -2128,13 +2136,13 @@ const ARENA_ART=['mosswood','drowned-stone','red-frontier','spirit-court','oracl
 const ARENA_PALETTES=[['#1a332a','#53684b','#b8e99a'],['#183446','#577375','#a7e4e5'],['#3b2425','#65513e','#ff9770'],['#263842','#6c6371','#ffc3d7'],['#422d24','#86734e','#ffc778'],['#0a2633','#396477','#70f0e7']];
 const arenaImages=new Map(),arenaPreviews=new Map();
 let wendigoArenaImage=null;
-function readyBattleArena(){if(!fabledEvent())return readyArena(area);if(!wendigoArenaImage){wendigoArenaImage=new Image();wendigoArenaImage.onload=()=>requestBattleDraw();wendigoArenaImage.src='assets/fabled/wendigo-arena.webp'}return wendigoArenaImage}
+function readyBattleArena(){if(!fabledEvent())return readyArena(area);if(!wendigoArenaImage){wendigoArenaImage=new Image();wendigoArenaImage.onload=()=>requestBattleDraw();wendigoArenaImage.src=pixelArtUrl('assets/fabled/wendigo-arena.webp')}return wendigoArenaImage}
 const arenaPath=i=>`assets/arenas/hd-${ARENA_ART[i]||ARENA_ART[0]}.webp`;
 function arenaImage(i){
  if(!arenaImages.has(i)){
   const changed=()=>{if(tab==='Hunt'&&area===i)requestBattleDraw()},im=new Image(),low=new Image();
-  arenaImages.set(i,im);arenaPreviews.set(i,low);low.onload=changed;low.src=`assets/arenas/${ARENA_ART[i]||ARENA_ART[0]}.webp`;
-  im.onload=changed;im.onerror=changed;im.src=arenaPath(i);
+  arenaImages.set(i,im);arenaPreviews.set(i,low);low.onload=changed;low.src=pixelArtUrl(`assets/arenas/${ARENA_ART[i]||ARENA_ART[0]}.webp`);
+  im.onload=changed;im.onerror=changed;im.src=pixelArtUrl(arenaPath(i));
   // Keep only the three most recently visited high-resolution arenas in JS memory.
   if(arenaImages.size>3){const oldest=arenaImages.keys().next().value;arenaImages.delete(oldest);arenaPreviews.delete(oldest)}
  }else{const im=arenaImages.get(i);arenaImages.delete(i);arenaImages.set(i,im)}
@@ -2192,7 +2200,7 @@ const PROP_PLACEMENTS=[
  [{x:15,y:433,h:76,w:60},{x:538,y:420,h:68,w:47,flip:true},{x:10,y:172,h:28,w:25,back:true}]
 ];
 function propImage(i){
- if(!propImages.has(i)){const im=new Image();propImages.set(i,im);im.onload=()=>{if(tab==='Hunt'&&area===i)requestBattleDraw()};im.src=propPath(i)}
+ if(!propImages.has(i)){const im=new Image();propImages.set(i,im);im.onload=()=>{if(tab==='Hunt'&&area===i)requestBattleDraw()};im.src=pixelArtUrl(propPath(i))}
  return propImages.get(i);
 }
 function drawProps(c,now,near){
@@ -2366,7 +2374,7 @@ function drawVariantAura(c,u,x,y,k,now,moving){
 // Compact battle indicators: one coordinate model for paint and touch hit testing.
 const relicImages=new Map(),fieldRelicTargets=[];
 function relicImage(id){
- if(!relicDef(id))return null;if(!relicImages.has(id)){const im=new Image();im.onload=()=>requestBattleDraw();im.src=relicPath(id);relicImages.set(id,im)}return relicImages.get(id);
+ if(!relicDef(id))return null;if(!relicImages.has(id)){const im=new Image();im.onload=()=>requestBattleDraw();im.src=pixelArtUrl(relicPath(id));relicImages.set(id,im)}return relicImages.get(id);
 }
 function unitBarLayout(u,p){
  const k=depthScale(p.y),foot=p.y+8*k,bar=(isFabled(u.i)?46:32)*k,badgeWidth=isFabled(u.i)?0:Math.max(12,13*k),badgeHeight=isFabled(u.i)?0:Math.max(9,10*k),gap=isFabled(u.i)?0:2;

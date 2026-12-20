@@ -1,0 +1,45 @@
+/* v0.34 — unified pixel-art presentation. The illustrated logo, interface text,
+   pointer targets and animated atmosphere remain untouched. Artwork alone uses
+   crisp pixel sampling; retain the existing responsive camera, clipping and transforms. */
+.living-habitat .habitat-cover,
+.habitat-map-v030,
+.habitat-next-stage img,
+.biome-banner,
+.realm-encounter-banner,
+.field-atlas-event,
+.result-hero,
+.care-enclosure,
+.nursery-hero,
+.nursery-hatch-stage,
+.caravan-scene,
+.shop-aid-art .aid-card-illustration,
+.shop-aid .aid-icon,
+.aid-icon,
+.care-food-card .food-icon,
+.food-reward .food-icon,
+.care-meal .food-icon,
+.nursery-egg-icon,
+.relic-icon,
+.codex-card .card-scene-img,
+.keeper-portrait .pixel-creature,
+.care-creature-avatar .sprite-stage .pixel-creature,
+.care-creature-avatar .lineage-crest img,
+.codex-card.codex-fabled .codex-art .pixel-creature,
+.habitat-avatar .pixel-creature,
+.habitat-avatar .lineage-crest img,
+.home-links button.home-link {
+ image-rendering: pixelated;
+}
+/* Transparent inventory sprites share a dark display well; preserve tier border,
+   item quantities and readable text, without applying filters to their colors. */
+.care-food-card .food-icon,
+.food-reward .food-icon,
+.relic-icon{
+ object-fit:contain;
+ background:radial-gradient(ellipse at 50% 35%,#33213e,#120c1c 78%);
+}
+/* Hero painting is now 2:1. Keep the warm animated glow near the new hanging
+   lanterns instead of illuminating the merchant's wheels. */
+.caravan-hero .lantern-one {left:2%;top:20%}
+.caravan-hero .lantern-two {right:6%;top:19%}
+.fabled-encounter-banner {image-rendering:pixelated}
