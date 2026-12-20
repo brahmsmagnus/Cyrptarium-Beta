@@ -1032,7 +1032,7 @@ function codexFrame(d,o,extra=''){
 }
 function codexSymbols(d,o){return `<div class="codex-symbols" aria-label="Creature types and rarity">${[...originsOf(d),d.role].map((type,k)=>{const [glyph,color]=SYNERGY_GLYPHS[type]||['◇','#b8c9b6'];return `<span class="codex-type ${k===originsOf(d).length?'codex-role':''}" title="${type}" aria-label="${type}" style="--type-color:${color}">${glyph}<span>${type}</span></span>`}).join('')}</div>`}
 function codexArt(d,o,content,label=''){
- return `<div class="art codex-art">${cardBackdrop(d)}${content}${cardVariantFX(o)}${isFabled(d.id)?fabledCardAura():''}<div class="codex-art-top"><span class="codex-rarity">${R[d.rarity]}</span>${o&&!isFabled(d.id)?`<span class="codex-evolution" title="${FORMS[formIndex(o)]}" aria-label="Evolution tier ${evolutionRoman(o)}">${evolutionRoman(o)}</span>`:''}</div><div class="codex-art-bottom">${d.parents?'<span class="codex-hybrid-tag">✧ Hybrid</span>':isFabled(d.id)?'<span class="fabled-tag">2 team slots</span>':''}${o&&(variantOf(o)!=='natural'||o.anomaly)?`<span class="codex-variant-tag">✦ ${variantLabel(o)}</span>`:''}${label?`<span class="codex-state">${label}</span>`:''}</div></div>`;
+ return `<div class="art codex-art">${cardBackdrop(d)}${idleCardArt(d,o,content)}${cardVariantFX(o)}${isFabled(d.id)?fabledCardAura():''}<div class="codex-art-top"><span class="codex-rarity">${R[d.rarity]}</span>${o&&!isFabled(d.id)?`<span class="codex-evolution" title="${FORMS[formIndex(o)]}" aria-label="Evolution tier ${evolutionRoman(o)}">${evolutionRoman(o)}</span>`:''}</div><div class="codex-art-bottom">${d.parents?'<span class="codex-hybrid-tag">✧ Hybrid</span>':isFabled(d.id)?'<span class="fabled-tag">2 team slots</span>':''}${o&&(variantOf(o)!=='natural'||o.anomaly)?`<span class="codex-variant-tag">✦ ${variantLabel(o)}</span>`:''}${label?`<span class="codex-state">${label}</span>`:''}</div></div>`;
 }
 function hybridNameKnown(i){return hasDiscovered(i)||(P.hybridPreviews||[]).includes(i)||P.eggs.some(e=>e.i===i)}
 function discoverHybridName(i){if(!isHybrid(i)||hybridNameKnown(i))return false;(P.hybridPreviews??=[]).push(i);return true}
@@ -3021,6 +3021,46 @@ function prepareHunt(){
    if(motionFault){board.huntLoad=panel;label.textContent='Unable to draw the battlefield';retry.hidden=false;return}
    panel.remove();begin.disabled=!P.team.length;
   });
+ });
+}
+// Use the same two facing-forward poses as combat. Keep the portrait until both paint.
+function idleCardArt(d,o,content){
+ if(!ACTOR_PROFILES[d.id]||motionReduced()||!content.includes('class="sprite-stage '))return content;
+ const tag='<card-idle aria-hidden="true" data-i="'+d.id+'" data-m="'+formIndex(o)+'" data-variant="'+variantOf(o)+'" data-anomaly="'+Number(!!o?.anomaly)+'"></card-idle>';
+ return content.replace(/<\/span>$/,tag+'</span>');
+}
+if(window.customElements&&window.IntersectionObserver){
+ const cardVisibility=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(isIntersecting&&target.isConnected&&!motionReduced())target.play();
+   else target.reset();
+  }
+ });
+ customElements.define('card-idle',class extends HTMLElement{
+  connectedCallback(){cardVisibility.observe(this)}
+  disconnectedCallback(){cardVisibility.unobserve(this);this.reset()}
+  reset(){
+   this.ticket=null;
+   this.replaceChildren();
+   this.previousElementSibling?.style.removeProperty('visibility');
+  }
+  async play(){
+   if(this.ticket)return;
+   const ticket=this.ticket={};
+   const u={i:+this.dataset.i,m:+this.dataset.m,variant:this.dataset.variant,anomaly:this.dataset.anomaly==='1'};
+   const im=actorAtlas(u,'front');
+   if(!await decodeHuntArt(im)||this.ticket!==ticket||!this.isConnected||motionReduced()||!actorAtlasReady(u,im))return;
+   const strip=document.createElement('canvas'),size=ACTOR_TILE;
+   strip.width=size*2;strip.height=size;
+   const ctx=strip.getContext('2d');if(!ctx)return;
+   for(let j=0;j<2;j++){
+    ctx.setTransform(1,0,0,1,size*(j+.5),size);
+    if(!actorFrameImage(ctx,u,{direction:'front',frame:actorFrameFor('idle',j/2,u)},size,0))return;
+   }
+   strip.style.animationDuration=ACTOR_PROFILES[u.i].idleSpan+'ms';
+   this.append(strip);
+   this.previousElementSibling.style.visibility='hidden';
+  }
  });
 }
 function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimation();view.innerHTML=fabledIntroPanel();$('fabled-enter')?.focus?.({preventScroll:true});typeFabledIntro();return}stopFabledIntro();if(!formationEditable()){formationPicked=false;formationMessage=''}if(!fabledEvent()&&realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=`${victoryPanel(P.pending)}<h3 class="result-capture-heading">${P.pending.result?'Capture result':'Capture opportunity'}</h3><div id="reward"></div>${resultCombatRecap(P.pending.report)}`;stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=defeatPanel(P.defeatReport);stopAnimation();return;}view.innerHTML=`${fabledEvent()?fabledEncounterHeader():realmEncounterHeader()||fieldEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
