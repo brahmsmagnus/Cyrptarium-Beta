@@ -54,8 +54,8 @@ run("go('Hunt');P.team=[{i:0,r:6,c:3}];setup(false)");
 let widths=[];
 for(let m=0;m<3;m++){
  s.draws.length=0;s.texts.length=0;run('P.owned[0].m='+m+';setup(false);draw()');
- const path=run('spritePath(0,'+m+')');const draw=s.draws.find(v=>v[0].asset===path);
- assert(draw,'sprite image drawn for tier '+m);widths.push(draw[3]);assert(s.texts.some(v=>v[0]===['I','II','III'][m]),'Roman numeral rendered for tier '+m);
+ const path=run('actorAtlasPath({i:0,m:'+m+'},"back")');const draw=s.draws.find(v=>v[0].asset===path);
+ assert(draw,'sprite image drawn for tier '+m);widths.push(draw[7]);assert(s.texts.some(v=>v[0]===['I','II','III'][m]),'Roman numeral rendered for tier '+m);
  assert.match(run('evolutionRoman(P.owned[0])'),new RegExp('^'+['I','II','III'][m]+'$'));
 }
 assert(Math.abs(widths[1]/widths[0]-1.1)<1e-9);assert(Math.abs(widths[2]/widths[1]-1.1)<1e-9);
