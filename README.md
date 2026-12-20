@@ -515,3 +515,23 @@ progression, saved data and reduced-motion behavior remain intact.
 The QA tests exercise the full board and real raster margins, including
 the previously missed side cast. Review on a phone using
 `?preview=animations` or `?preview=mothman`.
+
+## v0.41 — Nessie Anatomy & Visual Review Gate
+
+Nessie's rear atlases now use a true elevated dorsal view in all three
+evolutions, with a recognizable attached head, projecting snout, fin and
+antler anatomy. The Awakened rear breathing/stride poses that looked like
+a shortened, featureless head are corrected. Each evolution's original
+portrait and all 96 directional poses (including mirrored left) were
+reviewed at native and battle scale. Approved front/right sheets remain
+byte-for-byte unchanged. The rear Ascendant stride B cel is mirrored to
+keep the rear-quarter head direction consistent.
+
+Future compact actor artwork is staged before installation. The
+`review_actor_art.cjs` script generates comparative pose sheets and a
+per-pose approval manifest. `build_actor_batch.cjs` refuses promotion of
+unchecked or modified assets, records original reference and atlas
+hashes, and stores approved visual review notes with the artwork. See
+[the updated production workflow](assets/animations/PACKED-ACTORS.md).
+Automated raster checks supplement, but never substitute for, visual
+inspection. No combat, progression, save data or original portrait changes.
