@@ -1,0 +1,100 @@
+/* v0.32 — Bloodline Chamber. Keep the chamber art static and animate only
+   small, composited layers; no full-screen filters or brightness flashes. */
+.bloodline-nursery{--nursery-gold:#edc98c;--nursery-muted:#cec1db;overflow:hidden}
+.nursery-hero{min-height:148px;display:flex;align-items:flex-end;padding:16px;margin:-4px -4px 14px;border:1px solid #b993616d;border-radius:10px;background:linear-gradient(0deg,#100b1dec 0%,#160d25b0 26%,transparent 72%),url('assets/nursery/chamber.webp') center 53%/cover;box-shadow:inset 0 0 24px #120b28a0}
+.nursery-hero h2{font-size:clamp(22px,5.5vw,30px);line-height:1.1;margin:0 0 5px;color:#ffe2a9;text-shadow:0 2px 10px #10091c}
+.nursery-hero small{color:#f0dbbb}
+.bloodline-nursery .hint{line-height:1.55;color:var(--nursery-muted)}
+.bloodline-nursery .parent-select select{min-height:44px;border-color:#97754f}
+.bloodline-nursery .parent-card{background:radial-gradient(ellipse at 50% 17%,#593b6c82,#1a1129 76%);border:1px solid #98754f;box-shadow:inset 0 0 0 2px #22152d;min-width:0}
+.bloodline-nursery .compatibility{border-radius:7px}
+.bloodline-nursery .offspring-preview{border-radius:9px}
+.nursery-egg-preview{display:grid;grid-template-columns:82px minmax(0,1fr);align-items:center;gap:12px;margin:12px 0;padding:10px;border-radius:10px;border:1px solid var(--egg-rarity);background:radial-gradient(ellipse at 9% 50%,#553a6a99,#1a1027 68%)}
+.nursery-egg-preview .nursery-egg-icon{width:82px;height:82px;object-fit:contain}
+.nursery-egg-preview>div{display:grid;gap:4px;min-width:0}
+.nursery-egg-preview b{color:var(--egg-tint);font-size:16px}
+.nursery-egg-preview small{font-size:11px;line-height:1.35;color:var(--nursery-muted)}
+.nursery-egg-preview small:first-child{color:var(--nursery-gold)}
+.egg-incubation-guide{padding:8px 10px 10px;border:1px solid #a1815c70;border-radius:9px;background:#21142e}
+.egg-incubation-guide summary{display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;font-size:13px}
+.egg-incubation-guide summary::after{content:'▾';margin-left:auto;color:var(--nursery-gold)}
+.egg-incubation-guide[open] summary::after{content:'▴'}
+.egg-incubation-guide>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:8px}
+.egg-incubation-guide>div span{display:grid;gap:3px;padding:7px 3px;border-top:2px solid var(--egg-rarity);border-radius:4px;background:#332043;text-align:center;font-size:10px}
+.egg-incubation-guide>div b{color:var(--egg-rarity)}
+.egg-incubation-guide>small{font-size:11px;line-height:1.45;color:var(--nursery-muted)}
+.bloodline-nursery .nursery-breed-button{min-height:48px;font-size:14px}
+.nursery-incubator-heading{display:flex;align-items:center;justify-content:space-between;margin:20px 0 9px;padding-bottom:8px;border-bottom:1px solid #9c794d70}
+.nursery-incubator-heading h3{margin:0;color:var(--nursery-gold);font-size:19px}
+.nursery-incubator-heading span{font-size:12px;color:#e9d0ad}
+.nursery-preview-controls{display:grid;gap:6px;border:1px dashed #9983c1;border-radius:7px;padding:9px;margin-bottom:10px}
+.nursery-preview-controls label{display:grid;gap:4px}
+.nursery-preview-controls select,.nursery-preview-controls button{min-height:44px;width:100%}
+.nursery-preview-controls small{color:#d4c3ef}
+.nursery-empty{text-align:center;border:1px dashed #98785288;background:#171022;border-radius:9px;padding:20px 8px;color:#d7c9e4}
+.nursery-empty span{font-size:27px;color:var(--nursery-gold)}
+.nursery-empty p{margin:6px 0;color:#f5deb4}
+.bloodline-nursery .nursery-egg-card{grid-template-columns:minmax(80px,32%) minmax(0,1fr);align-items:stretch;gap:9px;margin:9px 0;padding:9px;border-radius:10px;border:1px solid var(--egg-rarity);background:linear-gradient(145deg,#30203d,#160e21 72%);box-shadow:inset 0 0 0 2px #13101b}
+.nursery-egg-portrait{display:grid;place-items:center;position:relative;isolation:isolate;align-self:center;aspect-ratio:1/1;min-width:0;border-radius:8px;background:radial-gradient(ellipse at 50% 52%,#493155b0,#100a1a 78%);border:1px solid #b68c5e49;overflow:hidden}
+.nursery-egg-halo{position:absolute;inset:16%;border-radius:50%;background:var(--egg-tint);opacity:.13;box-shadow:0 0 22px var(--egg-tint);z-index:-1}
+.nursery-egg-icon{width:100%;height:auto;object-fit:contain;display:block;user-select:none;-webkit-user-drag:none}
+.nursery-egg-portrait .nursery-egg-icon{width:95%;height:auto;margin-bottom:5px;transform-origin:50% 80%;filter:drop-shadow(0 4px 4px #0d0618a0)}
+.egg-slot{position:absolute;bottom:3px;left:4px;padding:2px 5px;border-radius:3px;background:#100a1bcc;color:#ecd3a8;font-size:9px}
+.nursery-egg-info{min-width:0;display:grid;gap:3px;align-content:center}
+.egg-rarity-label{color:var(--egg-rarity);font-size:10px;text-transform:uppercase;letter-spacing:.065em;font-weight:700}
+.nursery-egg-info h4{font-size:16px;color:#fff0cc;line-height:1.15;margin:0;overflow-wrap:anywhere}
+.nursery-egg-info small,.nursery-egg-info p{color:#d4c1e2;font-size:11px;line-height:1.35;margin:0}
+.nursery-egg-info .meter{border:1px solid #765e8a;background:#110a1b;height:7px;overflow:hidden;border-radius:12px;margin:4px 0}
+.nursery-egg-info .meter i{display:block;height:100%;border-radius:12px;background:linear-gradient(90deg,var(--egg-rarity),var(--egg-tint));transition:none}
+.nursery-egg-info .egg-clock{font-variant-numeric:tabular-nums}
+.nursery-egg-ready .egg-clock{color:#ffdf99;font-weight:700}
+.bloodline-nursery .nursery-hatch-button{min-height:44px;margin-top:3px;padding:7px 4px;font-size:12px}
+.nursery-motion-full .nursery-egg-ready .nursery-egg-portrait .nursery-egg-icon{animation:nurseryEggReady 6s ease-in-out infinite!important}
+.nursery-motion-paused .nursery-egg-icon{animation:none!important}
+@keyframes nurseryEggReady{0%,78%,100%{transform:rotate(0)}84%{transform:rotate(-2deg)}91%{transform:rotate(2deg)}}
+/* Hatching ritual: one short timeline. The saved reward is already granted;
+   the user may finish or skip the visual without risking the creature. */
+.bloodline-nursery .nursery-hatch-reveal{padding:10px;margin:14px 0 0;overflow:hidden;border:1px solid var(--egg-rarity);border-radius:12px;background:radial-gradient(ellipse at 50% 0%,#442964,#191024 68%);box-shadow:inset 0 0 0 2px #a27d4a40;animation:none!important;filter:none!important;scroll-margin:10px}
+.nursery-hatch-reveal [hidden]{display:none!important}
+.hatch-heading{padding:3px 3px 10px}
+.hatch-heading small{color:var(--egg-rarity);font-size:11px}
+.hatch-heading h3{margin:4px 0 0;color:#fbe4bc;font-size:18px}
+.nursery-hatch-stage{position:relative;aspect-ratio:2/1;width:100%;isolation:isolate;overflow:hidden;border:1px solid #b7925b80;border-radius:8px;background:url('assets/nursery/chamber.webp') center/cover}
+.hatch-altar-aura{position:absolute;bottom:27%;left:26%;width:48%;height:23%;border-radius:50%;background:radial-gradient(ellipse,var(--egg-tint),transparent 70%);opacity:.17;pointer-events:none}
+.nursery-hatch-shell,.nursery-hatch-creature{position:absolute;bottom:32%;left:50%;width:min(35%,190px);aspect-ratio:1/1;transform:translateX(-50%);transform-origin:50% 83%;pointer-events:none}
+.hatch-egg-whole,.hatch-egg-half{position:absolute;inset:0}
+.nursery-hatch-shell img{width:100%;height:100%;object-fit:contain}
+.hatch-egg-half{opacity:0}
+.hatch-shell-left{clip-path:polygon(0 0,52% 0,49% 22%,55% 34%,47% 47%,55% 57%,46% 70%,52% 82%,49% 100%,0 100%)}
+.hatch-shell-right{clip-path:polygon(52% 0,100% 0,100% 100%,49% 100%,52% 82%,46% 70%,55% 57%,47% 47%,55% 34%,49% 22%)}
+.hatch-crack{position:absolute;top:9%;bottom:8%;left:0;right:0;opacity:0;background:linear-gradient(#fff8df,var(--egg-tint),#fff7d9);clip-path:polygon(51% 0,48% 17%,54% 31%,46% 47%,54% 58%,45% 72%,51% 85%,48% 100%,50% 100%,53% 85%,47% 72%,56% 58%,48% 47%,56% 31%,50% 17%,53% 0)}
+.nursery-hatch-creature{opacity:0;width:min(39%,208px);display:grid;place-items:center}
+.nursery-hatch-creature .sprite-stage,.nursery-hatch-creature .lineage-crest{width:100%;max-width:none!important;margin:0;min-width:0;background:transparent}
+.nursery-hatch-creature img{max-width:100%;max-height:100%;object-fit:contain}
+.hatch-motes{position:absolute;inset:0;pointer-events:none}
+.hatch-motes i{position:absolute;top:61%;left:calc(50% + var(--mote-x));width:var(--mote-size);height:var(--mote-size);border-radius:50%;background:#ffe7b3;box-shadow:0 0 6px var(--egg-tint);opacity:0}
+.nursery-motion-full .hatch-playing .nursery-hatch-shell{animation:nurseryHatchRock var(--hatch-duration) var(--hatch-offset) ease-in-out both!important}
+.nursery-motion-full .hatch-playing .hatch-egg-whole{animation:nurseryHatchWhole var(--hatch-duration) var(--hatch-offset) linear both!important}
+.nursery-motion-full .hatch-playing .hatch-shell-left{animation:nurseryHatchLeft var(--hatch-duration) var(--hatch-offset) ease-out both!important}
+.nursery-motion-full .hatch-playing .hatch-shell-right{animation:nurseryHatchRight var(--hatch-duration) var(--hatch-offset) ease-out both!important}
+.nursery-motion-full .hatch-playing .hatch-crack{animation:nurseryHatchCrack var(--hatch-duration) var(--hatch-offset) linear both!important}
+.nursery-motion-full .hatch-playing .nursery-hatch-creature{animation:nurseryHatchCreature var(--hatch-duration) var(--hatch-offset) ease-out both!important}
+.nursery-motion-full .hatch-playing .hatch-motes i{animation:nurseryHatchMote var(--hatch-duration) var(--hatch-offset) ease-out both!important}
+.hatch-complete .nursery-hatch-shell,.hatch-complete .hatch-motes{display:none}
+.hatch-complete .nursery-hatch-creature{opacity:1;transform:translateX(-50%)}
+.nursery-motion-paused .nursery-hatch-stage *{animation:none!important}
+.nursery-motion-paused .nursery-hatch-creature{opacity:1;transform:translateX(-50%)}
+.nursery-motion-paused .nursery-hatch-shell,.nursery-motion-paused .hatch-motes{display:none}
+@keyframes nurseryHatchRock{0%,10%,51%,100%{transform:translateX(-50%) rotate(0)}18%{transform:translateX(-50%) rotate(-5deg)}27%{transform:translateX(-50%) rotate(4deg)}36%{transform:translateX(-50%) rotate(-7deg)}44%{transform:translateX(-50%) rotate(5deg)}}
+@keyframes nurseryHatchWhole{0%,51%{opacity:1}52%,100%{opacity:0}}
+@keyframes nurseryHatchCrack{0%,24%{opacity:0}40%,51%{opacity:.95}60%,100%{opacity:0}}
+@keyframes nurseryHatchLeft{0%,51%{opacity:0;transform:translate(0,0)}52%{opacity:1;transform:translate(0,0)}82%{opacity:.35;transform:translate(-36%,28%) rotate(-21deg)}92%,100%{opacity:0;transform:translate(-48%,44%) rotate(-28deg)}}
+@keyframes nurseryHatchRight{0%,51%{opacity:0;transform:translate(0,0)}52%{opacity:1;transform:translate(0,0)}82%{opacity:.35;transform:translate(36%,28%) rotate(21deg)}92%,100%{opacity:0;transform:translate(48%,44%) rotate(28deg)}}
+@keyframes nurseryHatchCreature{0%,55%{opacity:0;transform:translate(-50%,9%) scale(.65)}66%{opacity:.6;transform:translate(-50%,2%) scale(.86)}89%,100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes nurseryHatchMote{0%,52%{opacity:0;transform:translateY(0) scale(.5)}63%{opacity:.85;transform:translateY(-8px) scale(1)}91%,100%{opacity:0;transform:translateY(-60px) scale(.5)}}
+.nursery-hatch-reveal button{min-height:44px;margin-top:9px}
+#nursery-hatch-details h3{margin:13px 0 4px;color:#ffe0a7;font-size:19px}
+#nursery-hatch-details>small{color:var(--nursery-muted)}
+#nursery-hatch-details .lineage-meta{justify-content:center}
+#nursery-hatch-details .gene-details{text-align:left}
+@media(max-width:360px){.nursery-hero{min-height:120px;padding:12px}.nursery-egg-preview{grid-template-columns:66px minmax(0,1fr);gap:8px}.nursery-egg-preview .nursery-egg-icon{width:66px;height:66px}.egg-incubation-guide>div{grid-template-columns:repeat(2,minmax(0,1fr))}.bloodline-nursery .nursery-egg-card{grid-template-columns:80px minmax(0,1fr);padding:7px;gap:7px}.nursery-egg-info h4{font-size:14px}}

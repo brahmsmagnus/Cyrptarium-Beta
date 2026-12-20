@@ -31,7 +31,7 @@ s=session(null,true);r=s.run;r('P.money=1000;let a=P.owned[0].uid,b=P.owned[1].u
 assert.equal(r('P.money'),1000);assert.equal(r('P.soulshards'),3);assert.match(s.elements.view.innerHTML,/Breed · ◈200 \+ ✦2/);
 r('P.soulshards=1');assert.equal(r('breed(a,b)'),false);assert.equal(r('P.money'),1000);
 r('P.soulshards=3;P.money=199');assert.equal(r('breed(a,b)'),false);assert.equal(r('P.soulshards'),3);
-r('P.money=1000');assert.equal(r('breed(a,b)'),true);assert.equal(r('P.money'),800);assert.equal(r('P.soulshards'),1);assert.equal(r('P.eggs[0].ready-P.eggs[0].created'),900000);
+r('P.money=1000;Math.random=()=>.9');assert.equal(r('breed(a,b)'),true);assert.equal(r('P.money'),800);assert.equal(r('P.soulshards'),1);assert.equal(r('P.eggs[0].ready-P.eggs[0].created'),7200000);
 r('addIndividual(0,{l:1,x:0,m:0,e:-1});let c=P.reserve[0][0].uid');assert.equal(r('breed(a,c)'),true);assert.equal(r('P.money'),650);assert.equal(r('P.soulshards'),0);assert.equal(r('breed(a,b)'),false);
 // Care cooldown/reset debit exactly once; no charge at cap or while ready. All six tiers change combat stats.
 r('P.soulshards=3;P.owned[0].bond=0;let o=P.owned[0];let before=combatStats(0,o)');
