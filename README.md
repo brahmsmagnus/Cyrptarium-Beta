@@ -441,3 +441,11 @@ Following mobile playtest feedback, all 24 habitat restoration maps and seven ba
 - No changes to movement paths, map progression, currency, creature stats, breeding, combat rules, saved data, fog or weather animation.
 
 Use `?preview=habitats` after deployment to review all 24 levels without saving changes; normal hunts and the existing `?preview=fabled` sandbox demonstrate the HD arenas. Automated regression includes `node tests/hd-environments-smoke.cjs` and the previous suites. Actual device/browser playback remains to be reviewed.
+
+## v0.36 — Rune Interface & High-Definition Eggs
+
+All twelve incubator shell types are freshly illustrated from larger native pixel-painted originals (approximately 450–494 × 555–562 px of artwork per egg) and exported to centered transparent 640×640 WebPs. Their original elemental, lineage and variant motifs remain distinct. The larger shells appear throughout breeding, incubation and the existing crack/split/reveal sequence; high-quality sampling retains shell details at small and large sizes.
+
+The menus now use a locally bundled, original pixel display font for titles, controls, names and counters; compact lore, editing fields and dense descriptions retain a legible system typeface. Sixteen individual illustrated 64×64 UI symbols replace decorative menu glyphs, with text labels and a fallback if an icon fails to load. Gold nine-slice pixel frames, beveled controls, squared inventory panels and mobile navigation are styled to complement the existing violet-and-gold emblem. Creature art, variant color frames, Fabled aura, habitat/arena art, animation settings and existing saved data remain intact.
+
+**Review:** open Home, World, Hunt, Codex, Sanctuary, the merchant and Profile → Settings on a phone. Use `?preview=nursery` to inspect and hatch different eggs without changing your collection; the existing gameplay and save rules are unchanged. Run `node tests/pixel-interface-smoke.cjs` for new assets, local font, responsive CSS, navigation, save isolation and nursery markup.
