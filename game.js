@@ -2110,7 +2110,7 @@ function packedActor(folder,template,signature,special,walkLabel,attackLabel){
 // Creature-specific action labels, anatomy, timing and signature cels.
 const ACTOR_PROFILES={
  0:{folder:'bigfoot',walkLabel:'Walk',attackLabel:'Strike',special:'slam',specialLabel:'Earthshaker',signature:0,idleSpan:1440,attackLunge:5,version:'037stride'},
- 1:{folder:'mothman',walkLabel:'Fly',attackLabel:'Wing strike',special:'omen',specialLabel:'Omen of Ruin',signature:1,idleSpan:900,attackLunge:3,version:'038cryptids'},
+ 1:{folder:'mothman',walkLabel:'Fly',attackLabel:'Wing strike',special:'omen',specialLabel:'Omen of Ruin',signature:1,idleSpan:900,attackLunge:3,version:'040artqa'},
  2:{folder:'chupacabra',walkLabel:'Stalk',attackLabel:'Bite',special:'feast',specialLabel:'Blood Feast',signature:2,idleSpan:1120,attackLunge:10,version:'038cryptids'},
  4:packedActor('jersey-devil','winged',4,'hellfire','Wing-assisted trot','Horn thrust'),
  5:packedActor('black-shuck','quadruped',5,'howl','Stalk','Bite'),
@@ -2257,14 +2257,20 @@ function actorDemoControls(){
  '<div class="actor-lab-row"><b>Action</b><div>'+options([['idle','Idle'],['walk',profile.walkLabel],['attack',profile.attackLabel],[profile.special,profile.specialLabel],['hurt','Hurt'],['death','Defeat']],actorPreviewState.state,'setActorDemoState')+'</div></div>'+
  '<div class="actor-lab-actions"><button onclick="replayActorDemo()">Replay animation</button><button onclick="resetActorDemo()">Battle stance</button></div><small id="actor-lab-status">'+(motionReduced()?'Reduced motion is on; enable full battle motion in Settings to play clips.':actorPreviewActive?'Showing '+actorPreviewState.state+' · '+actorPreviewState.direction:'Ready for combat')+'</small></section>';
 }
+// Keep the complete source tile inside the workshop canvas even at maximum lift.
+function actorLabGeometry(w,h,lift=0){
+ const margin=8,size=Math.floor(Math.min(w,h)*.81),baseline=clamp(h*.92+lift*1.6,size+margin,h-margin-3);
+ return {x:w/2,baseline,size,margin};
+}
 function paintActorLab(now,moving){
  if(!ACTOR_PREVIEW||phase!=='prep')return;
  const cv=$('actor-lab-preview');if(!cv?.getContext)return;
  const i=actorPreviewSpecies,u=units.find(u=>u.i===i&&!u.team)||{i,team:0,m:P.owned[i]?.m??0,hp:1};
  const pose=actorPose(u,{},now,moving),c=cv.getContext('2d');if(!pose||!c)return;
- c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,256,256);
- c.save();c.translate(128,235+actorFlightLift(u,pose,now,moving)*3);
- if(!actorFrameImage(c,u,pose,218,1)){const im=sprite(i,formIndex(u));if(im.complete&&im.naturalWidth){c.imageSmoothingEnabled=false;c.drawImage(im,-109,-218,218,218)}}
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
+ const {x,baseline,size}=actorLabGeometry(cv.width,cv.height,actorFlightLift(u,pose,now,moving));
+ c.save();c.translate(x,baseline);
+ if(!actorFrameImage(c,u,pose,size,1)){const im=sprite(i,formIndex(u));if(im.complete&&im.naturalWidth){c.imageSmoothingEnabled=false;c.drawImage(im,-size/2,-size,size,size)}}
  c.restore();
 }
 function refreshActorDemo(){
@@ -2595,14 +2601,25 @@ const relicImages=new Map(),fieldRelicTargets=[];
 function relicImage(id){
  if(!relicDef(id))return null;if(!relicImages.has(id)){const im=new Image();im.onload=()=>requestBattleDraw();im.src=pixelArtUrl(relicPath(id));relicImages.set(id,im)}return relicImages.get(id);
 }
-function unitBarLayout(u,p){
+function unitBarLayout(u,p,lift=0){
  const k=depthScale(p.y),foot=p.y+8*k,bar=(isFabled(u.i)?46:32)*k,badgeWidth=isFabled(u.i)?0:Math.max(12,13*k),badgeHeight=isFabled(u.i)?0:Math.max(9,10*k),gap=isFabled(u.i)?0:2;
  const hasItem=!!relicDef(u.e),variant=isRareVariant(u),iconSize=Math.max(16,18*k),variantLabelText=variant?(variantOf(u)!=='natural'?VARIANTS[variantOf(u)][0]:'Anomaly'):'',variantW=variant?Math.max(35,variantLabelText.length*4.5+7):0;
  const rowW=(hasItem?iconSize:0)+(variant&&hasItem?2:0)+variantW;
- const top=Math.max(hasItem?iconSize+4:variant?15:8,foot-63*k*evolutionScale(u)*(isFabled(u.i)?1.74:1)-7);
+ const top=Math.max(hasItem?iconSize+4:variant?15:8,foot-63*k*evolutionScale(u)*(isFabled(u.i)?1.74:1)-7+Math.min(0,lift));
  const barX=clamp(p.x-bar/2,3,BOARD_W-bar-badgeWidth-gap-3),tierX=barX+bar+gap,tierY=top-2;
  const rowX=clamp(p.x-rowW/2,2,BOARD_W-rowW-2);
  return {k,foot,bar,badgeWidth,badgeHeight,top,barX,tierX,tierY,iconSize,iconX:rowX,iconY:top-iconSize-2,variantW,variantX:rowX+(hasItem?iconSize+2:0),variantY:top-(hasItem?(iconSize+9)/2:9)-2,variantLabelText};
+}
+// Shared drawing geometry: attach indicators to horizontal lunges and raise
+// them with the sprite. At the upper board edge, gently limit upward travel
+// so neither the HUD nor the canvas border can cut through the head.
+function actorHudGeometry(u,p,size,k,bob,shiftX=0,shiftY=0){
+ const marker={x:p.x+shiftX,y:p.y};
+ const layout=unitBarLayout(u,marker,bob+shiftY);
+ const spriteTop=layout.foot+bob+shiftY-size+3*k;
+ const clearance=Math.max(8,layout.badgeHeight+1);
+ const safeBob=bob+Math.max(0,layout.top+clearance-spriteTop);
+ return {marker,layout,bob:safeBob};
 }
 function drawVariantBadge(c,u,layout){
  if(!isRareVariant(u))return;const {variantX:x,variantY:y,variantW:w,k,variantLabelText:label}=layout,color=variantAccent(u),h=9;
@@ -2641,7 +2658,8 @@ function draw(now=performance.now()){
   let moving=!motionReduced();
   if(moving)for(const f of fx)if(f.kind==='signature')drawSignatureFX(c,f,now,true);
   let active=units.filter(u=>u.hp>0||moving&&u.visualDeathAt!=null&&now<u.visualDeathAt+actorDeathSpan(u)).map(u=>({u,p:motionPoint(u,hasActorAnimation(u)&&!u.hp&&u.visualDeathAt!=null?Math.min(now,u.visualDeathAt):now),opacity:u.hp>0?1:actorDeathOpacity(u,now)})).sort((a,b)=>a.p.y-b.p.y);
-  for(let {u,p,opacity} of active){
+  for(const entry of active){
+    const {u,p,opacity}=entry;
     c.save();c.globalAlpha=opacity;let x=p.x,y=p.y,kDepth=depthScale(y),formScale=evolutionScale(u)*(isFabled(u.i)?1.74:1),size=63*kDepth*formScale,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
     const actor=actorPose(u,p,now,moving);const atlas=actor?actorAtlas(u,actor.direction):null,actorReady=actorAtlasReady(u,atlas);
     if(moving&&!actorReady){
@@ -2665,6 +2683,10 @@ function draw(now=performance.now()){
       const a=currentVisual(u.visualActions,now);if(a){const len=Math.hypot(a.dx,a.dy)||1,lunge=Math.sin(actor.q*Math.PI)*(actor.state==='feast'?12:actor.state===profile.special?profile.castLunge:profile.attackLunge);shiftX=lunge*a.dx/len;shiftY=lunge*a.dy/len}
      }
     }
+    if(actorReady){
+     const geometry=actorHudGeometry(u,p,size,kDepth,bob,shiftX,shiftY);
+     bob=geometry.bob;entry.layout=geometry.layout;entry.marker=geometry.marker;entry.labelLift=Math.max(0,bob+shiftY);
+    }else{entry.layout=unitBarLayout(u,p);entry.marker=p}
     unitShadow(c,u,x+shiftX,footY+shiftY,kDepth*formScale);if(isFabled(u.i))drawFabledUnitAura(c,u,x+shiftX,y+shiftY,kDepth,now,moving);drawVariantAura(c,u,x+shiftX,footY+shiftY,kDepth*formScale,now,moving);
     let im=sprite(u.i,u.m||0);
     if(isHybrid(u.i)&&!hybridArtReady(u.i)){const d=D[u.i],other=sprite(d.parents[1],u.m||0);c.save();c.translate(x,footY);c.scale(kDepth*formScale,kDepth*formScale);c.fillStyle='#182b3b';c.strokeStyle='#c7a879';c.lineWidth=1.5;c.beginPath();c.ellipse(0,-26,24,23,0,0,Math.PI*2);c.fill();c.stroke();if(im.complete&&im.naturalWidth){const art=styledSprite(im,u,spritePath(d.parents[0],u.m||0));c.filter=art===im?spriteFilter(u):'none';c.drawImage(art,-21,-48,31,31)}if(other.complete&&other.naturalWidth){const art=styledSprite(other,u,spritePath(d.parents[1],u.m||0));c.filter=art===other?spriteFilter(u):'none';c.drawImage(art,-2,-29,28,28)}c.restore()}
@@ -2673,7 +2695,7 @@ function draw(now=performance.now()){
     else {c.font=Math.round(22*formScale*kDepth)+'px sans-serif';c.textAlign='center';c.fillText(D[u.i].art,x,footY-9);}
     const hit=currentImpact(u.visualHits,now);
     if(moving&&hit){const k=(now-hit.at)/hit.duration;c.save();c.globalAlpha=opacity*.65*(1-k);c.strokeStyle=hit.kind==='heal'?'#99f7bf':'#ffb080';c.lineWidth=1.5;c.beginPath();c.arc(x,y-7,9+k*15,0,Math.PI*2);c.stroke();c.restore()}
-    drawConditionAura(c,u,p,unitBarLayout(u,p),now,moving);
+    drawConditionAura(c,u,entry.marker,entry.layout,now,moving);
     c.restore();
   }
   paintActorLab(now,moving);
@@ -2687,12 +2709,12 @@ function draw(now=performance.now()){
    c.restore();
   }
   for(let j=floaters.length-1;j>=0;j--){let f=floaters[j],k=(now-f.at)/f.duration;if(k>=1){floaters.splice(j,1);continue}if(!moving||k<0)continue;c.save();c.globalAlpha=1-k*.85;c.font='13px "Cryptarium Rune", system-ui';c.textAlign='center';c.lineWidth=3;c.strokeStyle='#10151c' ;c.strokeText(f.label,f.x,f.y-12*k);c.fillStyle=f.color;c.fillText(f.label,f.x,f.y-12*k);c.restore();}
-  for(let {u,p,opacity} of active){
-   if(u.hp<=0&&(!moving||hasActorAnimation(u)&&now>=(u.visualDeathAt??Infinity)+actorDeathSpan(u)*.38))continue;const gauge=smoothGauge(u,now);const layout=unitBarLayout(u,p),{k,foot,top,bar,barX}=layout,x=p.x,y=p.y;
+  for(let {u,p,opacity,layout,marker,labelLift=0} of active){
+   if(u.hp<=0&&(!moving||hasActorAnimation(u)&&now>=(u.visualDeathAt??Infinity)+actorDeathSpan(u)*.38))continue;const gauge=smoothGauge(u,now);const {k,foot,top,bar,barX}=layout,x=marker.x,y=p.y;
    drawHealthGauge(c,u,gauge,layout);
-   drawFormBadge(c,u,layout);drawVariantBadge(c,u,layout);if(u.hp>0)drawRelicBadge(c,u,layout);drawStatusBadges(c,u,p,layout,now,moving);
+   drawFormBadge(c,u,layout);drawVariantBadge(c,u,layout);if(u.hp>0)drawRelicBadge(c,u,layout);drawStatusBadges(c,u,marker,layout,now,moving);
    c.font=Math.max(11,12*k)+'px "Cryptarium Rune", system-ui';c.textAlign='center';c.lineWidth=2.6;c.strokeStyle='#101820';const name=(isFabled(u.i)?'✧ ':isRareVariant(u)?'✦ ':'')+D[u.i].name;
-   c.strokeText(name,x,foot+12,65);c.fillStyle=isRareVariant(u)?variantAccent(u):'#eee8d8';c.fillText(name,x,foot+12,65);
+   c.strokeText(name,x,foot+12+labelLift,65);c.fillStyle=isRareVariant(u)?variantAccent(u):'#eee8d8';c.fillText(name,x,foot+12+labelLift,65);
 
   }
 }
