@@ -13,9 +13,9 @@ r("go('Hunt');phase='fight';let actor=units.find(u=>u.i===0&&!u.team);let other=
 assert.equal(r('actorPose(actor,point(actor),1000,true).direction'),'back');
 assert.equal(r('actorPose({...actor,team:1,visualFacing:undefined},point(actor),1000,true).direction'),'front');
 assert.deepEqual(j('[[1,0],[-1,0],[0,1],[0,-1],[33,-38],[-33,38]].map(v=>directionFromVector(...v))'),['right','left','front','back','back','front']);
-assert.equal(r('actorPose({i:1}, {}, 1000, true)'),null);
+assert.equal(r('actorPose({i:3}, {}, 1000, true)'),null);
 assert.equal(r('actorAtlasPath({i:0,m:2},"left")'),'assets/animations/bigfoot/2-right.webp');
-assert.equal(r('actorAtlases.size'),3);
+assert.equal(r('actorAtlases.size'),9);
 assert(s.draws.some(d=>d[0].asset==='assets/animations/bigfoot/0-back.webp'&&d.length===9));
 r('visualAt=1000;visualDuration=240;stepVisual(actor,4,4);visualAt=1240;stepVisual(actor,3,4);visualAt=null;visualDuration=0');
 assert.equal(r('actorPose(actor,motionPoint(actor,1120),1120,true).direction'),'right');
@@ -45,15 +45,15 @@ assert(s.draws.some(d=>d[0].asset==='assets/living/00.webp'),'fallback sprite dr
 const preview=session(seed,false,null,'bigfoot'),p=preview.run;
 assert.equal(p('BIGFOOT_PREVIEW'),true);assert.equal(p('tab'),'Hunt');
 assert.match(preview.elements.view.innerHTML,/Bigfoot animation workshop/);assert.match(preview.elements.view.innerHTML,/actor-lab-preview/);
-for(let m=0;m<3;m++){assert(p('setBigfootDemoForm('+m+')'));assert.equal(p('P.owned[0].m'),m)}
-for(const dir of ['front','back','right','left']){assert(p('setBigfootDemoDirection("'+dir+'")'));assert.equal(p('actorPose(units.find(v=>v.i===0&&!v.team),{},performance.now(),true).direction'),dir)}
-for(const state of ['idle','walk','attack','slam','hurt','death']){assert(p('setBigfootDemoState("'+state+'")'));assert.equal(p('actorPose(units.find(v=>v.i===0&&!v.team),{},performance.now()+5,true).state'),state)}
-assert.equal(p('setBigfootDemoState("constructor")'),false);
+for(let m=0;m<3;m++){assert(p('setActorDemoForm('+m+')'));assert.equal(p('P.owned[0].m'),m)}
+for(const dir of ['front','back','right','left']){assert(p('setActorDemoDirection("'+dir+'")'));assert.equal(p('actorPose(units.find(v=>v.i===0&&!v.team),{},performance.now(),true).direction'),dir)}
+for(const state of ['idle','walk','attack','slam','hurt','death']){assert(p('setActorDemoState("'+state+'")'));assert.equal(p('actorPose(units.find(v=>v.i===0&&!v.team),{},performance.now()+5,true).state'),state)}
+assert.equal(p('setActorDemoState("constructor")'),false);
 p('setMotionMode("reduced")');assert.equal(p('actorPose(units.find(v=>v.i===0&&!v.team),{},performance.now()+5,false).state'),'idle');
 p('setMotionMode("full");start()');assert.equal(p('phase'),'fight');assert.equal(p('actorPreviewActive'),false);
 for(let n=0;n<5&&p('phase==="fight"');n++){preview.advance(650);p('tick();draw()')}
 assert.deepEqual(read(preview),seed,'all animation workshop activity is isolated');
-assert.equal(r('setBigfootDemoForm(2)'),false,'normal gameplay cannot use preview controls');
+assert.equal(r('setActorDemoForm(2)'),false,'normal gameplay cannot use preview controls');
 const reduced=session(seed,true),rr=reduced.run;rr("go('Hunt');let big=units.find(v=>v.i===0&&!v.team);stepVisual(big,4,4)");
 assert.equal(rr('actorPose(big,point(big),performance.now(),false).direction'),'right');assert.equal(rr('actorPose(big,point(big),performance.now(),false).frame'),0);assert.equal(rr('animFrame'),0);
 console.log('PASS: nine alpha atlases, all three forms, four directional views, timed idle/walk/strike/slam/hurt/defeat states, queued direction, speed retiming, fallback, isolated workshop, reduced motion, unchanged save.');

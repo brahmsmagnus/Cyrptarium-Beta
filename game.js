@@ -19,7 +19,9 @@ const CARE_PREVIEW=/(?:^|[?&])preview=care(?:&|$)/.test(window.location?.search|
 const NURSERY_PREVIEW=/(?:^|[?&])preview=nursery(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW;
 const HYBRID_PREVIEW=/(?:^|[?&])preview=hybrids(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW;
 const BIGFOOT_PREVIEW=/(?:^|[?&])preview=bigfoot(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
-const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW||NURSERY_PREVIEW||HYBRID_PREVIEW||BIGFOOT_PREVIEW;
+const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
+const ACTOR_PREVIEW=BIGFOOT_PREVIEW||NEW_ACTOR_PREVIEW;
+const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW||NURSERY_PREVIEW||HYBRID_PREVIEW||ACTOR_PREVIEW;
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
 const D=raw.map(([name,origin,role,rarity,art,hp,atk,range,skill],id)=>({id,name,origin,role,rarity,art,hp,atk,range,skill})), R=['Common','Rare','Epic','Legendary','Fabled'], odds=[85,55,30,12,5], colors=['#b8c9b6','#85b9ef','#c5a0eb','#f3c66e','#f4a8b5'];
 // Strategic Encounters: all numbers are round-based, independent of animation speed.
@@ -1558,7 +1560,7 @@ function quickDeploy(i){
 }
 
 function card(i,extra='',o=P.owned[i]){const d=D[i];if(isFabled(i)&&!hasDiscovered(i))return '<div class="fabled-capture-encounter">'+portrait(i,o)+'<b>'+d.name+'</b>'+extra+'</div>';return `<article ${codexFrame(d,o,'capture-species-card')}>${codexArt(d,o,portrait(i,o))}<b>${d.name}${o?.anomaly?' ✦':''}</b>${isFabled(i)?'<strong class="fabled-title">'+d.title+'</strong><small class="fabled-passive-name">STALKING DREAD · 2 slots</small>':''}${o&&Number.isInteger(o.trait)?`<small>${personalities[o.trait][0]}</small>`:''}${isRareVariant(o)?`<small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}${codexSymbols(d,o)}${d.parents?`<small class="lineage-caption">${lineageLabel(d)}</small>`:''}${extra}</article>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){if(t!=='World')fieldRegion=null;if(t!=='Profile')profileSettingsOpen=false;if(t==='Fabled'&&!fabledCount())t='Bestiary';const changedTab=tab!==t;if(t==='Sanctuary'||tab==='Sanctuary')habitatOpen=null;if(changedTab){closeRelicDialog();formationPicked=false;formationMessage='';fieldSynergyOpen=null;if(tab==='Collection'){cancelRelease();releaseNotice=''}if(t==='Shop')shopNotice='';}tab=t;if(t!=='Hunt'){stopFabledIntro();stopAnimation();stopBattleSounds();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
-function render(){daily();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(BIGFOOT_PREVIEW?'Bigfoot animation test preview':HYBRID_PREVIEW?'New hybrid art test preview':NURSERY_PREVIEW?'Bloodlines nursery test preview':CARE_PREVIEW?'Creature care test preview':HABITAT_PREVIEW?'Sanctuary art test preview':WORLD_PREVIEW?'Living World test preview':SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
+function render(){daily();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(ACTOR_PREVIEW?'Creature animation test preview':HYBRID_PREVIEW?'New hybrid art test preview':NURSERY_PREVIEW?'Bloodlines nursery test preview':CARE_PREVIEW?'Creature care test preview':HABITAT_PREVIEW?'Sanctuary art test preview':WORLD_PREVIEW?'Living World test preview':SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
 function quest(k){daily();const entry=DAILY_QUESTS.find(q=>q[0]===k);if(entry&&P.daily[k]>=entry[2]&&!P.daily.claimed.includes(k)){P.daily.claimed.push(k);P.money+=entry[3];render();return true}return false}
 function train(i){if(!P.owned[i]||P.money<TRAIN_COST||phase==='fight'||P.pending)return false;daily();P.money-=TRAIN_COST;xp(i,TRAIN_XP);gainBond(P.owned[i],1);P.daily.training++;changed();return true}
 function manifest(i){const o=P.owned[i],c=EVOLUTION_COST[o?.m];if(!o||isFabled(i)||phase==='fight'||P.pending||o.m>=2||o.l<(o.m?6:3)||P.money<c)return false;P.money-=c;o.m++;changed();return true}
@@ -2091,23 +2093,31 @@ function motionPoint(u,now){
 }
 // Directional animation v0.37. These transient animation tracks consume the
 // existing visual timeline, never combat RNG, moves, stats or persistent saves.
-const ACTOR_ANIMATION_VERSION='037stride',ACTOR_TILE=192,ACTOR_ATLAS=ACTOR_TILE*4;
-const ACTOR_CLIPS={idle:[0,1],walk:[4,5,6,7],attack:[8,9,11],slam:[8,10,11],hurt:[2,3],death:[12,13,14,15]};
+const ACTOR_ANIMATION_VERSION='038cryptids',ACTOR_TILE=192,ACTOR_ATLAS=ACTOR_TILE*4;
+const ACTOR_CLIPS={idle:[0,1],walk:[4,5,6,7],attack:[8,9,11],slam:[8,10,11],omen:[8,10,11],feast:[8,10,11],hurt:[2,3],death:[12,13,14,15]};
 const ACTOR_DIRECTIONS=['front','back','right','left'];
-const ACTOR_ANIMATED=new Set([0]); // Only Bigfoot; other species retain existing motion.
+// Creature-specific action labels, silhouette behavior and signature cels.
+const ACTOR_PROFILES={
+ 0:{folder:'bigfoot',walkLabel:'Walk',attackLabel:'Strike',special:'slam',specialLabel:'Earthshaker',signature:0,idleSpan:1440,attackLunge:5},
+ 1:{folder:'mothman',walkLabel:'Fly',attackLabel:'Wing strike',special:'omen',specialLabel:'Omen of Ruin',signature:1,idleSpan:900,attackLunge:3},
+ 2:{folder:'chupacabra',walkLabel:'Stalk',attackLabel:'Bite',special:'feast',specialLabel:'Blood Feast',signature:2,idleSpan:1120,attackLunge:10}
+};
+const ACTOR_ANIMATED=new Set(Object.keys(ACTOR_PROFILES).map(Number)),ACTOR_ATLAS_CACHE_LIMIT=24;
 const actorAtlases=new Map(),actorVariantAtlases=new Map();
 const hasActorAnimation=u=>ACTOR_ANIMATED.has(u.i);
 function actorAtlasPath(u,direction){
- return 'assets/animations/bigfoot/'+formIndex(u)+'-'+(direction==='left'?'right':direction)+'.webp';
+ return 'assets/animations/'+ACTOR_PROFILES[u.i]?.folder+'/'+formIndex(u)+'-'+(direction==='left'?'right':direction)+'.webp';
 }
 function actorAtlas(u,direction){
  const path=actorAtlasPath(u,direction);
  if(!actorAtlases.has(path)){
+  if(actorAtlases.size>=ACTOR_ATLAS_CACHE_LIMIT)actorAtlases.delete(actorAtlases.keys().next().value);
   const im=new Image();actorAtlases.set(path,im);
   im.onload=()=>requestBattleDraw();im.onerror=()=>{im.actorFailed=true;requestBattleDraw()};
-  im.src=path+'?v='+ACTOR_ANIMATION_VERSION;
+  im.src=path+'?v='+(u.i===0?'037stride':ACTOR_ANIMATION_VERSION);
  }
- return actorAtlases.get(path);
+ const im=actorAtlases.get(path);actorAtlases.delete(path);actorAtlases.set(path,im);
+ return im;
 }
 function preloadActor(u){if(hasActorAnimation(u))for(const view of ['front','back','right'])actorAtlas(u,view)}
 function directionFromVector(dx,dy,prior='back'){
@@ -2135,88 +2145,105 @@ function recordActorTurn(u,dx,dy,at){
 }
 function actorDeathSpan(u){return u.visualDeathDuration??280}
 function actorDeathOpacity(u,now){const q=(now-u.visualDeathAt)/actorDeathSpan(u);return hasActorAnimation(u)?clamp((1-q)/.22,0,1):clamp(1-q,0,1)}
-function actorFrameFor(state,q){
+function actorFrameFor(state,q,u={i:0}){
  q=clamp(q,0,.999999);
- if(state==='attack')return q<.27?8:q<.62?9:11; // 45% basic damage impact is in extended fist cel
- if(state==='slam')return q<.44?8:q<.78?10:11; // 62% signature impact is the ground-contact cel
+ if(state==='attack')return D[u.i]?.range>1?(q<.38?8:q<.78?9:11):(q<.27?8:q<.62?9:11); // 45% melee / 62% ranged impact
+ if(['slam','omen','feast'].includes(state))return q<.44?8:q<.78?10:11; // 62% signature impact in unique cel
  const clip=ACTOR_CLIPS[state]||ACTOR_CLIPS.idle;
  return clip[Math.floor(q*clip.length)];
 }
+let actorPreviewSpecies=/(?:^|[?&])preview=mothman(?:&|$)/.test(window.location?.search||'')?1:/(?:^|[?&])preview=chupacabra(?:&|$)/.test(window.location?.search||'')?2:0;
 let actorPreviewState={direction:'back',state:'idle',at:0},actorPreviewActive=false;
 function actorPose(u,p,now,moving){
  if(!hasActorAnimation(u))return null;
- let direction=actorFacingAt(u,!u.hp&&u.visualDeathAt!=null?Math.min(now,u.visualDeathAt):now),state='idle',q=moving?(Math.max(0,now+(u.team?177:0))%1440)/1440:0;
- const demo=BIGFOOT_PREVIEW&&actorPreviewActive&&phase==='prep'&&!u.team;
+ const profile=ACTOR_PROFILES[u.i],idleSpan=profile.idleSpan;
+ let direction=actorFacingAt(u,!u.hp&&u.visualDeathAt!=null?Math.min(now,u.visualDeathAt):now),state='idle',q=moving?(Math.max(0,now+(u.team?177:0))%idleSpan)/idleSpan:0;
+ const demo=ACTOR_PREVIEW&&actorPreviewActive&&phase==='prep'&&!u.team&&u.i===actorPreviewSpecies;
  if(demo){
   direction=actorPreviewState.direction;
-  const t=Math.max(0,now-actorPreviewState.at),demoState=actorPreviewState.state,span={idle:1440,walk:720,attack:650,slam:850,hurt:360,death:900}[demoState];
+  const t=Math.max(0,now-actorPreviewState.at),demoState=actorPreviewState.state,span={idle:idleSpan,walk:u.i===1?540:720,attack:650,[profile.special]:850,hurt:360,death:900}[demoState];
   if(moving){
    state=demoState;
    if(state==='idle'||state==='walk')q=(t%span)/span;
    else if(state==='death')q=Math.min(.999,t/span);
    else if(t<span)q=t/span;
-   else{state='idle';q=(t%1440)/1440}
+   else{state='idle';q=(t%idleSpan)/idleSpan}
   }
  }else if(moving){
   const death=u.visualDeathAt;
   const action=currentVisual(u.visualActions,now),hit=currentVisual(u.visualHits,now);
   if(!u.hp&&death!=null&&now>=death){state='death';q=(now-death)/actorDeathSpan(u)}
   else if(hit?.kind==='damage'){state='hurt';q=(now-hit.at)/hit.duration}
-  else if(action){state=action.signatureId===0?'slam':'attack';q=(now-action.at)/action.duration}
+  else if(action){state=action.signatureId===profile.signature?profile.special:'attack';q=(now-action.at)/action.duration}
   else if(p.stride!=null){state='walk';q=p.stride}
  }
- const frame=actorFrameFor(state,q);
+ const frame=actorFrameFor(state,q,u);
  return {direction,state,frame,q,mirror:direction==='left'};
+}
+// Mothman's wing cels provide the movement. A small visual-only hovering
+// offset keeps his body above the contact shadow and settles on defeat.
+function actorFlightLift(u,pose,now,moving){
+ if(u.i!==1||!moving||!pose)return 0;
+ if(pose.state==='death')return pose.q>=1/3?0:-6*(1-clamp(pose.q*3,0,1));
+ return -5+Math.sin(now/185+u.team)*1.8;
 }
 function actorFrameImage(c,u,pose,size,kDepth){
  const im=actorAtlas(u,pose.direction);
- if(im.actorFailed||!im.complete||im.naturalWidth!==ACTOR_ATLAS||im.naturalHeight!==ACTOR_ATLAS)return false;
+ if(!im||im.actorFailed||!im.complete||im.naturalWidth!==ACTOR_ATLAS||im.naturalHeight!==ACTOR_ATLAS)return false;
  const path=actorAtlasPath(u,pose.direction);
- const art=variantCanvas(im,u,path,actorVariantAtlases,9);
+ const art=variantCanvas(im,u,path,actorVariantAtlases,12);
  c.save();c.imageSmoothingEnabled=false;
  if(art===im)c.filter=spriteFilter(u);
  if(pose.mirror)c.scale(-1,1);
  c.drawImage(art,(pose.frame%4)*ACTOR_TILE,Math.floor(pose.frame/4)*ACTOR_TILE,ACTOR_TILE,ACTOR_TILE,-size/2,-size+3*kDepth,size,size);
  c.restore();return true;
 }
-function bigfootDemoControls(){
- if(!BIGFOOT_PREVIEW||phase!=='prep'||!P.owned[0])return '';
+function actorDemoControls(){
+ if(!ACTOR_PREVIEW||phase!=='prep'||!P.owned[actorPreviewSpecies])return '';
+ const i=actorPreviewSpecies,profile=ACTOR_PROFILES[i],name=D[i].name;
  const options=(values,active,handler)=>values.map(([id,label])=>'<button type="button" class="'+(id===active?'tab-current':'')+'" aria-pressed="'+(id===active)+'" onclick="'+handler+'(\''+id+'\')">'+label+'</button>').join('');
- return '<section class="panel actor-lab"><h3>Bigfoot animation workshop</h3><p class="hint">Select a form, direction and animation. Preview the same sprite at a larger scale, then begin hunt for real movement, targeting, damage and defeat.</p><div class="actor-lab-stage"><canvas id="actor-lab-preview" width="256" height="256" aria-label="Bigfoot animation preview"></canvas></div>'+
- '<div class="actor-lab-row"><b>Evolution</b><div>'+options([['0','I · Emergent'],['1','II · Awakened'],['2','III · Ascendant']],String(formIndex(P.owned[0])),'setBigfootDemoForm')+'</div></div>'+
- '<div class="actor-lab-row"><b>Facing</b><div>'+options([['front','Front'],['back','Back'],['left','Left'],['right','Right']],actorPreviewState.direction,'setBigfootDemoDirection')+'</div></div>'+
- '<div class="actor-lab-row"><b>Action</b><div>'+options([['idle','Idle'],['walk','Walk'],['attack','Strike'],['slam','Earthshaker'],['hurt','Hurt'],['death','Defeat']],actorPreviewState.state,'setBigfootDemoState')+'</div></div>'+
- '<div class="actor-lab-actions"><button onclick="replayBigfootDemo()">Replay animation</button><button onclick="resetBigfootDemo()">Battle stance</button></div><small id="actor-lab-status">'+(motionReduced()?'Reduced motion is on; enable full battle motion in Settings to play clips.':actorPreviewActive?'Showing '+actorPreviewState.state+' · '+actorPreviewState.direction:'Ready for combat')+'</small></section>';
+ return '<section class="panel actor-lab"><h3>'+name+' animation workshop</h3><p class="hint">Choose a creature, form, direction and action. Preview the same battle sprite at a larger scale, or begin a real test hunt.</p><div class="actor-lab-stage"><canvas id="actor-lab-preview" width="256" height="256" aria-label="'+name+' animation preview"></canvas></div>'+
+ '<div class="actor-lab-row"><b>Creature</b><div>'+options(Object.keys(ACTOR_PROFILES).map(id=>[id,D[id].name]),String(i),'setActorDemoSpecies')+'</div></div>'+
+ '<div class="actor-lab-row"><b>Evolution</b><div>'+options([['0','I · Emergent'],['1','II · Awakened'],['2','III · Ascendant']],String(formIndex(P.owned[i])),'setActorDemoForm')+'</div></div>'+
+ '<div class="actor-lab-row"><b>Facing</b><div>'+options([['front','Front'],['back','Back'],['left','Left'],['right','Right']],actorPreviewState.direction,'setActorDemoDirection')+'</div></div>'+
+ '<div class="actor-lab-row"><b>Action</b><div>'+options([['idle','Idle'],['walk',profile.walkLabel],['attack',profile.attackLabel],[profile.special,profile.specialLabel],['hurt','Hurt'],['death','Defeat']],actorPreviewState.state,'setActorDemoState')+'</div></div>'+
+ '<div class="actor-lab-actions"><button onclick="replayActorDemo()">Replay animation</button><button onclick="resetActorDemo()">Battle stance</button></div><small id="actor-lab-status">'+(motionReduced()?'Reduced motion is on; enable full battle motion in Settings to play clips.':actorPreviewActive?'Showing '+actorPreviewState.state+' · '+actorPreviewState.direction:'Ready for combat')+'</small></section>';
 }
 function paintActorLab(now,moving){
- if(!BIGFOOT_PREVIEW||phase!=='prep')return;
+ if(!ACTOR_PREVIEW||phase!=='prep')return;
  const cv=$('actor-lab-preview');if(!cv?.getContext)return;
- const u=units.find(u=>u.i===0&&!u.team)||{i:0,team:0,m:P.owned[0]?.m??0,hp:1};
+ const i=actorPreviewSpecies,u=units.find(u=>u.i===i&&!u.team)||{i,team:0,m:P.owned[i]?.m??0,hp:1};
  const pose=actorPose(u,{},now,moving),c=cv.getContext('2d');if(!pose||!c)return;
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,256,256);
- c.save();c.translate(128,235);
- if(!actorFrameImage(c,u,pose,218,1)){const im=sprite(0,formIndex(u));if(im.complete&&im.naturalWidth){c.imageSmoothingEnabled=false;c.drawImage(im,-109,-218,218,218)}}
+ c.save();c.translate(128,235+actorFlightLift(u,pose,now,moving)*3);
+ if(!actorFrameImage(c,u,pose,218,1)){const im=sprite(i,formIndex(u));if(im.complete&&im.naturalWidth){c.imageSmoothingEnabled=false;c.drawImage(im,-109,-218,218,218)}}
  c.restore();
 }
-function refreshBigfootDemo(){
- if(tab!=='Hunt'||!BIGFOOT_PREVIEW||phase!=='prep')return;
- const el=$('actor-lab-container');if(el)el.innerHTML=bigfootDemoControls();
+function refreshActorDemo(){
+ if(tab!=='Hunt'||!ACTOR_PREVIEW||phase!=='prep')return;
+ const el=$('actor-lab-container');if(el)el.innerHTML=actorDemoControls();
  requestBattleDraw();
 }
-function setBigfootDemoForm(m){
- if(!BIGFOOT_PREVIEW||phase!=='prep'||!['0','1','2'].includes(String(m))||!P.owned[0])return false;
- P.owned[0].m=Number(m);setup(false);actorPreviewActive=true;actorPreviewState.at=performance.now();render();return true;
+function setActorDemoSpecies(value){
+ const i=Number(value);if(!ACTOR_PREVIEW||phase!=='prep'||!Number.isInteger(i)||!ACTOR_PROFILES[i]||!P.owned[i])return false;
+ actorPreviewSpecies=i;selected=i;P.team=[{i,r:5,c:3}];actorPreviewActive=true;actorPreviewState={direction:'back',state:'idle',at:performance.now()};setup(false);render();return true;
 }
-function setBigfootDemoDirection(direction){
- if(!BIGFOOT_PREVIEW||phase!=='prep'||!ACTOR_DIRECTIONS.includes(direction))return false;
- actorPreviewActive=true;actorPreviewState.direction=direction;actorPreviewState.at=performance.now();refreshBigfootDemo();return true;
+function setActorDemoForm(m){
+ const i=actorPreviewSpecies;
+ if(!ACTOR_PREVIEW||phase!=='prep'||!['0','1','2'].includes(String(m))||!P.owned[i])return false;
+ P.owned[i].m=Number(m);setup(false);actorPreviewActive=true;actorPreviewState.at=performance.now();render();return true;
 }
-function setBigfootDemoState(state){
- if(!BIGFOOT_PREVIEW||phase!=='prep'||!Object.hasOwn(ACTOR_CLIPS,state))return false;
- actorPreviewActive=true;actorPreviewState.state=state;actorPreviewState.at=performance.now();refreshBigfootDemo();return true;
+function setActorDemoDirection(direction){
+ if(!ACTOR_PREVIEW||phase!=='prep'||!ACTOR_DIRECTIONS.includes(direction))return false;
+ actorPreviewActive=true;actorPreviewState.direction=direction;actorPreviewState.at=performance.now();refreshActorDemo();return true;
 }
-function replayBigfootDemo(){if(!BIGFOOT_PREVIEW||phase!=='prep')return;actorPreviewActive=true;actorPreviewState.at=performance.now();refreshBigfootDemo()}
-function resetBigfootDemo(){if(!BIGFOOT_PREVIEW||phase!=='prep')return;actorPreviewActive=false;actorPreviewState={direction:'back',state:'idle',at:performance.now()};refreshBigfootDemo()}
+function setActorDemoState(state){
+ const profile=ACTOR_PROFILES[actorPreviewSpecies];
+ if(!ACTOR_PREVIEW||phase!=='prep'||!['idle','walk','attack',profile.special,'hurt','death'].includes(state))return false;
+ actorPreviewActive=true;actorPreviewState.state=state;actorPreviewState.at=performance.now();refreshActorDemo();return true;
+}
+function replayActorDemo(){if(!ACTOR_PREVIEW||phase!=='prep')return;actorPreviewActive=true;actorPreviewState.at=performance.now();refreshActorDemo()}
+function resetActorDemo(){if(!ACTOR_PREVIEW||phase!=='prep')return;actorPreviewActive=false;actorPreviewState={direction:'back',state:'idle',at:performance.now()};refreshActorDemo()}
 
 function stepVisual(u,r,c){
  const at=visualTime(),dest=point({i:u.i,r,c}),p=motionPoint(u,at),moveDuration=visualDuration||650/speed*.78;
@@ -2581,14 +2608,16 @@ function draw(now=performance.now()){
       if(hit&&hit.kind==='damage'){const k=(now-hit.at)/hit.duration;shiftX+=Math.sin(k*Math.PI*3)*2.8*(1-k)}
 
     }
-    if(actorReady&&moving&&actor.state==='attack'){
-     // Keep a tiny step-in while the articulated arm performs the strike.
-     const a=currentVisual(u.visualActions,now);if(a){const len=Math.hypot(a.dx,a.dy)||1,lunge=Math.sin(actor.q*Math.PI)*5;shiftX=lunge*a.dx/len;shiftY=lunge*a.dy/len}
+    if(actorReady&&moving){
+     bob=actorFlightLift(u,actor,now,moving)*kDepth;
+     if(actor.state==='attack'||actor.state==='feast'){
+      const a=currentVisual(u.visualActions,now);if(a){const len=Math.hypot(a.dx,a.dy)||1,lunge=Math.sin(actor.q*Math.PI)*(actor.state==='feast'?12:ACTOR_PROFILES[u.i].attackLunge);shiftX=lunge*a.dx/len;shiftY=lunge*a.dy/len}
+     }
     }
     unitShadow(c,u,x+shiftX,footY+shiftY,kDepth*formScale);if(isFabled(u.i))drawFabledUnitAura(c,u,x+shiftX,y+shiftY,kDepth,now,moving);drawVariantAura(c,u,x+shiftX,footY+shiftY,kDepth*formScale,now,moving);
     let im=sprite(u.i,u.m||0);
     if(isHybrid(u.i)&&!hybridArtReady(u.i)){const d=D[u.i],other=sprite(d.parents[1],u.m||0);c.save();c.translate(x,footY);c.scale(kDepth*formScale,kDepth*formScale);c.fillStyle='#182b3b';c.strokeStyle='#c7a879';c.lineWidth=1.5;c.beginPath();c.ellipse(0,-26,24,23,0,0,Math.PI*2);c.fill();c.stroke();if(im.complete&&im.naturalWidth){const art=styledSprite(im,u,spritePath(d.parents[0],u.m||0));c.filter=art===im?spriteFilter(u):'none';c.drawImage(art,-21,-48,31,31)}if(other.complete&&other.naturalWidth){const art=styledSprite(other,u,spritePath(d.parents[1],u.m||0));c.filter=art===other?spriteFilter(u):'none';c.drawImage(art,-2,-29,28,28)}c.restore()}
-    else if(actorReady){c.save();c.translate(x+shiftX,footY+shiftY);actorFrameImage(c,u,actor,size,kDepth);c.restore()}
+    else if(actorReady){c.save();c.translate(x+shiftX,footY+shiftY+bob);actorFrameImage(c,u,actor,size,kDepth);c.restore()}
     else if(im.complete&&im.naturalWidth){c.save();c.translate(x+shiftX,footY+bob+shiftY);c.rotate(angle);c.scale(sx,sy);const art=styledSprite(im,u);if(art===im)c.filter=spriteFilter(u);if(isFabled(u.i))c.imageSmoothingEnabled=true;c.drawImage(art,-size/2,-size+3*kDepth,size,size);c.restore();}
     else {c.font=Math.round(22*formScale*kDepth)+'px sans-serif';c.textAlign='center';c.fillText(D[u.i].art,x,footY-9);}
     const hit=currentVisual(u.visualHits,now);
@@ -2721,7 +2750,7 @@ function tick(){if(phase!=='fight')return;round++;const at=performance.now(),int
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
 
-function start(){if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!fabledEvent()&&!BIGFOOT_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render()}
+function start(){if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render()}
 function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits,u.visualHealth])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio;if(u.visualDeathDuration!=null)u.visualDeathDuration*=ratio;for(const turn of u.visualTurns||[])turn.at=now+(turn.at-now)*ratio;for(const v of Object.values(u.conditions))if(v.visibleAt>now)v.visibleAt=now+(v.visibleAt-now)*ratio}stopBattleSounds();for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
 function faster(){const previous=speed;speed=speed%3+1;if(phase==='fight'){retimeVisuals(previous,speed);clearInterval(timer);timer=setInterval(tick,650/speed);const b=$('battle-speed');if(b)b.textContent=speed+'×';updateCombatHud()}else render()}
 function reset(){if(P.pending||phase==='fight')return;phase='prep';delete P.defeatReport;round=0;logs=[];setup();render()}
@@ -2801,7 +2830,7 @@ function updateCombatHud(){
 
 function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimation();view.innerHTML=fabledIntroPanel();$('fabled-enter')?.focus?.({preventScroll:true});typeFabledIntro();return}stopFabledIntro();if(!formationEditable()){formationPicked=false;formationMessage=''}if(!fabledEvent()&&realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=`${victoryPanel(P.pending)}<h3 class="result-capture-heading">${P.pending.result?'Capture result':'Capture opportunity'}</h3><div id="reward"></div>${resultCombatRecap(P.pending.report)}`;stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=defeatPanel(P.defeatReport);stopAnimation();return;}view.innerHTML=`${fabledEvent()?fabledEncounterHeader():realmEncounterHeader()||fieldEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
  ${motionPanel()}${formationEditable()?formationStatus():''}<div class="battle-scene"><div class="battle-layers"><canvas id="terrain" width="550" height="435" aria-hidden="true"></canvas><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}"></canvas><div id="field-synergies" class="field-synergies">${fieldSynergyMarkup()}</div></div>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone</span></div>':''}${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button id="begin-hunt" class="primary" ')}${btn(speed+'×','faster()').replace('<button ','<button id="battle-speed" ')}</div></div>
- ${BIGFOOT_PREVIEW&&phase==='prep'?'<div id="actor-lab-container">'+bigfootDemoControls()+'</div>':''}${formationEditable()?deploymentPanel():''}<div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
+ ${ACTOR_PREVIEW&&phase==='prep'?'<div id="actor-lab-container">'+actorDemoControls()+'</div>':''}${formationEditable()?deploymentPanel():''}<div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
  <details class="panel combat-details" ${phase==='fight'?'open':''}><summary>Battle status</summary><div id="combat-hud" class="combat-hud"></div>${statusLegend()}</details>
  <div id="formation-synergy">${synergyPanel()}</div>`;units.forEach(preloadActor);restartMotion();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
 function captureOdds(i,trapId=seal){const p=P.pending,w=p?.capture?.[i]?.weakness||0,c=p?.capture?.[i]?.condition||0,trap=TRAPS.find(t=>t.id===trapId)||TRAPS[0],base=odds[D[i].rarity],mastery=fieldCaptureBonus(i,p),extra=trap.guaranteed?Math.max(0,100-base-w-c-mastery):trap.bonus(i,w);return {base,w,c,extra,mastery,chance:trap.guaranteed?100:Math.min(95,base+w+c+mastery+extra),trap}}
@@ -2901,11 +2930,13 @@ if(HYBRID_PREVIEW){
   const o=P.owned[d.id];o.l=Math.max(6,o.l);o.m=0;o.variant='natural';o.anomaly=false;
  }
 }
-if(BIGFOOT_PREVIEW){
+if(ACTOR_PREVIEW){
  P.pending=null;delete P.defeatReport;delete P.fabledEvent;if(P.realms)P.realms.active=null;if(P.fieldNotes)P.fieldNotes.active=null;
- if(!P.owned[0])addIndividual(0,{l:6,x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100],variant:'natural',anomaly:false});
- Object.assign(P.owned[0],{l:6,m:0,e:-1,anomaly:false,variant:'natural'});
- P.team=[{i:0,r:5,c:3}];P.stage=1;phase='prep';tab='Hunt';area=0;replay=true;endless=false;selected=0;
+ for(const i of ACTOR_ANIMATED){
+  if(!P.owned[i])addIndividual(i,{l:6,x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100],variant:'natural',anomaly:false});
+  Object.assign(P.owned[i],{l:6,m:0,e:-1,anomaly:false,variant:'natural'});
+ }
+ P.team=[{i:actorPreviewSpecies,r:5,c:3}];P.stage=1;phase='prep';tab='Hunt';area=0;replay=true;endless=false;selected=actorPreviewSpecies;
  actorPreviewActive=true;actorPreviewState.at=performance.now();
 }
 if(realmActive()){area=realmActive().region;replay=true;}else if(fieldEncounter()){area=fieldEncounter().region;replay=true;endless=false;}if(P.pending){area=P.pending.area;replay=P.pending.replay;choice=P.pending.ids.includes(P.pending.selected)?P.pending.selected:P.pending.ids[0];seal=aidById(P.pending.trap)&&aidQuantity(P.pending.trap)>0?P.pending.trap:0;if(!P.pending.result&&P.pending.trap&&!seal)P.pending.trap=0}else if(P.defeatReport){area=P.defeatReport.area;replay=!!P.defeatReport.replay;endless=!!P.defeatReport.endless;weather=P.defeatReport.weather??0}setup(!P.defeatReport);habitats.forEach((_,j)=>{if(habitatBuilt(j)&&!P.habitatMeta?.[j])settleHabitat(j)});render();
