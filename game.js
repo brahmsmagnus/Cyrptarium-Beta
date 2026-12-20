@@ -19,7 +19,7 @@ const CARE_PREVIEW=/(?:^|[?&])preview=care(?:&|$)/.test(window.location?.search|
 const NURSERY_PREVIEW=/(?:^|[?&])preview=nursery(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW;
 const HYBRID_PREVIEW=/(?:^|[?&])preview=hybrids(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW;
 const BIGFOOT_PREVIEW=/(?:^|[?&])preview=bigfoot(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
-const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee|kitsune|flatwoods-monster|cerberus)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
+const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee|kitsune|flatwoods-monster|cerberus|hydra|kraken|phoenix)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
 const ACTOR_PREVIEW=BIGFOOT_PREVIEW||NEW_ACTOR_PREVIEW;
 const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW||NURSERY_PREVIEW||HYBRID_PREVIEW||ACTOR_PREVIEW;
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
@@ -2100,6 +2100,9 @@ const ACTOR_DIRECTIONS=['front','back','right','left'];
 // per form (three genuinely illustrated evolution bands per direction).
 // A new species only needs a profile and three compact directional sheets.
 const ACTOR_TEMPLATES={
+ serpent:{idleSpan:1460,walkSpan:730,attackLunge:10,castLunge:2,walkLift:1,castLift:4,idleLift:0},
+ cephalopod:{idleSpan:1300,walkSpan:780,attackLunge:8,castLunge:5,walkLift:3,castLift:7,idleLift:1},
+ firebird:{idleSpan:870,walkSpan:560,attackLunge:9,castLunge:1,walkLift:6,castLift:10,idleLift:3},
  fox:{idleSpan:1270,walkSpan:540,attackLunge:10,castLunge:3,walkLift:3,castLift:5,idleLift:0},
  hover:{idleSpan:1810,walkSpan:810,attackLunge:6,castLunge:1,walkLift:2,castLift:7,idleLift:2.5},
  hound:{idleSpan:1530,walkSpan:720,attackLunge:13,castLunge:6,walkLift:2,castLift:3,idleLift:0},
@@ -2126,6 +2129,9 @@ const ACTOR_PROFILES={
  9:{...packedActor('kitsune','fox',9,'mirage','Bound','Claw strike'),version:'044mirage'},
  10:{...packedActor('flatwoods-monster','hover',10,'signal','Hover','Claw swipe'),version:'044mirage'},
  11:{...packedActor('cerberus','hound',11,'gate','Charge','Triple bite'),version:'044mirage'},
+ 12:{...packedActor('hydra','serpent',12,'regrowth','Slither','Fang strike'),version:'045ember'},
+ 13:{...packedActor('kraken','cephalopod',13,'grasp','Swim','Tentacle lash'),version:'045ember'},
+ 14:{...packedActor('phoenix','firebird',14,'renewal','Fly','Talon strike'),version:'045ember'},
  8:{...packedActor('nessie','aquatic',8,'tide','Swim','Neck lunge'),version:'041nessie'}
 };
 const ACTOR_ANIMATED=new Set(Object.keys(ACTOR_PROFILES).map(Number)),ACTOR_ATLAS_CACHE_LIMIT=24;
@@ -2223,6 +2229,7 @@ function actorPose(u,p,now,moving){
   const action=currentVisual(u.visualActions,now),hit=currentImpact(u.visualHits,now);
   if(!u.hp&&death!=null&&now>=death){state='death';q=(now-death)/actorDeathSpan(u)}
   else if(hit?.kind==='damage'){state='hurt';q=(now-hit.at)/hit.duration}
+  else if(hit?.kind==='rebirth'){state=profile.special;q=(now-hit.at)/hit.duration}
   else if(action){state=action.signatureId===profile.signature?profile.special:'attack';q=(now-action.at)/action.duration}
   else if(p.stride!=null){state='walk';q=p.stride}
  }
@@ -2776,7 +2783,7 @@ function hurt(u,n,basic=false,source=null,type='physical',opts={}){
  const actual=Math.min(u.hp,Math.max(0,damage));u.hp=Math.max(0,u.hp-actual);if(source)source.damageDone+=actual;
  if(actual>0){visualHealthChange(u,beforeHP,u.hp);battleSound(critical?'critical':'damage');mana(u,7);impactVisual(u,'damage');floater(u,(critical?'✦ ':'')+Math.max(1,Math.round(actual)),critical?'#ffe09c':'#ff9f98')}else if(blocked>0){battleSound('block');floater(u,'BLOCK','#b3d6ff')};
  if(u.hp>0){u.minLiving=Math.min(u.minLiving,u.hp/u.max);const ward=relicEffect(u,'lowShield');if(actual>0&&ward&&!u.relicTriggered&&u.hp/u.max<=ward.threshold){u.relicTriggered=true;u.shield=Math.min(u.max*.5,Math.max(u.shield,u.max*ward.amount));u.shieldUntil=Math.max(u.shieldUntil,round+ward.duration);impactVisual(u,'heal');relicProc(u,ward)}}
- if(!u.hp&&u.i===14&&!u.revived){u.revived=true;u.hp=u.max*.35;visualHealthChange(u,0,u.hp,(visualImpactAt??visualTime())+100/speed,'heal');battleSound('rebirth');u.shield=0;u.conditions={};u.minLiving=Math.min(u.minLiving,.35);log('Phoenix rises from the ashes');floater(u,'REBIRTH','#ffd36d')}
+ if(!u.hp&&u.i===14&&!u.revived){u.revived=true;u.hp=u.max*.35;if(!motionReduced()&&tab==='Hunt'){const hits=u.visualHits??=[];hits.push({kind:'rebirth',at:(visualImpactAt??visualTime())+260/speed,duration:440/speed})}visualHealthChange(u,0,u.hp,(visualImpactAt??visualTime())+100/speed,'heal');battleSound('rebirth');u.shield=0;u.conditions={};u.minLiving=Math.min(u.minLiving,.35);log('Phoenix rises from the ashes');floater(u,'REBIRTH','#ffd36d')}
  if(!u.hp&&!motionReduced()&&tab==='Hunt'){u.visualDeathAt=visualImpactAt??visualTime();if(hasActorAnimation(u))u.visualDeathDuration=780/speed;}
  return actual;
 }
