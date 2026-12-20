@@ -26,6 +26,13 @@ const {session}=require('./living-smoke.cjs');
  }finally{fs.rmSync(tmp,{recursive:true,force:true})}
  // Directly exercise the reported Awakened rear breathing pose in the live selection code.
  const s=session(null,false,null,'nessie'),r=s.run;
+ // Every compact actor since the review workflow began must have a complete review matching its current assets.
+ for(const id of r("[...ACTOR_ANIMATED].filter(i=>actorPacked({i})&&i!==4&&i!==5)")){
+  const slug=r("ACTOR_PROFILES["+id+"].folder"),dir=path.resolve("assets/animations",slug);
+  const record=JSON.parse(fs.readFileSync(path.join(dir,"ART-REVIEW.json"),"utf8"));
+  assert.equal(record.speciesId,id);assert.equal(record.slug,slug);
+  assert(validateCompactApproval(record,dir),slug);
+ }
  assert.equal(r('ACTOR_PROFILES[8].version'),'041nessie');
  r('setActorDemoForm(1);setActorDemoDirection("back");setActorDemoState("idle");draw(performance.now()+900)');
  assert(s.draws.some(d=>d[0].asset==='assets/animations/nessie/packed-back.webp'&&d[1]===192&&d[2]===384));
