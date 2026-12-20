@@ -5,10 +5,10 @@ run("go('Hunt')");
 assert.match(s.elements.view.innerHTML,/id="terrain"[^>]*aria-hidden="true"/);
 assert.equal(s.elements.terrain.width,780);assert.equal(s.elements.board.width,780);
 const terrainBefore=s.draws.filter(([im])=>im.asset?.includes('/hd-')).length;
-const beforeDraws=s.draws.filter(([im])=>im.asset==='assets/living/00.webp').length;
+const beforeDraws=s.draws.filter(([im])=>im.asset==='assets/animations/bigfoot/0-back.webp').length;
 run('clearFrameClock()');
 for(let i=0;i<60;i++){s.advance(1000/60);run('renderFrame(performance.now())')}
-assert.equal(s.draws.filter(([im])=>im.asset==='assets/living/00.webp').length-beforeDraws,60,'60 simulated 60Hz callbacks paint the same creature 60 times');
+assert.equal(s.draws.filter(([im])=>im.asset==='assets/animations/bigfoot/0-back.webp').length-beforeDraws,60,'60 simulated 60Hz callbacks paint the same creature 60 times');
 assert.equal(s.draws.filter(([im])=>im.asset?.includes('/hd-')).length,terrainBefore,'static terrain should not repaint per animation frame');
 run('weather=(weather+1)%6;draw()');
 assert.equal(s.draws.filter(([im])=>im.asset?.includes('/hd-')).length,terrainBefore+1,'weather change invalidates ground');

@@ -1,0 +1,13 @@
+/* Animation workshop: visible only in the isolated Bigfoot test URL. */
+.actor-lab{margin:10px 0;padding:12px}
+.actor-lab h3{color:#f4d29a;margin:0 0 7px}
+.actor-lab p{margin:0 0 10px}
+.actor-lab-row{margin:10px 0}
+.actor-lab-row>b{display:block;color:#e7c997;font-size:13px;margin-bottom:5px}
+.actor-lab-row>div,.actor-lab-actions{display:flex;flex-wrap:wrap;gap:5px}
+#view .actor-lab-row button,#view .actor-lab-actions button{flex:1 1 80px;min-height:44px;padding:7px 6px;font-size:13px}
+#view .actor-lab button[aria-pressed=true]{background:var(--metal-fill);color:#22142b;border-color:#f6d594}
+.actor-lab>small{display:block;margin-top:9px;color:#d6bfda;font-size:12px}
+@media(max-width:360px){#view .actor-lab-row button{font-size:12px}}
+.actor-lab-stage{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 88%,#513a5870,#180f2455 47%,#120c1a 78%);border:1px solid #715681;box-shadow:inset 0 0 0 2px #100a17}
+.actor-lab-stage canvas{display:block;width:min(100%,220px);height:auto;aspect-ratio:1;image-rendering:pixelated}

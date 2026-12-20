@@ -8,7 +8,7 @@ for(let i=0;i<28;i++)for(let m=1;m<=2;m++){const p=run('spritePath('+i+','+m+')'
 run('P.owned[0].trait=0;P.owned[0].genes=[100,100];let base=combatStats(0,P.owned[0]);P.owned[0].extraGenes=[120,110,115,120];P.owned[0].passive="focus";P.owned[0].bond=100;let buff=combatStats(0,P.owned[0])');
 for(const f of ['max','atk','armor','resist','as','crit','dodge','abilityPower','healPower','startMana'])assert(run('buff.'+f+'>base.'+f),f);
 assert.equal(run('buff.startMana'),14);
-run('P.money=1000;P.owned[0].l=6;manifest(0);manifest(0);go("Bestiary")');assert.match(s.elements.view.innerHTML,/00-2.webp/);assert.equal(run('P.owned[0].m'),2);run('go("Hunt")');assert(s.draws.some(d=>d[0].asset==='assets/evolved/00-2.webp'));
+run('P.money=1000;P.owned[0].l=6;manifest(0);manifest(0);go("Bestiary")');assert.match(s.elements.view.innerHTML,/00-2.webp/);assert.equal(run('P.owned[0].m'),2);run('go("Hunt")');assert(s.draws.some(d=>d[0].asset==='assets/animations/bigfoot/2-back.webp'));
 run('let a=P.owned[0].uid,b=P.owned[1].uid;P.owned[0].variant="gilded";P.owned[0].passive="ironhide";P.owned[0].genes=[110,110];P.owned[1].genes=[100,100];P.owned[1].extraGenes=[100,100,100,100];go("Sanctuary")');
 assert.match(s.elements.view.innerHTML,/80% compatibility/);assert.match(s.elements.view.innerHTML,/Vitality/);assert.match(s.elements.view.innerHTML,/Mysticism/);
 run('let money=P.money;breed(a,a)');assert.equal(run('P.money===money'),true);assert.equal(run('P.eggs.length'),0);
