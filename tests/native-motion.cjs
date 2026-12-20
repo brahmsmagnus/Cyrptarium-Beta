@@ -2,7 +2,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),crypto=require('crypto');
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 (async()=>{
- const assets=new Map();const files=['assets/arenas','assets/arena-props','assets/living','assets/evolved','assets/relics','assets/animations/bigfoot','assets/animations/mothman','assets/animations/chupacabra'].flatMap(dir=>fs.readdirSync(dir).filter(f=>f.endsWith('.webp')).map(f=>dir+'/'+f));
+ const assets=new Map();const files=['assets/arenas','assets/arena-props','assets/living','assets/evolved','assets/relics','assets/animations/bigfoot','assets/animations/mothman','assets/animations/chupacabra','assets/animations/jersey-devil','assets/animations/black-shuck','assets/animations/nessie'].flatMap(dir=>fs.readdirSync(dir).filter(f=>f.endsWith('.webp')).map(f=>dir+'/'+f));
  await Promise.all(files.map(async f=>{let im=await loadImage(f);assets.set(f,im)}));
  const elements={},saved=new Map();
  const el=id=>elements[id]??=Object.assign(id==='board'||id==='terrain'?createCanvas(780,617):{}, {innerHTML:'',textContent:'',getBoundingClientRect:()=>({width:390,height:309,left:0,top:0})});
@@ -49,5 +49,16 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas');
  }
  assert.equal(hashes.size,6);console.log('Native raster: all five named variant palettes plus anomaly change real sprite pixels and the battle overlay, preserving transparency.');
  if(process.env.CRYPTARIUM_CARD_PREVIEW){const bg=await loadImage('assets/card-scenes/00.webp'),preview=createCanvas(570,394),pc=preview.getContext('2d'),colors=['#e8edf0','#ffd36a','#92d9ff','#cc9dff','#ff778d','#78eee7'];for(let k=0;k<cards.length;k++){const {v,colored}=cards[k],x=k%3*190,y=Math.floor(k/3)*197;pc.fillStyle='#101a20';pc.fillRect(x,y,190,197);pc.strokeStyle=colors[k];pc.lineWidth=2;pc.strokeRect(x+3,y+3,184,191);pc.drawImage(bg,(bg.width-bg.height)/2,0,bg.height,bg.height,x+8,y+8,174,156);pc.fillStyle='rgba(9,14,18,.15)';pc.fillRect(x+8,y+8,174,156);pc.drawImage(colored,x+33,y+24,124,124);pc.fillStyle=colors[k];pc.font='bold 13px sans-serif';pc.textAlign='center';pc.fillText(v.toUpperCase(),x+95,y+181)}fs.writeFileSync(process.env.CRYPTARIUM_CARD_PREVIEW,preview.toBuffer('image/png'));}
+
+ // Compact creatures use real sprite pixels in all three bands on the live arena.
+ run('for(const [i,m] of [[4,0],[5,1],[8,2]]){if(!P.owned[i])addIndividual(i,{l:6,x:0,m,e:-1,variant:"natural"});Object.assign(P.owned[i],{m,e:-1,variant:"natural",anomaly:false})}P.team=[{i:4,r:4,c:1},{i:5,r:4,c:3},{i:8,r:4,c:5}];setup(false);motionMode="reduced";draw(2100)');
+ assert.deepEqual(JSON.parse(run('JSON.stringify(units.filter(u=>!u.team).map(u=>[u.i,u.m]))')),[[4,0],[5,1],[8,2]]);
+ const compactNatural=sample();
+ run('P.owned[5].variant="gilded";setup(false);draw(2100)');
+ assert(fraction(compactNatural,sample())>.0006,'compact palette changes real battle pixels');
+ run('motionMode="full";phase="fight";visualAt=2100;visualDuration=500;for(const u of units.filter(u=>!u.team))actVisual(u,units.find(v=>v.team),"attack");visualAt=null;visualDuration=0;draw(2325)');
+ assert(fraction(compactNatural,sample())>.002,'compact actors animate on battle canvas');
+ if(process.env.CRYPTARIUM_PACKED_PREVIEW){const composite=createCanvas(cv.width,cv.height),cc=composite.getContext('2d');cc.drawImage(elements.terrain,0,0);cc.drawImage(elements.board,0,0);fs.writeFileSync(process.env.CRYPTARIUM_PACKED_PREVIEW,composite.toBuffer('image/png'))}
+ console.log('Native raster: compact species render in all three evolution bands, animate on the arena and retain variant coloration.');
 
 })().catch(e=>{console.error(e);process.exit(1)});

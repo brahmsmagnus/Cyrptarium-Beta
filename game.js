@@ -19,7 +19,7 @@ const CARE_PREVIEW=/(?:^|[?&])preview=care(?:&|$)/.test(window.location?.search|
 const NURSERY_PREVIEW=/(?:^|[?&])preview=nursery(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW;
 const HYBRID_PREVIEW=/(?:^|[?&])preview=hybrids(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW;
 const BIGFOOT_PREVIEW=/(?:^|[?&])preview=bigfoot(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
-const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
+const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
 const ACTOR_PREVIEW=BIGFOOT_PREVIEW||NEW_ACTOR_PREVIEW;
 const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW||NURSERY_PREVIEW||HYBRID_PREVIEW||ACTOR_PREVIEW;
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
@@ -2093,28 +2093,50 @@ function motionPoint(u,now){
 }
 // Directional animation v0.37. These transient animation tracks consume the
 // existing visual timeline, never combat RNG, moves, stats or persistent saves.
-const ACTOR_ANIMATION_VERSION='038cryptids',ACTOR_TILE=192,ACTOR_ATLAS=ACTOR_TILE*4;
+const ACTOR_ANIMATION_VERSION='039engine',ACTOR_TILE=192,ACTOR_ATLAS=ACTOR_TILE*4;
 const ACTOR_CLIPS={idle:[0,1],walk:[4,5,6,7],attack:[8,9,11],slam:[8,10,11],omen:[8,10,11],feast:[8,10,11],hurt:[2,3],death:[12,13,14,15]};
 const ACTOR_DIRECTIONS=['front','back','right','left'];
-// Creature-specific action labels, silhouette behavior and signature cels.
+// Two compatible atlas layouts: legacy 16 cels per form and compact 8 cels
+// per form (three genuinely illustrated evolution bands per direction).
+// A new species only needs a profile and three compact directional sheets.
+const ACTOR_TEMPLATES={
+ winged:{idleSpan:900,walkSpan:570,attackLunge:7,castLunge:14,walkLift:3,castLift:12,idleLift:0},
+ quadruped:{idleSpan:1180,walkSpan:650,attackLunge:11,castLunge:4,walkLift:1.6,castLift:0,idleLift:0},
+ aquatic:{idleSpan:1420,walkSpan:810,attackLunge:8,castLunge:0,walkLift:2.5,castLift:3,idleLift:1.2}
+};
+function packedActor(folder,template,signature,special,walkLabel,attackLabel){
+ return {...ACTOR_TEMPLATES[template],folder,template,signature,special,specialLabel:signatures[signature][0],walkLabel,attackLabel,packed:true,version:ACTOR_ANIMATION_VERSION};
+}
+// Creature-specific action labels, anatomy, timing and signature cels.
 const ACTOR_PROFILES={
- 0:{folder:'bigfoot',walkLabel:'Walk',attackLabel:'Strike',special:'slam',specialLabel:'Earthshaker',signature:0,idleSpan:1440,attackLunge:5},
- 1:{folder:'mothman',walkLabel:'Fly',attackLabel:'Wing strike',special:'omen',specialLabel:'Omen of Ruin',signature:1,idleSpan:900,attackLunge:3},
- 2:{folder:'chupacabra',walkLabel:'Stalk',attackLabel:'Bite',special:'feast',specialLabel:'Blood Feast',signature:2,idleSpan:1120,attackLunge:10}
+ 0:{folder:'bigfoot',walkLabel:'Walk',attackLabel:'Strike',special:'slam',specialLabel:'Earthshaker',signature:0,idleSpan:1440,attackLunge:5,version:'037stride'},
+ 1:{folder:'mothman',walkLabel:'Fly',attackLabel:'Wing strike',special:'omen',specialLabel:'Omen of Ruin',signature:1,idleSpan:900,attackLunge:3,version:'038cryptids'},
+ 2:{folder:'chupacabra',walkLabel:'Stalk',attackLabel:'Bite',special:'feast',specialLabel:'Blood Feast',signature:2,idleSpan:1120,attackLunge:10,version:'038cryptids'},
+ 4:packedActor('jersey-devil','winged',4,'hellfire','Wing-assisted trot','Horn thrust'),
+ 5:packedActor('black-shuck','quadruped',5,'howl','Stalk','Bite'),
+ 8:packedActor('nessie','aquatic',8,'tide','Swim','Neck lunge')
 };
 const ACTOR_ANIMATED=new Set(Object.keys(ACTOR_PROFILES).map(Number)),ACTOR_ATLAS_CACHE_LIMIT=24;
 const actorAtlases=new Map(),actorVariantAtlases=new Map();
 const hasActorAnimation=u=>ACTOR_ANIMATED.has(u.i);
-function actorAtlasPath(u,direction){
- return 'assets/animations/'+ACTOR_PROFILES[u.i]?.folder+'/'+formIndex(u)+'-'+(direction==='left'?'right':direction)+'.webp';
+const actorPacked=u=>!!ACTOR_PROFILES[u.i]?.packed;
+const actorAtlasHeight=u=>ACTOR_TILE*(actorPacked(u)?6:4);
+const actorAtlasWeight=path=>path.includes('/packed-')?3:2;
+const actorCacheWeight=cache=>Array.from(cache.keys()).reduce((n,key)=>n+actorAtlasWeight(key),0);
+function trimActorCache(cache,limit,incoming=0){
+ while(cache.size&&actorCacheWeight(cache)+incoming>limit)cache.delete(cache.keys().next().value);
 }
+function actorAtlasPath(u,direction){
+ return 'assets/animations/'+ACTOR_PROFILES[u.i]?.folder+'/'+(actorPacked(u)?'packed':formIndex(u))+'-'+(direction==='left'?'right':direction)+'.webp';
+}
+const actorAtlasReady=(u,im)=>!!(im?.complete&&!im.actorFailed&&im.naturalWidth===ACTOR_ATLAS&&im.naturalHeight===actorAtlasHeight(u));
 function actorAtlas(u,direction){
  const path=actorAtlasPath(u,direction);
  if(!actorAtlases.has(path)){
-  if(actorAtlases.size>=ACTOR_ATLAS_CACHE_LIMIT)actorAtlases.delete(actorAtlases.keys().next().value);
+  trimActorCache(actorAtlases,ACTOR_ATLAS_CACHE_LIMIT*2,actorAtlasWeight(path));
   const im=new Image();actorAtlases.set(path,im);
   im.onload=()=>requestBattleDraw();im.onerror=()=>{im.actorFailed=true;requestBattleDraw()};
-  im.src=path+'?v='+(u.i===0?'037stride':ACTOR_ANIMATION_VERSION);
+  im.src=path+'?v='+ACTOR_PROFILES[u.i].version;
  }
  const im=actorAtlases.get(path);actorAtlases.delete(path);actorAtlases.set(path,im);
  return im;
@@ -2147,12 +2169,25 @@ function actorDeathSpan(u){return u.visualDeathDuration??280}
 function actorDeathOpacity(u,now){const q=(now-u.visualDeathAt)/actorDeathSpan(u);return hasActorAnimation(u)?clamp((1-q)/.22,0,1):clamp(1-q,0,1)}
 function actorFrameFor(state,q,u={i:0}){
  q=clamp(q,0,.999999);
+ if(actorPacked(u)){
+  // Compact clips reuse the neutral/recovery and movement key poses rather
+  // than require new artwork for every anticipation and recovery cel.
+  const profile=ACTOR_PROFILES[u.i];
+  if(state==='idle')return q<.50?0:1;
+  if(state==='walk')return [2,0,3,0][Math.floor(q*4)];
+  if(state==='attack')return q<.23?1:q<.70?4:0;
+  if(state===profile.special)return q<.24?1:q<.79?5:0;
+  if(state==='hurt')return q<.70?6:0;
+  if(state==='death')return q<.16?6:7;
+  return 0;
+ }
  if(state==='attack')return D[u.i]?.range>1?(q<.38?8:q<.78?9:11):(q<.27?8:q<.62?9:11); // 45% melee / 62% ranged impact
  if(['slam','omen','feast'].includes(state))return q<.44?8:q<.78?10:11; // 62% signature impact in unique cel
  const clip=ACTOR_CLIPS[state]||ACTOR_CLIPS.idle;
  return clip[Math.floor(q*clip.length)];
 }
-let actorPreviewSpecies=/(?:^|[?&])preview=mothman(?:&|$)/.test(window.location?.search||'')?1:/(?:^|[?&])preview=chupacabra(?:&|$)/.test(window.location?.search||'')?2:0;
+const actorPreviewAlias=/(?:^|[?&])preview=([a-z-]+)(?:&|$)/.exec(window.location?.search||'')?.[1];
+let actorPreviewSpecies=Number(Object.keys(ACTOR_PROFILES).find(i=>ACTOR_PROFILES[i].folder===actorPreviewAlias)??0);
 let actorPreviewState={direction:'back',state:'idle',at:0},actorPreviewActive=false;
 function actorPose(u,p,now,moving){
  if(!hasActorAnimation(u))return null;
@@ -2161,7 +2196,7 @@ function actorPose(u,p,now,moving){
  const demo=ACTOR_PREVIEW&&actorPreviewActive&&phase==='prep'&&!u.team&&u.i===actorPreviewSpecies;
  if(demo){
   direction=actorPreviewState.direction;
-  const t=Math.max(0,now-actorPreviewState.at),demoState=actorPreviewState.state,span={idle:idleSpan,walk:u.i===1?540:720,attack:650,[profile.special]:850,hurt:360,death:900}[demoState];
+  const t=Math.max(0,now-actorPreviewState.at),demoState=actorPreviewState.state,span={idle:idleSpan,walk:profile.walkSpan??(u.i===1?540:720),attack:650,[profile.special]:850,hurt:360,death:900}[demoState];
   if(moving){
    state=demoState;
    if(state==='idle'||state==='walk')q=(t%span)/span;
@@ -2171,7 +2206,7 @@ function actorPose(u,p,now,moving){
   }
  }else if(moving){
   const death=u.visualDeathAt;
-  const action=currentVisual(u.visualActions,now),hit=currentVisual(u.visualHits,now);
+  const action=currentVisual(u.visualActions,now),hit=currentImpact(u.visualHits,now);
   if(!u.hp&&death!=null&&now>=death){state='death';q=(now-death)/actorDeathSpan(u)}
   else if(hit?.kind==='damage'){state='hurt';q=(now-hit.at)/hit.duration}
   else if(action){state=action.signatureId===profile.signature?profile.special:'attack';q=(now-action.at)/action.duration}
@@ -2183,19 +2218,32 @@ function actorPose(u,p,now,moving){
 // Mothman's wing cels provide the movement. A small visual-only hovering
 // offset keeps his body above the contact shadow and settles on defeat.
 function actorFlightLift(u,pose,now,moving){
+ if(!moving||!pose)return 0;
+ if(actorPacked(u)){
+  const profile=ACTOR_PROFILES[u.i];
+  if(pose.state==='death'||pose.state==='hurt')return 0;
+  if(pose.state==='walk')return -profile.walkLift*Math.abs(Math.sin(pose.q*Math.PI*2));
+  if(pose.state===profile.special)return -profile.castLift*Math.sin(pose.q*Math.PI);
+  if(profile.idleLift&&pose.state==='idle')return -profile.idleLift*(1+Math.sin(now/260+u.team));
+  return 0;
+ }
  if(u.i!==1||!moving||!pose)return 0;
  if(pose.state==='death')return pose.q>=1/3?0:-6*(1-clamp(pose.q*3,0,1));
  return -5+Math.sin(now/185+u.team)*1.8;
 }
 function actorFrameImage(c,u,pose,size,kDepth){
  const im=actorAtlas(u,pose.direction);
- if(!im||im.actorFailed||!im.complete||im.naturalWidth!==ACTOR_ATLAS||im.naturalHeight!==ACTOR_ATLAS)return false;
+ if(!actorAtlasReady(u,im))return false;
  const path=actorAtlasPath(u,pose.direction);
+ const key=variantRenderKey(path,u);
+ if(isRareVariant(u)&&!actorVariantAtlases.has(key))trimActorCache(actorVariantAtlases,24,actorAtlasWeight(path));
  const art=variantCanvas(im,u,path,actorVariantAtlases,12);
+ if(actorVariantAtlases.has(key)){actorVariantAtlases.delete(key);actorVariantAtlases.set(key,art)}
+ const frame=pose.frame+(actorPacked(u)?formIndex(u)*8:0);
  c.save();c.imageSmoothingEnabled=false;
  if(art===im)c.filter=spriteFilter(u);
  if(pose.mirror)c.scale(-1,1);
- c.drawImage(art,(pose.frame%4)*ACTOR_TILE,Math.floor(pose.frame/4)*ACTOR_TILE,ACTOR_TILE,ACTOR_TILE,-size/2,-size+3*kDepth,size,size);
+ c.drawImage(art,(frame%4)*ACTOR_TILE,Math.floor(frame/4)*ACTOR_TILE,ACTOR_TILE,ACTOR_TILE,-size/2,-size+3*kDepth,size,size);
  c.restore();return true;
 }
 function actorDemoControls(){
@@ -2272,6 +2320,8 @@ function actVisual(u,t,kind,signatureId=null){
  }else recordActorTurn(u,b.x-a.x,b.y-a.y,at);
 }
 function currentVisual(list,now){if(!list)return null;trimVisual(list,now);return list.find(v=>now>=v.at&&now<=v.at+v.duration)||null}
+// A recent damage reaction takes precedence over overlapping heal or older hit effects.
+function currentImpact(list,now){if(!list)return null;trimVisual(list,now);const active=list.filter(v=>now>=v.at&&now<=v.at+v.duration);return active.slice().reverse().find(v=>v.kind==="damage")||active[active.length-1]||null}
 function impactVisual(u,kind){
  if(motionReduced()||tab!=='Hunt')return;
  const at=visualImpactAt??visualTime(),hits=u.visualHits??=[];trimVisual(hits,performance.now());hits.push({at,duration:hasActorAnimation(u)?Math.max(110,260/speed):260,kind});if(hits.length>5)hits.shift()
@@ -2593,7 +2643,7 @@ function draw(now=performance.now()){
   let active=units.filter(u=>u.hp>0||moving&&u.visualDeathAt!=null&&now<u.visualDeathAt+actorDeathSpan(u)).map(u=>({u,p:motionPoint(u,hasActorAnimation(u)&&!u.hp&&u.visualDeathAt!=null?Math.min(now,u.visualDeathAt):now),opacity:u.hp>0?1:actorDeathOpacity(u,now)})).sort((a,b)=>a.p.y-b.p.y);
   for(let {u,p,opacity} of active){
     c.save();c.globalAlpha=opacity;let x=p.x,y=p.y,kDepth=depthScale(y),formScale=evolutionScale(u)*(isFabled(u.i)?1.74:1),size=63*kDepth*formScale,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
-    const actor=actorPose(u,p,now,moving);const atlas=actor?actorAtlas(u,actor.direction):null,actorReady=!!(atlas?.complete&&!atlas.actorFailed&&atlas.naturalWidth===ACTOR_ATLAS&&atlas.naturalHeight===ACTOR_ATLAS);
+    const actor=actorPose(u,p,now,moving);const atlas=actor?actorAtlas(u,actor.direction):null,actorReady=actorAtlasReady(u,atlas);
     if(moving&&!actorReady){
       if(kind==='floating'){bob=Math.sin(t*2.7)*5.4-2;sy=1+Math.sin(t*2.7)*.035;}
       else if(kind==='winged'){bob=Math.sin(t*4.2)*4.2-1;sx=1+Math.sin(t*4.2)*.095;sy=1-Math.sin(t*4.2)*.046;angle=Math.sin(t*2.1)*.025;}
@@ -2604,14 +2654,15 @@ function draw(now=performance.now()){
       if(action){const k=clamp((now-action.at)/action.duration,0,1),len=Math.hypot(action.dx,action.dy)||1;
        if(action.signatureId!==null&&action.signatureId!==undefined){const pose=castPose(action,k);shiftX+=pose.lunge*action.dx/len;shiftY+=pose.lunge*action.dy/len+pose.y*kDepth;angle+=Math.sign(action.dx||1)*pose.angle;sx*=pose.sx;sy*=pose.sy;if(pose.alpha)c.globalAlpha*=pose.alpha}
        else{const lunge=k<.20?-2*Math.sin(k/.20*Math.PI):Math.sin((k-.20)/.80*Math.PI)*(action.kind==='cast'?8:D[u.i].range===1?19:9);shiftX+=lunge*action.dx/len;shiftY+=lunge*action.dy/len;angle+=action.dx/len*Math.sin(k*Math.PI)*.08;sy+=Math.sin(k*Math.PI)*.025}}
-      const hit=currentVisual(u.visualHits,now);
+      const hit=currentImpact(u.visualHits,now);
       if(hit&&hit.kind==='damage'){const k=(now-hit.at)/hit.duration;shiftX+=Math.sin(k*Math.PI*3)*2.8*(1-k)}
 
     }
     if(actorReady&&moving){
      bob=actorFlightLift(u,actor,now,moving)*kDepth;
-     if(actor.state==='attack'||actor.state==='feast'){
-      const a=currentVisual(u.visualActions,now);if(a){const len=Math.hypot(a.dx,a.dy)||1,lunge=Math.sin(actor.q*Math.PI)*(actor.state==='feast'?12:ACTOR_PROFILES[u.i].attackLunge);shiftX=lunge*a.dx/len;shiftY=lunge*a.dy/len}
+     const profile=ACTOR_PROFILES[u.i];
+     if(actor.state==='attack'||actor.state==='feast'||(actorPacked(u)&&actor.state===profile.special)){
+      const a=currentVisual(u.visualActions,now);if(a){const len=Math.hypot(a.dx,a.dy)||1,lunge=Math.sin(actor.q*Math.PI)*(actor.state==='feast'?12:actor.state===profile.special?profile.castLunge:profile.attackLunge);shiftX=lunge*a.dx/len;shiftY=lunge*a.dy/len}
      }
     }
     unitShadow(c,u,x+shiftX,footY+shiftY,kDepth*formScale);if(isFabled(u.i))drawFabledUnitAura(c,u,x+shiftX,y+shiftY,kDepth,now,moving);drawVariantAura(c,u,x+shiftX,footY+shiftY,kDepth*formScale,now,moving);
@@ -2620,7 +2671,7 @@ function draw(now=performance.now()){
     else if(actorReady){c.save();c.translate(x+shiftX,footY+shiftY+bob);actorFrameImage(c,u,actor,size,kDepth);c.restore()}
     else if(im.complete&&im.naturalWidth){c.save();c.translate(x+shiftX,footY+bob+shiftY);c.rotate(angle);c.scale(sx,sy);const art=styledSprite(im,u);if(art===im)c.filter=spriteFilter(u);if(isFabled(u.i))c.imageSmoothingEnabled=true;c.drawImage(art,-size/2,-size+3*kDepth,size,size);c.restore();}
     else {c.font=Math.round(22*formScale*kDepth)+'px sans-serif';c.textAlign='center';c.fillText(D[u.i].art,x,footY-9);}
-    const hit=currentVisual(u.visualHits,now);
+    const hit=currentImpact(u.visualHits,now);
     if(moving&&hit){const k=(now-hit.at)/hit.duration;c.save();c.globalAlpha=opacity*.65*(1-k);c.strokeStyle=hit.kind==='heal'?'#99f7bf':'#ffb080';c.lineWidth=1.5;c.beginPath();c.arc(x,y-7,9+k*15,0,Math.PI*2);c.stroke();c.restore()}
     drawConditionAura(c,u,p,unitBarLayout(u,p),now,moving);
     c.restore();

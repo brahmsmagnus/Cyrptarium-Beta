@@ -46,7 +46,7 @@ for(const i of [1,2]){
 assert.deepEqual(read(s),seed,'ephemeral combat animation does not modify saves');
 assert.equal(r('setActorDemoSpecies(1)'),false);
 r('for(const i of ACTOR_ANIMATED)for(let m=0;m<3;m++)for(const d of ["front","back","right"])actorAtlas({i,m},d)');
-assert.equal(r('actorAtlases.size'),r('ACTOR_ATLAS_CACHE_LIMIT'),'bounded decoded atlas cache');
+assert(r('actorCacheWeight(actorAtlases)')<=r('ACTOR_ATLAS_CACHE_LIMIT*2'),'bounded decoded atlas pixels');assert(r('actorAtlases.size')<=r('ACTOR_ATLAS_CACHE_LIMIT'));
 const p=session(seed,false,null,'animations'),q=p.run;
 assert(q('ACTOR_PREVIEW'));assert.equal(q('tab'),'Hunt');assert.match(p.elements.view.innerHTML,/Creature<\/b>/);
 for(const [i,special] of [[0,'slam'],[1,'omen'],[2,'feast']]){
