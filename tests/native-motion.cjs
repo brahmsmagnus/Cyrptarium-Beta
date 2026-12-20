@@ -2,7 +2,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),crypto=require('crypto');
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 (async()=>{
- const assets=new Map();const files=['assets/arenas','assets/arena-props','assets/living','assets/evolved','assets/relics','assets/animations/bigfoot'].flatMap(dir=>fs.readdirSync(dir).filter(f=>f.endsWith('.webp')).map(f=>dir+'/'+f));
+ const assets=new Map();const files=['assets/arenas','assets/arena-props','assets/living','assets/evolved','assets/relics','assets/animations/bigfoot','assets/animations/mothman','assets/animations/chupacabra'].flatMap(dir=>fs.readdirSync(dir).filter(f=>f.endsWith('.webp')).map(f=>dir+'/'+f));
  await Promise.all(files.map(async f=>{let im=await loadImage(f);assets.set(f,im)}));
  const elements={},saved=new Map();
  const el=id=>elements[id]??=Object.assign(id==='board'||id==='terrain'?createCanvas(780,617):{}, {innerHTML:'',textContent:'',getBoundingClientRect:()=>({width:390,height:309,left:0,top:0})});
