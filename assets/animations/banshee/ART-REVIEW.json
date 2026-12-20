@@ -1,0 +1,694 @@
+{
+  "speciesId": 7,
+  "slug": "banshee",
+  "reference": "original evolution portraits",
+  "layout": "compact-8",
+  "poseCount": 96,
+  "atlasHashes": {
+    "packed-front.webp": "19099d7f3ee2b0fedbaaf1a4028a652332e7ef8dc7c129c7f86df2b98e87fd24",
+    "packed-back.webp": "a5d9786fd9f00fa97401ad562ab6ce399a7937204374ee900541c10f8964547e",
+    "packed-right.webp": "2526eb412ddb7b3908bdbf3b6d0670c591d7a68b9403590088b68b484bec5e17"
+  },
+  "portraitHashes": {
+    "0": "f78d3fe990d4feaef876846daa90621ca16ef10835734c58fe7ccacd02329550",
+    "1": "6a301750ec371036bf34d5cb49ef1b6e4e7f0b511ec55b27521b88f7af817565",
+    "2": "acf094ed4cbd49690b5c5f9f44e4acaeaced791a028b4c2fd26dd45ba9b8730c"
+  },
+  "approved": true,
+  "reviewedBy": "Codex visual review",
+  "notes": "Checked all 96 views for intact skull profiles, hair obscuring face from behind, hand placement, crown and grounded collapse.",
+  "poses": [
+    {
+      "form": 0,
+      "direction": "front",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "front",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "front",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "front",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "front",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "front",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "front",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "front",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "back",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "back",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "back",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "back",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "back",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "back",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "back",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "back",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "right",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "right",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "right",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "right",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "right",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "right",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "right",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "right",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "left",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "left",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "left",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "left",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "left",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "left",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "left",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 0,
+      "direction": "left",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "front",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "front",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "front",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "front",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "front",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "front",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "front",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "front",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "back",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "back",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "back",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "back",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "back",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "back",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "back",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "back",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "right",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "right",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "right",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "right",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "right",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "right",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "right",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "right",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "left",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "left",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "left",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "left",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "left",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "left",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "left",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 1,
+      "direction": "left",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "front",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "front",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "front",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "front",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "front",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "front",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "front",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "front",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "back",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "back",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "back",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "back",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "back",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "back",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "back",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "back",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "right",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "right",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "right",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "right",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "right",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "right",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "right",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "right",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "left",
+      "frame": 0,
+      "action": "idle",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "left",
+      "frame": 1,
+      "action": "breathe",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "left",
+      "frame": 2,
+      "action": "stride A",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "left",
+      "frame": 3,
+      "action": "stride B",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "left",
+      "frame": 4,
+      "action": "strike",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "left",
+      "frame": 5,
+      "action": "signature",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "left",
+      "frame": 6,
+      "action": "hurt",
+      "checked": true
+    },
+    {
+      "form": 2,
+      "direction": "left",
+      "frame": 7,
+      "action": "defeat",
+      "checked": true
+    }
+  ]
+}

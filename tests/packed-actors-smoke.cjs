@@ -1,7 +1,7 @@
 /* v0.39: compact atlas layout, shared timeline & save isolation. */
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {session}=require('./living-smoke.cjs');
-const pilot=[[4,'jersey-devil','hellfire','winged'],[5,'black-shuck','howl','quadruped'],[8,'nessie','tide','aquatic']],dirs=['front','back','right'];
+const pilot=[[3,'jackalope','volley','hopper'],[6,'kelpie','lure','steed'],[7,'banshee','wail','spirit'],[4,'jersey-devil','hellfire','winged'],[5,'black-shuck','howl','quadruped'],[8,'nessie','tide','aquatic']],dirs=['front','back','right'];
 const read=s=>JSON.parse(s.saved.get('cryptarium-beta-standalone')),hashes=new Set();
 let bytes=0;
 for(const [,name] of pilot)for(const dir of dirs){
@@ -11,9 +11,9 @@ for(const [,name] of pilot)for(const dir of dirs){
  assert(b[20]&16,path+' alpha');assert(b.length<650000,path+' transfer budget');bytes+=b.length;
  const hash=crypto.createHash('sha256').update(b).digest('hex');assert(!hashes.has(hash));hashes.add(hash);
 }
-assert.equal(hashes.size,9);assert(bytes<5300000);
+assert.equal(hashes.size,18);assert(bytes<10600000);
 const s=session(null,false),r=s.run,seed=read(s),j=expr=>JSON.parse(r('JSON.stringify('+expr+')'));
-assert.equal(r('ACTOR_ANIMATED.size'),6);
+assert.equal(r('ACTOR_ANIMATED.size'),9);
 r('go("Hunt");phase="fight"');
 for(const [i,name,special,template] of pilot){
  assert.equal(r('ACTOR_PROFILES['+i+'].template'),template);
@@ -70,4 +70,4 @@ for(const [i,name,special] of pilot){
  for(let k=0;k<5&&q('phase==="fight"');k++){p.advance(650);q('tick();draw()')}
  assert.deepEqual(read(p),seed,'preview creates no actual captures or progress');
 }
-console.log('PASS: 9 compact atlases, 9 distinct forms, all 6 animated original species, shared form loading, battle actions and signatures, all facing angles, atlas cropping, bounded cache, isolated previews, reduced motion and save compatibility.');
+console.log('PASS: 18 compact atlases, 18 distinct forms, all 9 animated original species, shared form loading, battle actions and signatures, all facing angles, atlas cropping, bounded cache, isolated previews, reduced motion and save compatibility.');
