@@ -1633,7 +1633,7 @@ function portrait(i,specimen=false){
 }
 function sprite(i,m=0){
  const key=i*3+m;
- if(!portraits[key]){let im=new Image();im.onload=()=>requestBattleDraw();im.onerror=()=>{im.onerror=null;im.src=pixelArtUrl(spritePath(D[i].parents?.[0]??i))};im.src=pixelArtUrl(spritePath(i,m));portraits[key]=im}
+ if(!portraits[key]){let im=new Image();im.decoding="async";im.fetchPriority="high";im.onload=()=>requestBattleDraw();im.onerror=()=>{im.onerror=null;im.src=pixelArtUrl(spritePath(D[i].parents?.[0]??i))};im.src=pixelArtUrl(spritePath(i,m));portraits[key]=im}
  return portraits[key];
 }
 const ease=t=>t*t*(3-2*t),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -2134,14 +2134,15 @@ function actorAtlas(u,direction){
  const path=actorAtlasPath(u,direction);
  if(!actorAtlases.has(path)){
   trimActorCache(actorAtlases,ACTOR_ATLAS_CACHE_LIMIT*2,actorAtlasWeight(path));
-  const im=new Image();actorAtlases.set(path,im);
+  const im=new Image();im.decoding="async";actorAtlases.set(path,im);
   im.onload=()=>requestBattleDraw();im.onerror=()=>{im.actorFailed=true;requestBattleDraw()};
   im.src=path+'?v='+ACTOR_PROFILES[u.i].version;
  }
  const im=actorAtlases.get(path);actorAtlases.delete(path);actorAtlases.set(path,im);
  return im;
 }
-function preloadActor(u){if(hasActorAnimation(u))for(const view of ['front','back','right'])actorAtlas(u,view)}
+const lastActorView=new WeakMap();
+function preloadActor(u){if(hasActorAnimation(u))actorAtlas(u,u.visualFacing??(u.team?'front':'back'))}
 function directionFromVector(dx,dy,prior='back'){
  if(Math.hypot(dx,dy)<.01)return prior;
  // Projected hexes are compressed vertically. Diagonal steps retain a
@@ -2159,6 +2160,7 @@ function actorFacingAt(u,now){
 function recordActorTurn(u,dx,dy,at){
  if(!hasActorAnimation(u)||Math.hypot(dx,dy)<.01)return;
  const direction=directionFromVector(dx,dy,u.visualFacing??(u.team?'front':'back'));
+ actorAtlas(u,direction);
  if(motionReduced()){u.visualFacing=direction;return}
  const list=u.visualTurns??=[];list.push({at,direction});list.sort((a,b)=>a.at-b.at);
  // Freeze the last already-started turn, without looking at queued future turns.
@@ -2363,6 +2365,7 @@ const arenaPath=i=>`assets/arenas/hd-${ARENA_ART[i]||ARENA_ART[0]}.webp`;
 function arenaImage(i){
  if(!arenaImages.has(i)){
   const changed=()=>{if(tab==='Hunt'&&area===i)requestBattleDraw()},im=new Image(),low=new Image();
+  low.fetchPriority="high";im.decoding="async";low.decoding="async";
   arenaImages.set(i,im);arenaPreviews.set(i,low);low.onload=changed;low.src=pixelArtUrl(`assets/arenas/${ARENA_ART[i]||ARENA_ART[0]}.webp`);
   im.onload=changed;im.onerror=changed;im.src=pixelArtUrl(arenaPath(i));
   // Keep only the three most recently visited high-resolution arenas in JS memory.
@@ -2661,7 +2664,19 @@ function draw(now=performance.now()){
   for(const entry of active){
     const {u,p,opacity}=entry;
     c.save();c.globalAlpha=opacity;let x=p.x,y=p.y,kDepth=depthScale(y),formScale=evolutionScale(u)*(isFabled(u.i)?1.74:1),size=63*kDepth*formScale,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
-    const actor=actorPose(u,p,now,moving);const atlas=actor?actorAtlas(u,actor.direction):null,actorReady=actorAtlasReady(u,atlas);
+    let actor=actorPose(u,p,now,moving);
+    let actorReady=false;
+    if(actor){
+     // Keep animating the last decoded view while a turn is in flight.
+     if(actorAtlasReady(u,actorAtlas(u,actor.direction))){
+      lastActorView.set(u,actor.direction);actorReady=true;
+     }else{
+      const prior=lastActorView.get(u);
+      if(prior&&actorAtlasReady(u,actorAtlases.get(actorAtlasPath(u,prior)))){
+       actor={...actor,direction:prior,mirror:prior==='left'};actorReady=true;
+      }
+     }
+    }
     if(moving&&!actorReady){
       if(kind==='floating'){bob=Math.sin(t*2.7)*5.4-2;sy=1+Math.sin(t*2.7)*.035;}
       else if(kind==='winged'){bob=Math.sin(t*4.2)*4.2-1;sx=1+Math.sin(t*4.2)*.095;sy=1-Math.sin(t*4.2)*.046;angle=Math.sin(t*2.1)*.025;}
@@ -2905,7 +2920,7 @@ function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimati
  ${motionPanel()}${formationEditable()?formationStatus():''}<div class="battle-scene"><div class="battle-layers"><canvas id="terrain" width="550" height="435" aria-hidden="true"></canvas><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}"></canvas><div id="field-synergies" class="field-synergies">${fieldSynergyMarkup()}</div></div>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone</span></div>':''}${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button id="begin-hunt" class="primary" ')}${btn(speed+'×','faster()').replace('<button ','<button id="battle-speed" ')}</div></div>
  ${ACTOR_PREVIEW&&phase==='prep'?'<div id="actor-lab-container">'+actorDemoControls()+'</div>':''}${formationEditable()?deploymentPanel():''}<div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
  <details class="panel combat-details" ${phase==='fight'?'open':''}><summary>Battle status</summary><div id="combat-hud" class="combat-hud"></div>${statusLegend()}</details>
- <div id="formation-synergy">${synergyPanel()}</div>`;units.forEach(preloadActor);restartMotion();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
+ <div id="formation-synergy">${synergyPanel()}</div>`;readyBattleArena();units.forEach(u=>sprite(u.i,formIndex(u)));units.forEach(preloadActor);restartMotion();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
 function captureOdds(i,trapId=seal){const p=P.pending,w=p?.capture?.[i]?.weakness||0,c=p?.capture?.[i]?.condition||0,trap=TRAPS.find(t=>t.id===trapId)||TRAPS[0],base=odds[D[i].rarity],mastery=fieldCaptureBonus(i,p),extra=trap.guaranteed?Math.max(0,100-base-w-c-mastery):trap.bonus(i,w);return {base,w,c,extra,mastery,chance:trap.guaranteed?100:Math.min(95,base+w+c+mastery+extra),trap}}
 let captureFxFresh=false;
 function captureRitual(p){
@@ -3019,3 +3034,52 @@ if(NURSERY_PREVIEW)requestAnimationFrame(()=>jumpSection('nursery-section'));
 setInterval(nurseryClock,1000);
 setInterval(habitatClock,1000);
 setInterval(shopClock,1000);
+
+// Gate only the initial screen. No minimum delay on a warm launch.
+function finishLaunch(panel){
+ clearTimeout(launchWatch);
+ const meter=panel.querySelector('progress'),label=panel.querySelector('span'),enter=panel.querySelector('button');
+ let done=false;
+ function openGame(){
+  if(done)return;
+  done=true;clearTimeout(skip);clearTimeout(limit);
+  document.querySelectorAll('main, #nav').forEach(el=>el.removeAttribute('inert'));
+  panel.remove();
+ }
+ const skip=setTimeout(()=>{enter.hidden=false},2500),limit=setTimeout(openGame,8000);
+ enter.hidden=true;enter.textContent='Enter now';enter.onclick=openGame;
+ const assets=new Map();
+ function include(im){
+  const key=im.currentSrc||im.src;
+  if(!key||assets.has(key))return;
+  assets.set(key,im.decode?im.decode():im.complete?Promise.resolve():new Promise(resolve=>{
+   im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});
+  }));
+ }
+ for(const el of document.querySelectorAll('main, main *, #nav, #nav *')){
+  const rect=el.getBoundingClientRect();
+  if(!rect.width||!rect.height||rect.top>innerHeight+60||rect.bottom<0)continue;
+  if(el.tagName==='IMG')include(el);
+  for(const pseudo of [null,'::before','::after']){
+   const bg=getComputedStyle(el,pseudo).backgroundImage;
+   for(const [,src] of bg.matchAll(/url\(["']?([^"')]+)["']?\)/g)){
+    if(assets.has(src))continue;
+    const image=new Image();image.src=src;include(image);
+   }
+  }
+ }
+ if(document.fonts)assets.set('rune',document.fonts.load('16px "Cryptarium Rune"'));
+ if(tab==='Hunt'){
+  include(readyBattleArena());
+  units.forEach(u=>{include(sprite(u.i,formIndex(u)));if(hasActorAnimation(u))include(actorAtlas(u,u.visualFacing??(u.team?'front':'back')))});
+ }
+ meter.max=assets.size||1;meter.value=0;
+ label.textContent='Gathering the realm…';
+ function settled(){if(!done){meter.value++;label.textContent='Gathering the realm · '+Math.round(100*meter.value/meter.max)+'%'}}
+ Promise.all(Array.from(assets.values(),p=>p.then(settled,settled))).then(()=>{
+  if(done)return;
+  if(tab==='Hunt')paintBattle();
+  requestAnimationFrame(()=>requestAnimationFrame(openGame));
+ });
+}
+if(typeof launchPanel!=='undefined')finishLaunch(launchPanel);
