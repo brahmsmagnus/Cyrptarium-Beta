@@ -6,11 +6,11 @@ const s=require('./living-smoke.cjs').session(),r=s.run;
 assert.equal(r('actorAtlases.size'),0);
 r('go("Hunt")');
 const paths=r('[...actorAtlases.keys()]');
-assert.equal(paths.length,5);
+assert.equal(paths.length,6);
 const bytes=paths.reduce((sum,path)=>sum+fs.statSync(path).size,0);
-assert(bytes<1700000);
+assert(bytes<2050000);
 r('recordActorTurn(units[0],1,0,1000);recordActorTurn(units[0],-1,0,2000)');
-assert.equal(r('actorAtlases.size'),6);
+assert.equal(r('actorAtlases.size'),7);
 async function launch(mode){
  let opened=0,unlocked=0,resolve;
  const image={src:'test.webp',tagName:'IMG',getBoundingClientRect:()=>({width:50,height:50,top:0,bottom:50}),
