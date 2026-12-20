@@ -302,6 +302,12 @@ details[open]>summary{margin-bottom:6px}
 @media(max-width:540px){.codex-card .codex-art{aspect-ratio:1.08;padding:18px 3px 17px}.codex-card .codex-art .sprite-stage{width:88%;max-width:122px}.card-motion-control button{font-size:11px;min-height:38px}.formation-portrait{width:56px;height:56px}.formation-variant{font-size:9px!important;padding:2px 3px}.capture-card-reveal .codex-card .codex-art .sprite-stage{max-width:145px}.capture-species-card .codex-symbols .codex-type span{font-size:9px}}
 .card-motion-control button,.reserve-variant-link{min-height:44px!important}
 
+/* Keep the terrain, creature layer and synergy buttons covered until first paint. */
+.battle-layers .hunt-loading{position:absolute;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:12px;background:radial-gradient(ellipse,#321947,#100b1b 75%);color:#ffe0a1;font-family:"Cryptarium Rune",serif}
+.hunt-loading img{image-rendering:pixelated}
+.hunt-loading progress{accent-color:#d496ff;width:160px;height:10px}
+.hunt-loading button[hidden]{display:none}
+
 /* v0.18 — Emblem & Menus
  * The supplied emblem defines the shared obsidian, antiqued metal and violet palette.
  * Art, habitat tint, rarity/type/variant colors, health/status meaning and canvas layout

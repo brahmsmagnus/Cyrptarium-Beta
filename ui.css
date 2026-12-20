@@ -301,3 +301,9 @@ details[open]>summary{margin-bottom:6px}
 .capture-card-reveal{width:min(220px,92%);margin:0 auto 14px;animation:none}.capture-card-reveal::before{display:none!important}.capture-card-reveal .codex-card{text-align:left;padding:9px}.capture-card-reveal .codex-card .codex-art .sprite-stage{max-width:152px;width:85%}.capture-variant-status{display:grid;gap:5px;justify-items:center;margin:12px auto;padding:12px;border-radius:8px;background:#152a26;border:1px solid #8aa87e;max-width:350px}.capture-variant-status b{color:#deedbc;font-size:14px}.capture-variant-status small{font-size:12px}.capture-variant-status button{min-height:44px;margin-top:5px;width:100%}.capture-species-card .codex-symbols{margin:3px 0}.capture-species-card .variant-tag{align-self:flex-start}.capture-cards .codex-card .codex-art{max-height:none}.capture-card-reveal .codex-card .card-actions{margin:0}
 @media(max-width:540px){.codex-card .codex-art{aspect-ratio:1.08;padding:18px 3px 17px}.codex-card .codex-art .sprite-stage{width:88%;max-width:122px}.card-motion-control button{font-size:11px;min-height:38px}.formation-portrait{width:56px;height:56px}.formation-variant{font-size:9px!important;padding:2px 3px}.capture-card-reveal .codex-card .codex-art .sprite-stage{max-width:145px}.capture-species-card .codex-symbols .codex-type span{font-size:9px}}
 .card-motion-control button,.reserve-variant-link{min-height:44px!important}
+
+/* Keep the terrain, creature layer and synergy buttons covered until first paint. */
+.battle-layers .hunt-loading{position:absolute;inset:0;z-index:1000;display:grid;place-content:center;justify-items:center;gap:12px;background:radial-gradient(ellipse,#321947,#100b1b 75%);color:#ffe0a1;font-family:"Cryptarium Rune",serif}
+.hunt-loading img{image-rendering:pixelated}
+.hunt-loading progress{accent-color:#d496ff;width:160px;height:10px}
+.hunt-loading button[hidden]{display:none}
