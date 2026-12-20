@@ -613,20 +613,28 @@ function feedEligibility(v,food){
  return '';
 }
 let careFeedFx=null,careFeedToken=0,careFeedNotice=null;
+const CARE_FEED_DURATION=4800;
+function careFeedStart(box,body){
+ // Convert the visible sprite center to the enclosure's coordinate space so
+ // feeding starts where the current stroll left it, regardless of screen width.
+ if(!box||!body||![box.left,box.top,box.width,box.height,body.left,body.top,body.width,body.height].every(Number.isFinite)||box.width<=0||box.height<=0||body.width<=0||body.height<=0)return {x:66,y:64};
+ const x=(body.left+body.width/2-box.left)/box.width*100,y=(body.top+body.height/2-box.top)/box.height*100;
+ return {x:Math.round(Math.max(18,Math.min(78,x))*100)/100,y:Math.round(Math.max(46,Math.min(76,y))*100)/100};
+}
 function feedCreature(uid,id){
  const v=roster().find(v=>v.o.uid===uid),food=foodDef(id);
  if(feedEligibility(v,food))return false;
  const count=fedToday(v.o),before=bondOf(v.o),quantity=foodQuantity(id);
- const walker=$('care-enclosure')?.querySelector?.('.care-creature-walker'),position=walker&&window.getComputedStyle?.(walker)?.transform;
- const start=typeof position==='string'&&/^matrix(?:3d)?\([\d., eE+\-]+\)$/.test(position)?position:'';
+ const enclosure=$('care-enclosure'),body=careChoice===uid?enclosure?.querySelector?.('.care-creature-body'):null;
+ const start=careFeedStart(enclosure?.getBoundingClientRect?.(),body?.getBoundingClientRect?.());
  P.foods[id]=quantity-1;if(!P.foods[id])delete P.foods[id];if(!Object.keys(P.foods).length)delete P.foods;
  v.o.fedOn=today();v.o.fedCount=count+1;gainBond(v.o,food.bond);
  const gain=bondOf(v.o)-before;careChoice=uid;careFeedNotice={uid,id,gain};
- careFeedFx={uid,id,gain,start,token:++careFeedToken,until:Date.now()+2200};
+ careFeedFx={uid,id,gain,start,token:++careFeedToken,until:Date.now()+CARE_FEED_DURATION};
  // Persist the meal and bond together before any transient visuals.
  save();changed();
  const token=careFeedFx?.token;
- if(typeof setTimeout==='function'&&token)setTimeout(()=>completeCareFeed(token),2300);
+ if(typeof setTimeout==='function'&&token)setTimeout(()=>completeCareFeed(token),CARE_FEED_DURATION+150);
  return true;
 }
 function completeCareFeed(token){
@@ -671,7 +679,7 @@ function foodRewardReceipt(report){
 const careEnclosureKey=i=>HABITAT_SCENES[Math.max(0,habitatHome(i))].key;
 function careEnclosure(v){
  const {i,o}=v,key=careEnclosureKey(i),fx=careFeedFx?.uid===o.uid&&careFeedFx.until>Date.now()?careFeedFx:null,food=foodDef(fx?.id),playing=!!food&&!habitatMotionReduced();
- return `<div id="care-enclosure" class="care-enclosure care-${key} ${habitatMotionClass()} ${playing?'care-feeding':''}" style="--care-bg:url('assets/care/enclosures/${key}.webp');--care-size:${isFabled(i)?24:20*evolutionScale(o)}%;${playing&&fx.start?'--care-feed-start:'+fx.start:''}" aria-label="${safe(o.nick||D[i].name)} roaming in the care enclosure"><div class="care-scene-vignette"></div><div class="care-creature-walker ${spriteMotion(i)}" ${playing?`onanimationend="if(event.animationName==='careFeedApproach')completeCareFeed(${fx.token})"`:''}><span class="care-ground-shadow"></span><div class="care-creature-avatar">${portrait(i,o)}</div></div>${playing?`<div id="care-feed-animation" aria-hidden="true"><div class="care-meal">${foodIcon(food)}</div><span class="care-heart care-heart-one">♥</span><span class="care-heart care-heart-two">♥</span><span class="care-heart care-heart-three">♥</span><span class="care-feed-gain">+${fx.gain} bond</span></div>`:''}<span class="care-enclosure-tag">${{woodland:'Grove enclosure',spirit:'Veil enclosure',lagoon:'Tidal enclosure',temple:'Ritual enclosure'}[key]}</span></div>`;
+ return `<div id="care-enclosure" class="care-enclosure care-${key} ${habitatMotionClass()} ${playing?'care-feeding':''}" style="--care-bg:url('assets/care/enclosures/${key}.webp');--care-size:${isFabled(i)?24:20*evolutionScale(o)}%;${playing?`--care-feed-start-x:${fx.start.x}%;--care-feed-start-y:${fx.start.y}%`:''}" aria-label="${safe(o.nick||D[i].name)} roaming in the care enclosure"><div class="care-scene-vignette"></div><div class="care-creature-walker ${spriteMotion(i)}" ${playing?`onanimationend="if(event.animationName==='careFeedApproach')completeCareFeed(${fx.token})"`:''}><div class="care-creature-body"><span class="care-ground-shadow"></span><div class="care-creature-avatar">${portrait(i,o)}</div></div></div>${playing?`<div id="care-feed-animation" aria-hidden="true"><div class="care-meal">${foodIcon(food)}</div><span class="care-heart care-heart-one">♥</span><span class="care-heart care-heart-two">♥</span><span class="care-heart care-heart-three">♥</span><span class="care-feed-gain">+${fx.gain} bond</span></div>`:''}<span class="care-enclosure-tag">${{woodland:'Grove enclosure',spirit:'Veil enclosure',lagoon:'Tidal enclosure',temple:'Ritual enclosure'}[key]}</span></div>`;
 }
 function foodCard(v,food){
  const qty=foodQuantity(food.id),reason=feedEligibility(v,food),label=!foodFits(v.i,food)?'Wrong type':!qty?'Not found':fedToday(v.o)>=FOOD_DAILY_LIMIT?'Full today':bondOf(v.o)>=BOND_MAX?'Max bond':reason?'Unavailable':'Feed';
@@ -847,7 +855,18 @@ function sanctuaryPanel(){if(habitatOpen!==null)return habitatMapPanel(habitatOp
  return `<div class="section-heading codex-heading"><div><h2>Sanctuary</h2><small>${P.eggs.length}/3 eggs incubating</small></div></div><div class="sanctuary-tabs"><button onclick="jumpSection('habitat-section')">Habitats</button><button onclick="jumpSection('care-section')">Care</button><button onclick="jumpSection('nursery-section')">Nursery</button><button onclick="jumpSection('relic-section')">Relics</button></div>${habitatOverview()}${creatureCarePanel(v,r)}${bondTierGuide()}${bloodPanel()}${relicCatalog('Relic forge',true)}`
 }
 let displayedCareDay=today();
-function nurseryClock(){if(tab!=='Sanctuary'||!document.querySelectorAll)return;if(habitatOpen===null&&displayedCareDay!==today()){displayedCareDay=today();careFeedFx=null;careFeedNotice=null;render();return}const now=Date.now();document.querySelectorAll('[data-egg-clock]').forEach(el=>{const left=Math.max(0,+el.dataset.eggClock-now);el.textContent=left?timeRemaining(left)+' remaining':'Ready to hatch'});document.querySelectorAll('[data-egg-progress]').forEach(el=>{el.style.width=Math.min(100,Math.max(0,100-(+el.dataset.eggProgress-now)/Math.max(1,+el.dataset.eggDuration||60000)*100))+'%'});document.querySelectorAll('[data-egg-ready]').forEach(el=>{el.disabled=now<+el.dataset.eggReady||phase==='fight'||!!P.pending});const locked=phase==='fight'||!!P.pending;document.querySelectorAll('[data-care-uid]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careUid)?.o;if(!o)return;el.textContent=careLabel(o,now);el.disabled=locked||bondOf(o)>=BOND_MAX||!!careRemaining(o,now)});document.querySelectorAll('[data-care-reset]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careReset)?.o;el.disabled=!o||locked||bondOf(o)>=BOND_MAX||!careRemaining(o,now)||shardWallet()<CARE_RESET_COST})}
+function nurseryClock(){
+ if(tab!=='Sanctuary'||!document.querySelectorAll)return;
+ if(habitatOpen===null&&displayedCareDay!==today()){displayedCareDay=today();careFeedFx=null;careFeedNotice=null;render();return}
+ const now=Date.now(),locked=phase==='fight'||!!P.pending;
+ const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+ const setDisabled=(el,value)=>{if(el.disabled!==value)el.disabled=value};
+ document.querySelectorAll('[data-egg-clock]').forEach(el=>{const left=Math.max(0,+el.dataset.eggClock-now);setText(el,left?timeRemaining(left)+' remaining':'Ready to hatch')});
+ document.querySelectorAll('[data-egg-progress]').forEach(el=>{const width=Math.round(Math.min(100,Math.max(0,100-(+el.dataset.eggProgress-now)/Math.max(1,+el.dataset.eggDuration||60000)*100))*10)/10;if(!Number.isFinite(parseFloat(el.style.width))||Math.abs(parseFloat(el.style.width)-width)>.049)el.style.width=width+'%'});
+ document.querySelectorAll('[data-egg-ready]').forEach(el=>setDisabled(el,now<+el.dataset.eggReady||locked));
+ document.querySelectorAll('[data-care-uid]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careUid)?.o;if(!o)return;setText(el,careLabel(o,now));setDisabled(el,locked||bondOf(o)>=BOND_MAX||!!careRemaining(o,now))});
+ document.querySelectorAll('[data-care-reset]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careReset)?.o;setDisabled(el,!o||locked||bondOf(o)>=BOND_MAX||!careRemaining(o,now)||shardWallet()<CARE_RESET_COST)});
+}
 
 const fabledEvent=()=>P.fabledEvent?.id===WENDIGO_ID?P.fabledEvent:null;
 const FABLED_INTRO='The forest falls silent. Something ancient is hungry.';
