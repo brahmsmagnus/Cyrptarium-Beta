@@ -19,7 +19,7 @@ const CARE_PREVIEW=/(?:^|[?&])preview=care(?:&|$)/.test(window.location?.search|
 const NURSERY_PREVIEW=/(?:^|[?&])preview=nursery(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW;
 const HYBRID_PREVIEW=/(?:^|[?&])preview=hybrids(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW;
 const BIGFOOT_PREVIEW=/(?:^|[?&])preview=bigfoot(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
-const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
+const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee|kitsune|flatwoods-monster|cerberus)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
 const ACTOR_PREVIEW=BIGFOOT_PREVIEW||NEW_ACTOR_PREVIEW;
 const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW||NURSERY_PREVIEW||HYBRID_PREVIEW||ACTOR_PREVIEW;
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
@@ -2100,6 +2100,9 @@ const ACTOR_DIRECTIONS=['front','back','right','left'];
 // per form (three genuinely illustrated evolution bands per direction).
 // A new species only needs a profile and three compact directional sheets.
 const ACTOR_TEMPLATES={
+ fox:{idleSpan:1270,walkSpan:540,attackLunge:10,castLunge:3,walkLift:3,castLift:5,idleLift:0},
+ hover:{idleSpan:1810,walkSpan:810,attackLunge:6,castLunge:1,walkLift:2,castLift:7,idleLift:2.5},
+ hound:{idleSpan:1530,walkSpan:720,attackLunge:13,castLunge:6,walkLift:2,castLift:3,idleLift:0},
  hopper:{idleSpan:1060,walkSpan:520,attackLunge:10,castLunge:2,walkLift:6,castLift:3,idleLift:0},
  steed:{idleSpan:1290,walkSpan:710,attackLunge:9,castLunge:6,walkLift:3,castLift:7,idleLift:0},
  spirit:{idleSpan:1720,walkSpan:930,attackLunge:7,castLunge:1,walkLift:2,castLift:9,idleLift:3},
@@ -2120,6 +2123,9 @@ const ACTOR_PROFILES={
  5:packedActor('black-shuck','quadruped',5,'howl','Stalk','Bite'),
  6:{...packedActor('kelpie','steed',6,'lure','Gallop','Hoof strike'),version:'043spirits'},
  7:{...packedActor('banshee','spirit',7,'wail','Glide','Claw swipe'),version:'043spirits'},
+ 9:{...packedActor('kitsune','fox',9,'mirage','Bound','Claw strike'),version:'044mirage'},
+ 10:{...packedActor('flatwoods-monster','hover',10,'signal','Hover','Claw swipe'),version:'044mirage'},
+ 11:{...packedActor('cerberus','hound',11,'gate','Charge','Triple bite'),version:'044mirage'},
  8:{...packedActor('nessie','aquatic',8,'tide','Swim','Neck lunge'),version:'041nessie'}
 };
 const ACTOR_ANIMATED=new Set(Object.keys(ACTOR_PROFILES).map(Number)),ACTOR_ATLAS_CACHE_LIMIT=24;
