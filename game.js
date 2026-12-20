@@ -5,7 +5,8 @@ const SHOP_PREVIEW=/(?:^|[?&])preview=shop(?:&|$)/.test(window.location?.search|
 const WORLD_PREVIEW=/(?:^|[?&])preview=world(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW;
 const HABITAT_PREVIEW=/(?:^|[?&])preview=habitats(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW;
 const CARE_PREVIEW=/(?:^|[?&])preview=care(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW;
-const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW;
+const NURSERY_PREVIEW=/(?:^|[?&])preview=nursery(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW;
+const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW||NURSERY_PREVIEW;
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
 const D=raw.map(([name,origin,role,rarity,art,hp,atk,range,skill],id)=>({id,name,origin,role,rarity,art,hp,atk,range,skill})), R=['Common','Rare','Epic','Legendary','Fabled'], odds=[85,55,30,12,5], colors=['#b8c9b6','#85b9ef','#c5a0eb','#f3c66e','#f4a8b5'];
 // Strategic Encounters: all numbers are round-based, independent of animation speed.
@@ -535,7 +536,7 @@ function confirmRelease(uid){
 
 P.depth=P.depth||1;P.bestDepth=P.bestDepth||0;P.eggs=P.eggs||[];let endless=false,weather=0;
 const climates=[['Clear',null],['Blood Moon','Infernal'],['Spirit Fog','Spectral'],['Storm','Celestial'],['Deep Rain','Abyssal'],['Wild Bloom','Fae']];
-const TRAIN_COST=60,TRAIN_XP=35,EVOLUTION_COST=[175,400],INCUBATION=900000,CARE_COOLDOWN=43200000,CARE_GAIN=5,CARE_RESET_COST=1;
+const TRAIN_COST=60,TRAIN_XP=35,EVOLUTION_COST=[175,400],CARE_COOLDOWN=43200000,CARE_GAIN=5,CARE_RESET_COST=1;
 const DAILY_QUESTS=[['wins','Win hunts',3,45],['captures','Capture creatures',2,55],['training','Train creatures',2,35]];
 const breedPrice=c=>({essence:c.same?150:200,shards:c.same?1:2});
 function shardWallet(){return Math.max(0,Math.floor(Number(P.soulshards)||0))}
@@ -543,6 +544,73 @@ function awardShards(n){P.soulshards=shardWallet()+n}
 function timeRemaining(ms){const sec=Math.ceil(Math.max(0,ms)/1000),h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h?h+'h '+m+'m':m?m+'m '+s+'s':s+'s'}
 function shardInfo(){return 'Earn 1 Soulshard at 5, 10 and 15 hunt wins each day; 1 for each new campaign boss and new endless record at multiples of 5; 2 for each first realm crest, plus one-time field research and mastery rewards. No passive Soulshards.'}
 let parentAChoice=null,parentBChoice=null,careChoice=null,hatchReveal=null;
+// v0.32 — shell appearance and incubation are independent of creature IDs.
+// The egg's tier is locked when laid; existing eggs keep their already-saved deadlines.
+const EGG_INCUBATIONS=[30*60000,2*3600000,6*3600000,12*3600000];
+const EGG_KINDS=[
+ {id:'wildheart',name:'Wildheart Egg',origin:'Cryptid',color:'#a7ce76',desc:'Earthy shell threaded with living roots.',sample:0},
+ {id:'moonbloom',name:'Moonbloom Egg',origin:'Fae',color:'#e5b6ee',desc:'Moonlit petals shelter a fae heart.',sample:6},
+ {id:'veilbound',name:'Veilbound Egg',origin:'Spectral',color:'#ba9af4',desc:'A mist-bound shell from beyond the veil.',sample:5},
+ {id:'shrinebound',name:'Shrinebound Egg',origin:'Yokai',color:'#efac92',desc:'A lacquered shell sealed beneath ancient charms.',sample:9},
+ {id:'tideglass',name:'Tideglass Egg',origin:'Abyssal',color:'#7ae3ea',desc:'Pearlescent scales cradle deepwater life.',sample:8},
+ {id:'riftglass',name:'Riftglass Egg',origin:'Anomalous',color:'#a3e4ad',desc:'A crystalline shell shaped by impossible energies.',sample:10},
+ {id:'runestone',name:'Runestone Egg',origin:'Mythic',color:'#f0c282',desc:'Ancient runes mark the blood of legends.',sample:22},
+ {id:'starforged',name:'Starforged Egg',origin:'Celestial',color:'#b6def8',desc:'Constellations glimmer beneath its shell.',sample:14},
+ {id:'cinder',name:'Cinder Egg',origin:'Infernal',color:'#ff9a7c',desc:'Embers burn beneath an obsidian crust.',sample:4},
+ {id:'confluence',name:'Confluence Egg',color:'#d6b0f6',desc:'Two bloodlines interlace in a single shell.',sample:hybridId(0,1)},
+ {id:'resonant',name:'Resonant Egg',color:'#e7c7fa',desc:'Iridescent magic hints at a rare variant.',sample:0,variant:'bloodmoon'},
+ {id:'aberrant',name:'Aberrant Egg',color:'#bcf389',desc:'An unstable shell conceals an anomalous presence.',sample:10,anomaly:true}
+];
+const eggKindDef=id=>EGG_KINDS.find(e=>e.id===id);
+const EGG_VARIANT_FLOOR={natural:0,albino:1,gilded:1,spectral:2,voidborn:3,bloodmoon:3};
+const eggBaseTier=i=>Math.max(0,Math.min(3,D[i]?.rarity??0));
+function deriveEggTier(e){return Math.max(eggBaseTier(e.i),EGG_VARIANT_FLOOR[variantOf(e)]??0,e.anomaly?2:0)}
+function eggTier(e){return Number.isInteger(e.eggTier)&&e.eggTier>=0&&e.eggTier<=3?e.eggTier:deriveEggTier(e)}
+function eggKind(e){
+ return eggKindDef(e.eggKind)||(e.anomaly?eggKindDef('aberrant'):isRareVariant(e)?eggKindDef('resonant'):isHybrid(e.i)?eggKindDef('confluence'):EGG_KINDS.find(f=>f.origin===D[e.i]?.origin))||eggKindDef('wildheart');
+}
+function sealEgg(e,now=Date.now()){
+ // Called only when a NEW egg is laid. Never rewrite an existing incubation.
+ e.eggTier=deriveEggTier(e);e.eggKind=eggKind(e).id;e.incubationMs=EGG_INCUBATIONS[e.eggTier];e.created=now;e.ready=now+e.incubationMs;return e;
+}
+const eggArtPath=kind=>`assets/nursery/eggs/${kind.id}.webp`;
+const eggDurationLabel=ms=>{const m=Math.max(1,Math.round(ms/60000));return m>=60?(Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':'')):m+'m'};
+function eggIcon(kind,cls=''){return `<img class="nursery-egg-icon ${cls}" src="${eggArtPath(kind)}" width="288" height="288" alt="" decoding="async">`}
+function eggStyle(e){const k=eggKind(e);return `--egg-tint:${k.color};--egg-rarity:${colors[eggTier(e)]}`}
+function eggTierName(tier){return R[tier]}
+function eggPreviewPanel(i){
+ const kind=eggKind({i}),tier=eggBaseTier(i);
+ return `<div class="nursery-egg-preview" style="${eggStyle({i})}">${eggIcon(kind)}<div><small>Expected shell</small><b>${kind.name}</b><small>${eggTierName(tier)} · ${eggDurationLabel(EGG_INCUBATIONS[tier])} minimum incubation</small><small>Inherited variants or anomalies may increase the egg’s rarity and incubation time.</small></div></div>`;
+}
+const HATCH_REVEAL_DURATION=4600;
+let hatchSequence=0,nurseryPreviewKind='wildheart';
+function hatchPlaying(v){return !!v?.playing&&Date.now()<v.started+HATCH_REVEAL_DURATION&&!habitatMotionReduced()}
+function finishHatchReveal(token){
+ if(hatchReveal?.token!==token)return false;
+ hatchReveal.playing=false;
+ const panel=$('nursery-hatch-reveal');
+ panel?.classList?.remove('hatch-playing');panel?.classList?.add('hatch-complete');
+ const result=$('nursery-hatch-details'),skip=$('nursery-hatch-skip'),status=$('nursery-hatch-status');
+ if(result)result.hidden=false;if(skip)skip.hidden=true;if(status)status.textContent='Hatching complete';
+ return true;
+}
+function hatchRevealPanel(){
+ const v=hatchReveal;if(!v)return '';
+ const kind=eggKind(v.egg),tier=eggTier(v.egg),playing=hatchPlaying(v),elapsed=playing?Math.max(0,Math.min(HATCH_REVEAL_DURATION,Date.now()-v.started)):0;
+ return `<section id="nursery-hatch-reveal" class="hatch-reveal nursery-hatch-reveal egg-tier-${tier} ${playing?'hatch-playing':'hatch-complete'}" style="${eggStyle(v.egg)};--hatch-offset:-${elapsed}ms;--hatch-duration:${HATCH_REVEAL_DURATION}ms" aria-label="Hatching reveal"><div class="hatch-heading"><small>${eggTierName(tier)} · ${kind.name}</small><h3 id="nursery-hatch-status">${playing?'The shell is stirring…':'Hatching complete'}</h3></div><div class="nursery-hatch-stage" onanimationend="if(event.animationName==='nurseryHatchCreature')finishHatchReveal(${v.token})"><div class="hatch-altar-aura"></div><div class="nursery-hatch-shell" aria-hidden="true"><div class="hatch-egg-whole">${eggIcon(kind)}</div><div class="hatch-egg-half hatch-shell-left">${eggIcon(kind)}</div><div class="hatch-egg-half hatch-shell-right">${eggIcon(kind)}</div><div class="hatch-crack"></div></div><div class="nursery-hatch-creature">${portrait(v.i,v.o).replace(/loading="lazy"/g,'loading="eager"')}</div><div class="hatch-motes" aria-hidden="true">${Array.from({length:6},(_,i)=>`<i style="--mote-x:${[-35,-22,-10,11,24,34][i]}%;--mote-y:${[-65,-100,-78,-95,-66,-82][i]}%;--mote-size:${3+i%3}px"></i>`).join('')}</div></div><button id="nursery-hatch-skip" type="button" class="hatch-skip" onclick="finishHatchReveal(${v.token})" ${playing?'':'hidden'}>Skip animation</button><div id="nursery-hatch-details" aria-live="polite" ${playing?'hidden':''}><h3>Welcome, ${D[v.i].name}!</h3><small>${originLabel(D[v.i])} · ${variantLabel(v.o)}</small>${individualDetails(v.o,v.i)}${btn('Close','hatchReveal=null;render()')}</div></section>`;
+}
+function previewNurseryEgg(kindId){
+ if(!NURSERY_PREVIEW||!eggKindDef(kindId)||P.eggs.length>=3)return false;
+ nurseryPreviewKind=kindId;
+ const kind=eggKindDef(kindId),i=kind.sample,d=D[i],now=Date.now(),parentIds=(d.parents||[i]).map(p=>P.owned[p]?.uid).filter(Number.isInteger);
+ const e=sealEgg({i,trait:0,genes:[100,100],extraGenes:[100,100,100,100],parents:parentIds,ancestors:[],mutation:false,mutatedGene:-1,anomaly:!!kind.anomaly,variant:kind.variant||'natural',passive:null},now);
+ e.created=now-e.incubationMs;e.ready=now;discoverHybridName(i);P.eggs.push(e);return true;
+}
+function addNurseryPreviewEgg(){if(!NURSERY_PREVIEW)return false;const kind=$('nursery-preview-kind')?.value||nurseryPreviewKind;if(!previewNurseryEgg(kind))return false;hatchReveal=null;render();return true}
+function nurseryPreviewControls(){
+ return NURSERY_PREVIEW?`<div class="nursery-preview-controls"><label>Sample egg<select id="nursery-preview-kind" aria-label="Preview egg type" onchange="nurseryPreviewKind=this.value">${EGG_KINDS.map(k=>`<option value="${k.id}" ${k.id===nurseryPreviewKind?'selected':''}>${k.name}</option>`).join('')}</select></label><button type="button" onclick="addNurseryPreviewEgg()" ${P.eggs.length>=3?'disabled':''}>Add ready sample egg</button><small>Preview only · hatch sample eggs without waiting.</small></div>`:'';
+}
+
 function compatibility(x,y){
  if(!x||!y)return {ok:false,reason:'Choose two collected creatures.'};
  if(isFabled(x.i)||isFabled(y.i))return {ok:false,reason:'Fabled creatures can only be obtained through their rare encounters; they cannot breed.'};
@@ -561,11 +629,19 @@ function breed(a,b){
  const passive=inherited.length&&Math.random()<.7?inherited[Math.floor(Math.random()*inherited.length)]:(Math.random()<.15?randomPassive():null);
  const variant=variants.length&&Math.random()<(variants.length===2?.30:.15)?variants[Math.floor(Math.random()*variants.length)]:rollVariant();
  const now=Date.now();discoverHybridName(c.offspring);P.money-=price.essence;awardShards(-price.shards);
- P.eggs.push({i:c.offspring,trait:Math.random()<.5?x.o.trait:y.o.trait,genes:g.slice(0,2),extraGenes:g.slice(2),mutation,mutatedGene,parents:[a,b],ancestors:[...new Set([...ancestorIds(x.o),...ancestorIds(y.o)])].slice(0,30),anomaly:Math.random()<((x.o.anomaly||y.o.anomaly)? .1 : .02),variant,passive,created:now,ready:now+INCUBATION});hatchReveal=null;render();return true
+ P.eggs.push(sealEgg({i:c.offspring,trait:Math.random()<.5?x.o.trait:y.o.trait,genes:g.slice(0,2),extraGenes:g.slice(2),mutation,mutatedGene,parents:[a,b],ancestors:[...new Set([...ancestorIds(x.o),...ancestorIds(y.o)])].slice(0,30),anomaly:Math.random()<((x.o.anomaly||y.o.anomaly)? .1 : .02),variant,passive},now));hatchReveal=null;render();return true
 }
-function hatch(k){const e=P.eggs[k];if(!e||Date.now()<e.ready||phase==='fight'||P.pending)return;
+function hatch(k){const e=P.eggs[k];if(!Number.isInteger(k)||!e||Date.now()<e.ready||phase==='fight'||P.pending)return false;
  const o={l:1,x:0,m:0,e:-1,trait:e.trait,anomaly:e.anomaly,genes:e.genes,extraGenes:e.extraGenes||[100,100,100,100],parents:e.parents,ancestors:e.ancestors||[],mutation:e.mutation,mutatedGene:e.mutatedGene,variant:variantOf(e),passive:passiveOf(e),bond:0};
- addIndividual(e.i,o);P.eggs.splice(k,1);hatchReveal={i:e.i,o};changed()
+ addIndividual(e.i,o);P.eggs.splice(k,1);
+ // The creature is granted and saved before the reveal, so skipping/reloading
+ // never loses or duplicates a hatch. The display itself is deliberately transient.
+ const inNursery=tab==='Sanctuary'&&habitatOpen===null,token=++hatchSequence;
+ hatchReveal={i:e.i,o,egg:{i:e.i,eggKind:eggKind(e).id,eggTier:eggTier(e)},token,started:Date.now(),playing:inNursery&&!habitatMotionReduced()};
+ save();changed();
+ if(inNursery)$('nursery-hatch-reveal')?.scrollIntoView?.({block:'center',behavior:'instant'});
+ if(hatchReveal?.playing&&typeof setTimeout==='function')setTimeout(()=>finishHatchReveal(token),HATCH_REVEAL_DURATION+350);
+ return true;
 }
 function careRemaining(o,now=Date.now()){return o?.lastCare?Math.max(0,o.lastCare+CARE_COOLDOWN-now):0}
 function care(uid){const v=roster().find(r=>r.o.uid===uid);if(!v||phase==='fight'||P.pending||bondOf(v.o)>=BOND_MAX||careRemaining(v.o))return false;v.o.lastCare=Date.now();gainBond(v.o,CARE_GAIN);changed();return true}
@@ -694,12 +770,17 @@ function creatureCarePanel(v,r){
 
 function rosterOptions(r,id){return r.map(({i,o})=>`<option value="${o.uid}" ${o.uid===id?'selected':''}>${safe(o.nick||D[i].name)} #${o.uid} · ${originLabel(D[i])}</option>`).join('')}
 function parentCard(v){return v?`<div class="parent-card">${portrait(v.i,v.o)}<b>${safe(v.o.nick||D[v.i].name)}</b><small>${variantLabel(v.o)} · ${personalities[v.o.trait][0]}</small>${passiveHtml(v.o)}<details class="parent-genes"><summary>Six genes</summary>${geneHtml(v.o)}</details></div>`:'<div class="parent-card">No parent selected</div>'}
-function eggDuration(e){return Math.max(1,e.ready-(Number.isFinite(e.created)?e.created:e.ready-60000))}
-function eggPanel(){return P.eggs.length?P.eggs.map((e,k)=>{const left=Math.max(0,e.ready-Date.now()),progress=Math.min(100,Math.max(0,100-left/eggDuration(e)*100));return `<div class="egg-card"><div class="egg-art ${left?'':'egg-ready'}" aria-hidden="true">◈</div><div><b>Egg ${k+1} · ${isHybrid(e.i)?'Hybrid bloodline':D[e.i].origin}</b><div class="meter"><i data-egg-progress="${e.ready}" data-egg-duration="${eggDuration(e)}" style="width:${progress}%"></i></div><small data-egg-clock="${e.ready}">${left?timeRemaining(left)+' remaining':'Ready to hatch'}</small>${btn('Hatch','hatch('+k+')',!!left||phase==='fight'||!!P.pending).replace('<button ','<button data-egg-ready="'+e.ready+'" ')}</div></div>`}).join(''):'<p class="hint">No eggs incubating.</p>'}
+function eggDuration(e){return Number.isFinite(e.incubationMs)&&e.incubationMs>0?e.incubationMs:Math.max(1,e.ready-(Number.isFinite(e.created)?e.created:e.ready-60000))}
+function eggPanel(){
+ return P.eggs.length?P.eggs.map((e,k)=>{
+  const now=Date.now(),left=Math.max(0,e.ready-now),progress=Math.min(100,Math.max(0,100-left/eggDuration(e)*100)),kind=eggKind(e),tier=eggTier(e),locked=!!left||phase==='fight'||!!P.pending;
+  return `<article class="egg-card nursery-egg-card egg-tier-${tier} ${left?'':'nursery-egg-ready'}" data-egg-card-ready="${e.ready}" style="${eggStyle(e)}"><div class="nursery-egg-portrait"><div class="nursery-egg-halo"></div>${eggIcon(kind)}<span class="egg-slot">Slot ${k+1}</span></div><div class="nursery-egg-info"><span class="egg-rarity-label">${eggTierName(tier)} egg</span><h4>${kind.name}</h4><small>${originLabel(D[e.i])} · ${eggDurationLabel(eggDuration(e))} incubation</small><p>${kind.desc}</p><div class="meter"><i data-egg-progress="${e.ready}" data-egg-duration="${eggDuration(e)}" style="width:${progress}%"></i></div><small class="egg-clock" data-egg-clock="${e.ready}">${left?timeRemaining(left)+' remaining':'Ready to hatch'}</small><button type="button" class="primary nursery-hatch-button" data-egg-ready="${e.ready}" onclick="hatch(${k})" ${locked?'disabled':''}>Hatch egg</button></div></article>`;
+ }).join(''):'<div class="nursery-empty"><span aria-hidden="true">◈</span><p>No eggs incubating.</p><small>Choose compatible parents to create a bloodline.</small></div>';
+}
 function bloodPanel(){
  const r=roster(),x=r.find(v=>v.o.uid===parentAChoice)||r[0],y=r.find(v=>v.o.uid===parentBChoice)||r.find(v=>compatibility(x,v).ok)||r.find(v=>v!==x)||r[0];
  parentAChoice=x?.o.uid??null;parentBChoice=y?.o.uid??null;const c=compatibility(x,y),price=breedPrice(c),blocked=phase==='fight'||!!P.pending||P.money<price.essence||shardWallet()<price.shards||P.eggs.length>=3;
- return `<section id="nursery-section" class="panel nursery"><h2>Bloodlines nursery</h2><p class="hint">Any two distinct original species can produce a unique hybrid. Identical species reproduce their own kind. Genes, personalities, passives and variants can be inherited.</p><div class="parent-select"><label>Parent A<select id="parentA" onchange="chooseParent(0,+this.value)">${rosterOptions(r,parentAChoice)}</select></label><label>Parent B<select id="parentB" onchange="chooseParent(1,+this.value)">${rosterOptions(r,parentBChoice)}</select></label></div><div class="parent-grid">${parentCard(x)}${parentCard(y)}</div><div class="compatibility ${c.ok?'compatible':'incompatible'}"><b>${c.ok?c.score+'% compatibility':'Incompatible'}</b><small>${c.reason}${c.ok?' · '+c.mutation+'% mutation chance':''}</small></div>${c.ok?offspringPreview(c.offspring):''}${c.ok&&isHybrid(c.offspring)&&!hybridNameKnown(c.offspring)?btn('Mix pair · Reveal name','mixParents()'):''}<div class="nursery-price"><small>Incubation · 15 minutes · Balance: ✦ ${shardWallet()}</small>${c.ok&&(P.money<price.essence||shardWallet()<price.shards)?'<small class="currency-warning">Not enough '+(P.money<price.essence?'Essence':'Soulshards')+'.</small>':''}<small>${shardInfo()}</small></div>${btn('Breed · ◈'+price.essence+' + ✦'+price.shards,`breed(${parentAChoice},${parentBChoice})`,!c.ok||blocked).replace('<button ','<button class="primary" ')}<h3>Incubator · ${P.eggs.length}/3</h3>${eggPanel()}${hatchReveal?`<div class="hatch-reveal" aria-live="polite"><div class="art">${portrait(hatchReveal.i,hatchReveal.o)}</div><h3>Welcome, ${D[hatchReveal.i].name}!</h3>${individualDetails(hatchReveal.o)}${btn('Close','hatchReveal=null;render()')}</div>`:''}</section>`
+ return `<section id="nursery-section" class="panel nursery bloodline-nursery ${habitatMotionReduced()?'nursery-motion-paused':'nursery-motion-full'}"><div class="nursery-hero"><div><h2>Bloodlines nursery</h2><small>${P.eggs.length}/3 eggs incubating</small></div></div><p class="hint">Pair two original species to discover a hybrid, or two of the same species to preserve its bloodline. Genes, passives and variants can be inherited.</p><div class="parent-select"><label>Parent A<select id="parentA" onchange="chooseParent(0,+this.value)">${rosterOptions(r,parentAChoice)}</select></label><label>Parent B<select id="parentB" onchange="chooseParent(1,+this.value)">${rosterOptions(r,parentBChoice)}</select></label></div><div class="parent-grid">${parentCard(x)}${parentCard(y)}</div><div class="compatibility ${c.ok?'compatible':'incompatible'}"><b>${c.ok?c.score+'% compatibility':'Incompatible'}</b><small>${c.reason}${c.ok?' · '+c.mutation+'% mutation chance':''}</small></div>${c.ok?offspringPreview(c.offspring)+eggPreviewPanel(c.offspring):''}${c.ok&&isHybrid(c.offspring)&&!hybridNameKnown(c.offspring)?btn('Mix pair · Reveal name','mixParents()'):''}<div class="nursery-price"><details class="egg-incubation-guide"><summary>Egg incubation by rarity</summary><div>${EGG_INCUBATIONS.map((time,tier)=>`<span style="--egg-rarity:${colors[tier]}"><b>${eggTierName(tier)}</b><small>${eggDurationLabel(time)}</small></span>`).join('')}</div><small>Rare variants and anomalies can raise egg rarity. Previously laid eggs keep their original timers.</small></details><small>Balance: ✦ ${shardWallet()}${P.eggs.length>=3?' · Incubator full':''}</small>${c.ok&&(P.money<price.essence||shardWallet()<price.shards)?'<small class="currency-warning">Not enough '+(P.money<price.essence?'Essence':'Soulshards')+'.</small>':''}<small>${shardInfo()}</small></div>${btn('Breed · ◈'+price.essence+' + ✦'+price.shards,`breed(${parentAChoice},${parentBChoice})`,!c.ok||blocked).replace('<button ','<button class="primary nursery-breed-button" ')}<div class="nursery-incubator-heading"><h3>Incubator</h3><span>${P.eggs.length}/3</span></div>${nurseryPreviewControls()}${eggPanel()}${hatchRevealPanel()}</section>`
 }
 // Unique illustrated six-stage habitat maps. Levels, residents and bank data are unchanged.
 const HABITAT_MAX=5,HABITAT_COST=[0,100,180,320,520,800],HABITAT_PAGE_SIZE=30;
@@ -713,7 +794,7 @@ let habitatOpen=null,habitatPage=0,habitatSelected=null,habitatMotionMode='auto'
 try{const value=localStorage.getItem('cryptarium-beta-habitat-motion');if(['auto','full','paused'].includes(value))habitatMotionMode=value}catch{}
 const habitatMotionReduced=()=>habitatMotionMode==='paused'||(habitatMotionMode==='auto'&&reducedMotion.matches);
 function habitatMotionClass(){return habitatMotionReduced()?'habitat-static':'habitat-full'}
-function syncHabitatMotion(){if(tab!=='Sanctuary')return;const map=$(habitatOpen===null?'care-enclosure':'habitat-map');if(!map?.classList){render();return}const paused=habitatMotionReduced();map.classList.toggle('habitat-static',paused);map.classList.toggle('habitat-full',!paused);if(paused&&habitatOpen===null&&careFeedFx)completeCareFeed(careFeedFx.token)}
+function syncHabitatMotion(){if(tab!=='Sanctuary')return;const map=$(habitatOpen===null?'care-enclosure':'habitat-map');if(!map?.classList){render();return}const paused=habitatMotionReduced();map.classList.toggle('habitat-static',paused);map.classList.toggle('habitat-full',!paused);if(paused&&habitatOpen===null&&careFeedFx)completeCareFeed(careFeedFx.token);if(habitatOpen===null){const nursery=$('nursery-section');nursery?.classList?.toggle('nursery-motion-paused',paused);nursery?.classList?.toggle('nursery-motion-full',!paused);if(paused&&hatchReveal?.playing)finishHatchReveal(hatchReveal.token)}}
 function setHabitatMotion(mode){if(!['auto','full','paused'].includes(mode))return false;habitatMotionMode=mode;storeSetting('cryptarium-beta-habitat-motion',mode);syncHabitatMotion();return true}
 function toggleHabitatMotion(){return setHabitatMotion(habitatMotionReduced()?'full':'paused')}
 const validHabitat=j=>Number.isInteger(j)&&j>=0&&j<habitats.length;
@@ -864,6 +945,7 @@ function nurseryClock(){
  document.querySelectorAll('[data-egg-clock]').forEach(el=>{const left=Math.max(0,+el.dataset.eggClock-now);setText(el,left?timeRemaining(left)+' remaining':'Ready to hatch')});
  document.querySelectorAll('[data-egg-progress]').forEach(el=>{const width=Math.round(Math.min(100,Math.max(0,100-(+el.dataset.eggProgress-now)/Math.max(1,+el.dataset.eggDuration||60000)*100))*10)/10;if(!Number.isFinite(parseFloat(el.style.width))||Math.abs(parseFloat(el.style.width)-width)>.049)el.style.width=width+'%'});
  document.querySelectorAll('[data-egg-ready]').forEach(el=>setDisabled(el,now<+el.dataset.eggReady||locked));
+ document.querySelectorAll('[data-egg-card-ready]').forEach(el=>{const ready=now>=+el.dataset.eggCardReady;if(el.classList&&el.classList.contains('nursery-egg-ready')!==ready)el.classList.toggle('nursery-egg-ready',ready)});
  document.querySelectorAll('[data-care-uid]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careUid)?.o;if(!o)return;setText(el,careLabel(o,now));setDisabled(el,locked||bondOf(o)>=BOND_MAX||!!careRemaining(o,now))});
  document.querySelectorAll('[data-care-reset]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careReset)?.o;setDisabled(el,!o||locked||bondOf(o)>=BOND_MAX||!careRemaining(o,now)||shardWallet()<CARE_RESET_COST)});
 }
@@ -1443,7 +1525,7 @@ function quickDeploy(i){
 }
 
 function card(i,extra='',o=P.owned[i]){const d=D[i];if(isFabled(i)&&!hasDiscovered(i))return '<div class="fabled-capture-encounter">'+portrait(i,o)+'<b>'+d.name+'</b>'+extra+'</div>';return `<article ${codexFrame(d,o,'capture-species-card')}>${codexArt(d,o,portrait(i,o))}<b>${d.name}${o?.anomaly?' ✦':''}</b>${isFabled(i)?'<strong class="fabled-title">'+d.title+'</strong><small class="fabled-passive-name">STALKING DREAD · 2 slots</small>':''}${o&&Number.isInteger(o.trait)?`<small>${personalities[o.trait][0]}</small>`:''}${isRareVariant(o)?`<small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}${codexSymbols(d,o)}${d.parents?`<small class="lineage-caption">${lineageLabel(d)}</small>`:''}${extra}</article>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){if(t!=='World')fieldRegion=null;if(t!=='Profile')profileSettingsOpen=false;if(t==='Fabled'&&!fabledCount())t='Bestiary';const changedTab=tab!==t;if(t==='Sanctuary'||tab==='Sanctuary')habitatOpen=null;if(changedTab){closeRelicDialog();formationPicked=false;formationMessage='';fieldSynergyOpen=null;if(tab==='Collection'){cancelRelease();releaseNotice=''}if(t==='Shop')shopNotice='';}tab=t;if(t!=='Hunt'){stopFabledIntro();stopAnimation();stopBattleSounds();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
-function render(){daily();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(CARE_PREVIEW?'Creature care test preview':HABITAT_PREVIEW?'Sanctuary art test preview':WORLD_PREVIEW?'Living World test preview':SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
+function render(){daily();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(NURSERY_PREVIEW?'Bloodlines nursery test preview':CARE_PREVIEW?'Creature care test preview':HABITAT_PREVIEW?'Sanctuary art test preview':WORLD_PREVIEW?'Living World test preview':SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
 function quest(k){daily();const entry=DAILY_QUESTS.find(q=>q[0]===k);if(entry&&P.daily[k]>=entry[2]&&!P.daily.claimed.includes(k)){P.daily.claimed.push(k);P.money+=entry[3];render();return true}return false}
 function train(i){if(!P.owned[i]||P.money<TRAIN_COST||phase==='fight'||P.pending)return false;daily();P.money-=TRAIN_COST;xp(i,TRAIN_XP);gainBond(P.owned[i],1);P.daily.training++;changed();return true}
 function manifest(i){const o=P.owned[i],c=EVOLUTION_COST[o?.m];if(!o||isFabled(i)||phase==='fight'||P.pending||o.m>=2||o.l<(o.m?6:3)||P.money<c)return false;P.money-=c;o.m++;changed();return true}
@@ -2627,9 +2709,18 @@ if(CARE_PREVIEW){
  }
  careChoice=P.owned[0]?.uid??null;
 }
+if(NURSERY_PREVIEW){
+ P.pending=null;delete P.defeatReport;delete P.fabledEvent;if(P.realms)P.realms.active=null;if(P.fieldNotes)P.fieldNotes.active=null;
+ phase='prep';tab='Sanctuary';habitatOpen=null;replay=false;endless=false;P.money=Math.max(10000,P.money);P.soulshards=Math.max(100,shardWallet());P.eggs=[];
+ for(const d of D.slice(0,BASE_COUNT))if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100],variant:'natural',anomaly:false});
+ if(!P.reserve[0]?.length)addIndividual(0,{l:1,x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100],variant:'natural',anomaly:false});
+ for(const kind of ['wildheart','confluence','resonant'])previewNurseryEgg(kind);
+ nurseryPreviewKind='wildheart';
+}
 if(realmActive()){area=realmActive().region;replay=true;}else if(fieldEncounter()){area=fieldEncounter().region;replay=true;endless=false;}if(P.pending){area=P.pending.area;replay=P.pending.replay;choice=P.pending.ids.includes(P.pending.selected)?P.pending.selected:P.pending.ids[0];seal=aidById(P.pending.trap)&&aidQuantity(P.pending.trap)>0?P.pending.trap:0;if(!P.pending.result&&P.pending.trap&&!seal)P.pending.trap=0}else if(P.defeatReport){area=P.defeatReport.area;replay=!!P.defeatReport.replay;endless=!!P.defeatReport.endless;weather=P.defeatReport.weather??0}setup(!P.defeatReport);habitats.forEach((_,j)=>{if(habitatBuilt(j)&&!P.habitatMeta?.[j])settleHabitat(j)});render();
 
 if(CARE_PREVIEW)requestAnimationFrame(()=>jumpSection('care-section'));
+if(NURSERY_PREVIEW)requestAnimationFrame(()=>jumpSection('nursery-section'));
 setInterval(nurseryClock,1000);
 setInterval(habitatClock,1000);
 setInterval(shopClock,1000);

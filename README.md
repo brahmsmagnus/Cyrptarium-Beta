@@ -372,3 +372,24 @@ Test all diets and animations immediately at `?preview=care`: the unsaved previe
 ### v0.31.1 — Care movement hotfix
 
 Creature Care now has a slow 34-second stroll around a bounded loop, resting at each end and turning only while stationary. The motion plane translates in percentages of the actual enclosure instead of size-dependent container units. Explicit full habitat animation is protected from the global reduced-motion duration override (which could previously speed infinitely looping motion up to near-zero duration); Auto and Paused still honor the user's Settings. Feeding starts from the visible creature position, takes 4.8 seconds with a gentler approach and eating beat, and ends at the normal stroll's starting position. Nursery/care timers skip unchanged DOM writes. Food costs, drops, bond gains, feeding limits, and saves are unchanged. Test with `?preview=care`; automated regression `node tests/care-motion-smoke.cjs`, optional real browser test `node tests/care-motion.spec.cjs`.
+
+## v0.32 — Bloodline Chamber
+
+The Sanctuary nursery now uses an illustrated ritual chamber and twelve distinct, textured egg shells. Nine natural shells follow origin: Wildheart (Cryptid), Moonbloom (Fae), Veilbound (Spectral), Shrinebound (Yokai), Tideglass (Abyssal), Riftglass (Anomalous), Runestone (Mythic), Starforged (Celestial), and Cinder (Infernal). Confluence identifies natural hybrids; Resonant identifies non-Natural variants without revealing the exact variant; Aberrant identifies specimens with the anomaly flag, overriding other shell types. The Anomalous origin and the separate anomaly flag are not the same thing.
+
+**New incubation times** are locked when an egg is laid, using the offspring's species rarity (hybrids are at least Rare). Albino and Gilded raise the floor to Rare; Spectral variants and anomalies raise it to Epic; Voidborn and Bloodmoon raise it to Legendary. The longest applicable time wins. Normal mutation of a gene does not itself increase rarity.
+
+| Egg rarity | Incubation |
+| --- | --- |
+| Common | 30 minutes |
+| Rare | 2 hours |
+| Epic | 6 hours |
+| Legendary | 12 hours |
+
+Existing eggs keep their exact stored timestamps, even if today's incubation rules would give a longer wait. Incubation continues while the game is closed. Costs, the three incubator slots, kinship, name discovery, inheritance, mutation, passives, and Fabled breeding restrictions are unchanged. The parent preview shows the expected natural shell and minimum incubation; the incubator shows actual shell, rarity, progress, and real time remaining.
+
+Tap **Hatch egg** to reveal a creature in a gold-and-violet altar chamber: the shell rocks, cracks and splits, motes drift upward, and the actual creature's portrait appears. This is a one-shot 4.6-second sequence, with Skip and the existing habitat-motion/reduced-motion preference supported. No large flashing lighting effects. Hatching grants and saves the offspring before playback (the visual is transient), so reloading, leaving Sanctuary or skipping cannot lose or duplicate it.
+
+**Preview:** `?preview=nursery` opens an isolated, in-memory nursery with three ready sample eggs and all original creatures available to pair. After hatching, choose any of the twelve shell types and add another ready sample. Exit preview to return to the unchanged real save. An ordinary game cannot use the sample egg controls.
+
+Run `node tests/nursery-eggs-smoke.cjs` for asset, inheritance, rarity, old-save, incubation, hatch/skip/reload, reduced-motion, and preview regression checks.
