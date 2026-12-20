@@ -308,6 +308,10 @@ details[open]>summary{margin-bottom:6px}
 .hunt-loading progress{accent-color:#d496ff;width:160px;height:10px}
 .hunt-loading button[hidden]{display:none}
 
+.sprite-stage card-idle{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.sprite-stage card-idle canvas{background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:auto;display:block;width:200%;max-width:none;height:100%;image-rendering:pixelated;animation:cardIdleFrames 1s steps(2,end) infinite}
+@keyframes cardIdleFrames{to{transform:translateX(-100%)}}
+
 /* v0.18 — Emblem & Menus
  * The supplied emblem defines the shared obsidian, antiqued metal and violet palette.
  * Art, habitat tint, rarity/type/variant colors, health/status meaning and canvas layout
