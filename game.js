@@ -1539,7 +1539,7 @@ function refreshFormation(updateTeam=false){
   if($('bench-count'))$('bench-count').textContent=Object.keys(P.owned).length-P.team.length;
   if($('begin-hunt'))$('begin-hunt').disabled=!P.team.length;
   if($('formation-synergy'))$('formation-synergy').innerHTML=synergyPanel();refreshFieldSynergies();
-  updateCombatHud();
+  updateCombatHud();prepareHunt();
  }
  if(focused?.startsWith('formation-pick-')||focused?.startsWith('formation-action-')){const target=updateTeam?focused.replace('formation-action-','formation-pick-'):focused;$(target)?.focus?.({preventScroll:true})}
  requestBattleDraw();
@@ -2067,6 +2067,7 @@ function paintBattle(now=performance.now()){
  try{draw(now);return true}catch(error){motionFault=true;stopAnimation();updateMotionState();console.warn('Battle animation paused:',error);return false}
 }
 function restartMotion(){
+ if($('board')?.huntLoad)return;
  stopAnimation();motionFault=false;
  if(tab==='Hunt'&&!document.hidden&&$('board')){paintBattle();ensureAnimation();updateMotionState()}
 }
@@ -2367,13 +2368,13 @@ function renderFrame(now){
  }
  animFrame=requestAnimationFrame(renderFrame);
 }
-function ensureAnimation(){if(!animFrame&&!motionFault&&tab==='Hunt'&&!document.hidden&&!motionReduced()&&$('board'))animFrame=requestAnimationFrame(renderFrame)}
+function ensureAnimation(){if(!$('board')?.huntLoad&&!animFrame&&!motionFault&&tab==='Hunt'&&!document.hidden&&!motionReduced()&&$('board'))animFrame=requestAnimationFrame(renderFrame)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAnimation();stopBattleSounds()}else restartMotion()});
 const motionChange=()=>{if(motionMode==='auto'){if(motionReduced())resetMotionQueues();restartMotion()}if(habitatMotionMode==='auto')syncHabitatMotion();if(cardMotionMode==='auto'&&(CODEX_TABS.includes(tab)||tab==='Profile'))render()};
 if(reducedMotion.addEventListener)reducedMotion.addEventListener('change',motionChange);else reducedMotion.addListener?.(motionChange);
 window.addEventListener?.('resize',()=>{boardLayout.cv=null;if(tab==='Hunt'&&$('board'))restartMotion()});
 window.addEventListener?.('pageshow',restartMotion);window.addEventListener?.('focus',()=>{if(!animFrame&&!motionReduced())restartMotion()});
-function requestBattleDraw(){if(tab!=='Hunt'||document.hidden||!$('board'))return;if(motionReduced())paintBattle();else ensureAnimation()}
+function requestBattleDraw(){if($('board')?.huntLoad||tab!=='Hunt'||document.hidden||!$('board'))return;if(motionReduced())paintBattle();else ensureAnimation()}
 // Environment art is lazily decoded and cached. No simulation RNG is used for scenery.
 const ARENA_ART=['mosswood','drowned-stone','red-frontier','spirit-court','oracle-ruins','abyssal-reef'];
 const ARENA_PALETTES=[['#1a332a','#53684b','#b8e99a'],['#183446','#577375','#a7e4e5'],['#3b2425','#65513e','#ff9770'],['#263842','#6c6371','#ffc3d7'],['#422d24','#86734e','#ffc778'],['#0a2633','#396477','#70f0e7']];
@@ -2726,7 +2727,7 @@ function draw(now=performance.now()){
     if(isHybrid(u.i)&&!hybridArtReady(u.i)){const d=D[u.i],other=sprite(d.parents[1],u.m||0);c.save();c.translate(x,footY);c.scale(kDepth*formScale,kDepth*formScale);c.fillStyle='#182b3b';c.strokeStyle='#c7a879';c.lineWidth=1.5;c.beginPath();c.ellipse(0,-26,24,23,0,0,Math.PI*2);c.fill();c.stroke();if(im.complete&&im.naturalWidth){const art=styledSprite(im,u,spritePath(d.parents[0],u.m||0));c.filter=art===im?spriteFilter(u):'none';c.drawImage(art,-21,-48,31,31)}if(other.complete&&other.naturalWidth){const art=styledSprite(other,u,spritePath(d.parents[1],u.m||0));c.filter=art===other?spriteFilter(u):'none';c.drawImage(art,-2,-29,28,28)}c.restore()}
     else if(actorReady){c.save();c.translate(x+shiftX,footY+shiftY+bob);actorFrameImage(c,u,actor,size,kDepth);c.restore()}
     else if(im.complete&&im.naturalWidth){c.save();c.translate(x+shiftX,footY+bob+shiftY);c.rotate(angle);c.scale(sx,sy);const art=styledSprite(im,u);if(art===im)c.filter=spriteFilter(u);if(isFabled(u.i))c.imageSmoothingEnabled=true;c.drawImage(art,-size/2,-size+3*kDepth,size,size);c.restore();}
-    else {c.font=Math.round(22*formScale*kDepth)+'px sans-serif';c.textAlign='center';c.fillText(D[u.i].art,x,footY-9);}
+
     const hit=currentImpact(u.visualHits,now);
     if(moving&&hit){const k=(now-hit.at)/hit.duration;c.save();c.globalAlpha=opacity*.65*(1-k);c.strokeStyle=hit.kind==='heal'?'#99f7bf':'#ffb080';c.lineWidth=1.5;c.beginPath();c.arc(x,y-7,9+k*15,0,Math.PI*2);c.stroke();c.restore()}
     drawConditionAura(c,u,entry.marker,entry.layout,now,moving);
@@ -2857,7 +2858,7 @@ function tick(){if(phase!=='fight')return;round++;const at=performance.now(),int
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
 
-function start(){if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render()}
+function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render()}
 function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits,u.visualHealth])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio;if(u.visualDeathDuration!=null)u.visualDeathDuration*=ratio;for(const turn of u.visualTurns||[])turn.at=now+(turn.at-now)*ratio;for(const v of Object.values(u.conditions))if(v.visibleAt>now)v.visibleAt=now+(v.visibleAt-now)*ratio}stopBattleSounds();for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
 function faster(){const previous=speed;speed=speed%3+1;if(phase==='fight'){retimeVisuals(previous,speed);clearInterval(timer);timer=setInterval(tick,650/speed);const b=$('battle-speed');if(b)b.textContent=speed+'×';updateCombatHud()}else render()}
 function reset(){if(P.pending||phase==='fight')return;phase='prep';delete P.defeatReport;round=0;logs=[];setup();render()}
@@ -2935,11 +2936,98 @@ function updateCombatHud(){
  if(el._refs)group.forEach((u,i)=>{const ref=el._refs[i];if(!ref)return;ref.node.classList.toggle('defeated',u.hp<=0);const hp=hpText(u),info=unitText(u),width=hpWidth(u),mana=u.energy+'%',status=statusHtml(u);if(ref.hp.textContent!==hp)ref.hp.textContent=hp;if(ref.text.textContent!==info)ref.text.textContent=info;if(ref.bar.style.width!==width)ref.bar.style.width=width;if(ref.mana.style.width!==mana)ref.mana.style.width=mana;if(ref.lastStatus!==status){ref.status.innerHTML=status;ref.lastStatus=status}});
 }
 
+// Each board owns its load. A late decode from another route cannot unlock this one.
+const decodedHuntArt=new WeakSet(),huntDecodes=new WeakMap();
+function decodeHuntArt(im){
+ if(decodedHuntArt.has(im))return Promise.resolve(true);
+ if(huntDecodes.has(im))return huntDecodes.get(im);
+ const src=im.src;
+ const pending=im.decode?im.decode():im.complete?Promise.resolve():new Promise((resolve,reject)=>{
+  im.addEventListener('load',resolve,{once:true});
+  im.addEventListener('error',reject,{once:true});
+ });
+ const result=pending.catch(()=>{}).then(()=>{
+  huntDecodes.delete(im);
+  if(im.src!==src)return decodeHuntArt(im); // portrait switched to its base form
+  if(!im.complete||!im.naturalWidth)return false;
+  decodedHuntArt.add(im);
+  return true;
+ });
+ huntDecodes.set(im,result);
+ return result;
+}
+function huntAssets(){
+ const arena=readyBattleArena(),rare=!!fabledEvent();
+ const terrain=rare?[arena]:[arenaImage(area),arenaPreviews.get(area)];
+ const assets=new Set(terrain),required=[];
+ if(!rare)assets.add(propImage(area));
+ for(const u of units){
+  const m=formIndex(u),portrait=sprite(u.i,m);
+  assets.add(portrait);
+  const icon=relicImage(u.e);if(icon)assets.add(icon);
+  let sheet=null;
+  if(hasActorAnimation(u)){
+   const demo=ACTOR_PREVIEW&&actorPreviewActive&&phase==='prep'&&!u.team&&u.i===actorPreviewSpecies;
+   sheet=actorAtlas(u,demo?actorPreviewState.direction:u.visualFacing??(u.team?'front':'back'));
+   assets.add(sheet);
+  }
+  required.push(()=>decodedHuntArt.has(portrait)||actorAtlasReady(u,sheet));
+  if(isHybrid(u.i)&&!hybridArtReady(u.i)){
+   const other=sprite(D[u.i].parents[1],m);assets.add(other);
+   required.push(()=>decodedHuntArt.has(other));
+  }
+ }
+ return {assets,ready:()=>terrain.some(im=>decodedHuntArt.has(im))&&required.every(check=>check())};
+}
+function retryHuntArt(board){
+ if(board!==$('board')||tab!=='Hunt')return;
+ const stale=im=>im&&!decodedHuntArt.has(im);
+ for(const key of Object.keys(portraits))if(stale(portraits[key]))delete portraits[key];
+ for(const cache of [actorAtlases,propImages,relicImages])for(const [k,im] of cache)if(stale(im))cache.delete(k);
+ if(stale(wendigoArenaImage))wendigoArenaImage=null;
+ if(stale(arenaImages.get(area))||stale(arenaPreviews.get(area))){arenaImages.delete(area);arenaPreviews.delete(area)}
+ render();
+}
+function prepareHunt(){
+ const board=$('board'),begin=$('begin-hunt');
+ if(!board?.parentElement||phase!=='prep'){
+  readyBattleArena();units.forEach(u=>sprite(u.i,formIndex(u)));units.forEach(preloadActor);restartMotion();return;
+ }
+ const {assets,ready}=huntAssets();
+ const pending=[...assets].filter(im=>!decodedHuntArt.has(im));
+ if(!pending.length&&!board.huntLoad){restartMotion();return}
+ stopAnimation();
+ const panel=board.huntLoad??document.createElement('div');
+ board.huntLoad=panel;
+ const token=panel.token={};
+ const current=()=>tab==='Hunt'&&board===$('board')&&panel.token===token;
+ panel.className='hunt-loading';
+ panel.innerHTML='<img src="assets/brand/tome-icon.webp" alt="" width="64" height="64"><strong role="status">Preparing the hunt…</strong><progress aria-label="Battle artwork"></progress><button type="button" hidden>Retry</button>';
+ board.parentElement.append(panel);
+ begin.disabled=true;
+ const meter=panel.querySelector('progress'),retry=panel.querySelector('button'),label=panel.querySelector('strong');
+ meter.max=assets.size;meter.value=assets.size-pending.length;
+ retry.onclick=()=>retryHuntArt(board);
+ const timeout=setTimeout(()=>{if(current()){label.textContent='Still loading battle art…';retry.hidden=false}},10000);
+ Promise.all(pending.map(im=>decodeHuntArt(im).then(()=>{if(current())meter.value++}))).then(()=>{
+  clearTimeout(timeout);
+  if(!current())return;
+  if(!ready()){label.textContent='Battle art unavailable';retry.hidden=false;return}
+  // Paint under the cover and remove it in the same frame.
+  requestAnimationFrame(()=>{
+   if(!current())return;
+   board.huntLoad=null;
+   restartMotion();
+   if(motionFault){board.huntLoad=panel;label.textContent='Unable to draw the battlefield';retry.hidden=false;return}
+   panel.remove();begin.disabled=!P.team.length;
+  });
+ });
+}
 function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimation();view.innerHTML=fabledIntroPanel();$('fabled-enter')?.focus?.({preventScroll:true});typeFabledIntro();return}stopFabledIntro();if(!formationEditable()){formationPicked=false;formationMessage=''}if(!fabledEvent()&&realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=`${victoryPanel(P.pending)}<h3 class="result-capture-heading">${P.pending.result?'Capture result':'Capture opportunity'}</h3><div id="reward"></div>${resultCombatRecap(P.pending.report)}`;stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=defeatPanel(P.defeatReport);stopAnimation();return;}view.innerHTML=`${fabledEvent()?fabledEncounterHeader():realmEncounterHeader()||fieldEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
  ${motionPanel()}${formationEditable()?formationStatus():''}<div class="battle-scene"><div class="battle-layers"><canvas id="terrain" width="550" height="435" aria-hidden="true"></canvas><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}"></canvas><div id="field-synergies" class="field-synergies">${fieldSynergyMarkup()}</div></div>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone</span></div>':''}${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button id="begin-hunt" class="primary" ')}${btn(speed+'×','faster()').replace('<button ','<button id="battle-speed" ')}</div></div>
  ${ACTOR_PREVIEW&&phase==='prep'?'<div id="actor-lab-container">'+actorDemoControls()+'</div>':''}${formationEditable()?deploymentPanel():''}<div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
  <details class="panel combat-details" ${phase==='fight'?'open':''}><summary>Battle status</summary><div id="combat-hud" class="combat-hud"></div>${statusLegend()}</details>
- <div id="formation-synergy">${synergyPanel()}</div>`;readyBattleArena();units.forEach(u=>sprite(u.i,formIndex(u)));units.forEach(preloadActor);restartMotion();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
+ <div id="formation-synergy">${synergyPanel()}</div>`;prepareHunt();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
 function captureOdds(i,trapId=seal){const p=P.pending,w=p?.capture?.[i]?.weakness||0,c=p?.capture?.[i]?.condition||0,trap=TRAPS.find(t=>t.id===trapId)||TRAPS[0],base=odds[D[i].rarity],mastery=fieldCaptureBonus(i,p),extra=trap.guaranteed?Math.max(0,100-base-w-c-mastery):trap.bonus(i,w);return {base,w,c,extra,mastery,chance:trap.guaranteed?100:Math.min(95,base+w+c+mastery+extra),trap}}
 let captureFxFresh=false;
 function captureRitual(p){
