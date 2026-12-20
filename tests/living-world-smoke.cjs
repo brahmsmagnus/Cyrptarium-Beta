@@ -51,6 +51,6 @@ r('go("Profile");openProfileSection("titles");equipProfileTitle("field-scribe");
 assert.equal(r('startFieldEncounter(0,"phenomenon")'),true);r('abandonFieldEncounter()');assert.equal(r('fieldEncounter()'),null);assert.equal(r('fieldPhenomenon(0).available'),false);
 const known=[[1,7,60,36],[6,18,186,37],[9,14,239,38]];
 for(const [a,b,id,index] of known){assert.equal(r('hybridId('+a+','+b+')'),id);assert.equal(r('D['+id+'].artIndex'),index);for(let m=0;m<3;m++){const path=r('spritePath('+id+','+m+')');const buf=fs.readFileSync(path);assert.equal(buf.toString('ascii',0,4),'RIFF');assert.equal(buf.toString('ascii',8,12),'WEBP')}}
-assert.equal(r('hybridSpecies.filter(d=>hybridArtReady(d.id)).length'),39);
+assert.equal(r('hybridSpecies.filter(d=>hybridArtReady(d.id)).length'),51);
 assert.equal(r('FABLED_RATE'),.0005);
 console.log('PASS: region journal and mastery, clue costs, tracked hunt and daily phenomenon determinism/reload, Fabled interruption, no double rewards, capture and research titles, native bonus/95% ceiling, realm/endless separation, preview isolation, nine hybrid sprites and 378 stable pairs.');
