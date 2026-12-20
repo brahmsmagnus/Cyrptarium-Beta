@@ -2114,7 +2114,7 @@ const ACTOR_PROFILES={
  2:{folder:'chupacabra',walkLabel:'Stalk',attackLabel:'Bite',special:'feast',specialLabel:'Blood Feast',signature:2,idleSpan:1120,attackLunge:10,version:'038cryptids'},
  4:packedActor('jersey-devil','winged',4,'hellfire','Wing-assisted trot','Horn thrust'),
  5:packedActor('black-shuck','quadruped',5,'howl','Stalk','Bite'),
- 8:packedActor('nessie','aquatic',8,'tide','Swim','Neck lunge')
+ 8:{...packedActor('nessie','aquatic',8,'tide','Swim','Neck lunge'),version:'041nessie'}
 };
 const ACTOR_ANIMATED=new Set(Object.keys(ACTOR_PROFILES).map(Number)),ACTOR_ATLAS_CACHE_LIMIT=24;
 const actorAtlases=new Map(),actorVariantAtlases=new Map();

@@ -1,5 +1,5 @@
 /* Compact 3-form actor pipeline. Requires ImageMagick 7.
- * node scripts/build_packed_actor.cjs source.png destination.webp [rectangles.json]
+ * node scripts/build_packed_actor.cjs source.png destination.webp [rectangles.json] [--mirror=19]
  * 4 columns × 6 rows: pairs of rows = evolution I / II / III.
  * Each pair: idle, breathe, stride A, stride B, strike, signature, hurt, defeat.
  * A 24-element optional array of [x,y,w,h] can correct an irregular source grid.
@@ -7,7 +7,11 @@
  */
 'use strict';
 const {execFileSync}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
-const [src,out,rects]=process.argv.slice(2);if(!src||!out)throw Error('source.png destination.webp required');
+const [src,out,...opts]=process.argv.slice(2);if(!src||!out)throw Error('source.png destination.webp required');
+const rects=opts.find(o=>!o.startsWith('--')),mirrorOpt=opts.find(o=>o.startsWith('--mirror='));
+const mirrored=new Set(mirrorOpt?mirrorOpt.slice(9).split(',').map(Number):[]);
+if([...mirrored].some(v=>!Number.isInteger(v)||v<0||v>=24))throw Error('Invalid mirror cell index');
+
 const magick=args=>execFileSync('magick',args,{encoding:'utf8',env:{...process.env,MAGICK_THREAD_LIMIT:'2'}});
 const [W,H]=magick(['identify','-format','%w %h',src]).trim().split(' ').map(Number);
 const cols=4,rows=6,tile=192,count=cols*rows;
@@ -38,7 +42,7 @@ try{
  const files=crops.map((b,i)=>{
   const scale=Math.min(scales[Math.floor(i/8)],i%8===7?105/b.h:178/b.h);
   const nw=Math.round(b.w*scale),nh=Math.round(b.h*scale),f=path.join(temp,i+'.png');
-  magick([src,'-crop',b.w+'x'+b.h+'+'+b.x+'+'+b.y,'+repage','-filter','point','-resize',nw+'x'+nh+'!','-background','none','-gravity','south','-extent',tile+'x'+tile+'+0-6',f]);
+  magick([src,'-crop',b.w+'x'+b.h+'+'+b.x+'+'+b.y,'+repage',...(mirrored.has(i)?['-flop']:[]),'-filter','point','-resize',nw+'x'+nh+'!','-background','none','-gravity','south','-extent',tile+'x'+tile+'+0-6',f]);
   return f;
  });
  fs.mkdirSync(path.dirname(out),{recursive:true});
