@@ -393,3 +393,28 @@ Tap **Hatch egg** to reveal a creature in a gold-and-violet altar chamber: the s
 **Preview:** `?preview=nursery` opens an isolated, in-memory nursery with three ready sample eggs and all original creatures available to pair. After hatching, choose any of the twelve shell types and add another ready sample. Exit preview to return to the unchanged real save. An ordinary game cannot use the sample egg controls.
 
 Run `node tests/nursery-eggs-smoke.cjs` for asset, inheritance, rarity, old-save, incubation, hatch/skip/reload, reduced-motion, and preview regression checks.
+
+## v0.33 — Twelve New Bloodlines
+
+Twelve previously unillustrated breeding recipes now have individually designed names, folklore lore, and original Emergent, Awakened and Ascended sprites in the original game’s detailed retro pixel-art creature style. All 36 sprites use visible pixel clusters and crisp outlines, exported as transparent lossless 160×160 WebP assets matching the early creature sprites. The total is now 51 fully illustrated hybrids (153 form assets), out of 378 existing recipes. The rest continue to use ancestry previews until individually illustrated.
+
+| Hybrid | Parents | Rarity |
+| --- | --- | --- |
+| Riftback | Bigfoot × Flatwoods Monster | Epic |
+| Venomspine | Chupacabra × Basilisk | Epic |
+| Lanternhart | Jackalope × Will-o’-the-Wisp | Rare |
+| Hellgale | Jersey Devil × Tengu | Epic |
+| Gravewarden | Black Shuck × Cerberus | Legendary |
+| Brinewraith | Kelpie × Kraken | Legendary |
+| Mournstone | Banshee × Gargoyle | Epic |
+| Stormloch | Nessie × Thunderbird | Legendary |
+| Riftpooka | Flatwoods Monster × Púca | Epic |
+| Lumistrider | Nightcrawler × Will-o’-the-Wisp | Rare |
+| Moonclaw | Owlman × Griffin | Epic |
+| Pearltide | Selkie × Leviathan | Legendary |
+
+The **Latest illustrated** filter in Codex → Hybrids shows these twelve recipes; names and silhouettes still follow existing mix/hatch discovery rules. Existing hybrid IDs, battle statistics, signature abilities, genes, stored eggs, save keys and incubation times are unchanged. If you had already bred one of these pairs, its existing individual now uses the newly authored name and art.
+
+**Test preview:** `?preview=hybrids` opens the twelve in an isolated level-6 collection, with sufficient Essence to manifest all three forms. Switch between tabs to try them in combat or care. Changes in the preview are never saved; use Exit preview to return to your normal collection.
+
+Verify with `node tests/new-hybrids-smoke.cjs`, `node tests/infinite-smoke.cjs`, and `node tests/living-world-smoke.cjs`.
