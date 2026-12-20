@@ -4,7 +4,8 @@ const FABLED_PREVIEW=/(?:^|[?&])preview=fabled(?:&|$)/.test(window.location?.sea
 const SHOP_PREVIEW=/(?:^|[?&])preview=shop(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW;
 const WORLD_PREVIEW=/(?:^|[?&])preview=world(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW;
 const HABITAT_PREVIEW=/(?:^|[?&])preview=habitats(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW;
-const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW;
+const CARE_PREVIEW=/(?:^|[?&])preview=care(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW;
+const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW;
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
 const D=raw.map(([name,origin,role,rarity,art,hp,atk,range,skill],id)=>({id,name,origin,role,rarity,art,hp,atk,range,skill})), R=['Common','Rare','Epic','Legendary','Fabled'], odds=[85,55,30,12,5], colors=['#b8c9b6','#85b9ef','#c5a0eb','#f3c66e','#f4a8b5'];
 // Strategic Encounters: all numbers are round-based, independent of animation speed.
@@ -574,7 +575,115 @@ function resetCare(uid){const v=roster().find(r=>r.o.uid===uid);if(!v||phase==='
 function careLabel(o,now=Date.now()){const left=careRemaining(o,now);return bondOf(o)>=BOND_MAX?'Eternal bond':left?'Care in '+timeRemaining(left):'Care · +'+CARE_GAIN+' bond'}
 function careActions(o){const locked=phase==='fight'||!!P.pending||bondOf(o)>=BOND_MAX,left=careRemaining(o);return `<div class="care-actions"><button data-care-uid="${o.uid}" onclick="care(${o.uid})" ${locked||left?'disabled':''}>${careLabel(o)}</button><button class="shard-button" data-care-reset="${o.uid}" onclick="resetCare(${o.uid})" ${locked||!left||shardWallet()<CARE_RESET_COST?'disabled':''}>Reset timer · ✦${CARE_RESET_COST}</button><small>✦ ${shardWallet()} available · Reset allows care immediately.</small></div>` }
 function chooseParent(which,uid){const v=roster().find(v=>v.o.uid===uid);if(v)playCreatureCry(v.i);if(which===0)parentAChoice=uid;else parentBChoice=uid;hatchReveal=null;previewSelectedPair();render()}
-function chooseCare(uid){const v=roster().find(v=>v.o.uid===uid);if(v)playCreatureCry(v.i);careChoice=uid;render()}
+function chooseCare(uid){const v=roster().find(v=>v.o.uid===uid);if(!v)return false;playCreatureCry(v.i);careChoice=uid;careFeedFx=null;careFeedNotice=null;render();return true}
+// v0.31 — provisions. Compatibility follows a specimen's actual origins, never its variant.
+const FOOD_DAILY_LIMIT=2;
+const FOODS=[
+ {id:'wildberry',name:'Wildwood Forage',types:['Cryptid'],rarity:1,bond:4,desc:'Bramble berries and earthy roots gathered where the woods grow wild.'},
+ {id:'veil-essence',name:'Veil Essence',types:['Spectral'],rarity:1,bond:4,desc:'A cold, luminous morsel harvested from the boundary between worlds.'},
+ {id:'tidal-roe',name:'Tidal Roe',types:['Abyssal'],rarity:1,bond:4,desc:'Pearlescent deepwater roe nestled in luminous kelp.'},
+ {id:'moonblossom',name:'Moondew Blossom',types:['Fae'],rarity:1,bond:4,desc:'Petals soaked in moonlight, sweeter than any mortal honey.'},
+ {id:'spirit-rice',name:'Shrine Offering',types:['Yokai'],rarity:1,bond:4,desc:'A sacred persimmon and rice cake left at a forgotten shrine.'},
+ {id:'riftfruit',name:'Riftfruit',types:['Anomalous'],rarity:1,bond:4,desc:'Strange crystal fruit that ripens where reality thins.'},
+ {id:'ambrosia',name:'Golden Ambrosia',types:['Mythic'],rarity:1,bond:4,desc:'The golden fruit of an orchard lost to legend.'},
+ {id:'starfruit',name:'Astral Starfruit',types:['Celestial'],rarity:1,bond:4,desc:'A fruit touched by starlight, said to fall from the heavens.'},
+ {id:'cinderpod',name:'Cinderpod',types:['Infernal'],rarity:1,bond:4,desc:'A volcanic pod with a warm, ember-filled heart.'},
+ {id:'heartroot-honey',name:'Heartroot Honey',types:['Cryptid','Fae','Yokai'],rarity:2,bond:7,desc:'Rare honey drawn from the roots of a thousand-year-old spirit tree.'},
+ {id:'veil-crescent',name:'Veilmilk Crescent',types:['Spectral','Anomalous','Abyssal'],rarity:2,bond:7,desc:'A moon-shaped delicacy infused with mist from hidden realms.'},
+ {id:'sunforge-fruit',name:'Sunforge Fruit',types:['Celestial','Mythic','Infernal'],rarity:2,bond:7,desc:'A radiant fruit nourished by ancient ritual fires.'}
+];
+const foodDef=id=>FOODS.find(f=>f.id===id);
+const foodPath=id=>`assets/care/food/${id}.webp`;
+const foodQuantity=id=>foodDef(id)?Math.max(0,Math.min(999,Math.floor(Number(P.foods?.[id])||0))):0;
+const foodFits=(i,food)=>!!D[i]&&!!food&&originsOf(D[i]).some(type=>food.types.includes(type));
+function awardFood(id,amount=1){
+ if(!foodDef(id)||!Number.isInteger(amount)||amount<=0)return 0;
+ const before=foodQuantity(id),after=Math.min(999,before+amount);
+ if(after>before)(P.foods??={})[id]=after;
+ return after-before;
+}
+function fedToday(o,day=today()){return o?.fedOn===day?Math.max(0,Math.min(FOOD_DAILY_LIMIT,Math.floor(Number(o.fedCount)||0))):0}
+function feedEligibility(v,food){
+ if(!v||!food)return 'Choose a creature and food.';
+ if(!foodFits(v.i,food))return 'Incompatible with this creature’s origin.';
+ if(phase==='fight'||P.pending)return 'Finish the current encounter first.';
+ if(bondOf(v.o)>=BOND_MAX)return 'Maximum bond reached.';
+ if(fedToday(v.o)>=FOOD_DAILY_LIMIT)return 'Daily feeding limit reached.';
+ if(!foodQuantity(food.id))return 'Find this food in hunts or expeditions.';
+ return '';
+}
+let careFeedFx=null,careFeedToken=0,careFeedNotice=null;
+function feedCreature(uid,id){
+ const v=roster().find(v=>v.o.uid===uid),food=foodDef(id);
+ if(feedEligibility(v,food))return false;
+ const count=fedToday(v.o),before=bondOf(v.o),quantity=foodQuantity(id);
+ const walker=$('care-enclosure')?.querySelector?.('.care-creature-walker'),position=walker&&window.getComputedStyle?.(walker)?.transform;
+ const start=typeof position==='string'&&/^matrix(?:3d)?\([\d., eE+\-]+\)$/.test(position)?position:'';
+ P.foods[id]=quantity-1;if(!P.foods[id])delete P.foods[id];if(!Object.keys(P.foods).length)delete P.foods;
+ v.o.fedOn=today();v.o.fedCount=count+1;gainBond(v.o,food.bond);
+ const gain=bondOf(v.o)-before;careChoice=uid;careFeedNotice={uid,id,gain};
+ careFeedFx={uid,id,gain,start,token:++careFeedToken,until:Date.now()+2200};
+ // Persist the meal and bond together before any transient visuals.
+ save();changed();
+ const token=careFeedFx?.token;
+ if(typeof setTimeout==='function'&&token)setTimeout(()=>completeCareFeed(token),2300);
+ return true;
+}
+function completeCareFeed(token){
+ if(careFeedFx?.token!==token)return;
+ careFeedFx=null;const enclosure=$('care-enclosure');
+ enclosure?.classList?.remove('care-feeding');
+ $('care-feed-animation')?.remove?.();
+}
+// Rare finds are selected from encountered origins; all rewards are credited exactly once
+// at victory, with the receipt saved on P.pending.report.
+function foodDropChance(report,enc){
+ if(report?.fabled)return .30;
+ if(enc)return enc.kind==='boss'?.30:['elite','secret'].includes(enc.kind)?.24:.20;
+ if(report?.endless)return .17;
+ return .12;
+}
+function rollFoodDrop(ids,report,enc,roll,rarityRoll,choiceRoll){
+ if(!report?.win||!Array.isArray(ids)||!ids.length||roll>=foodDropChance(report,enc))return null;
+ const available=FOODS.filter(f=>ids.some(i=>foodFits(i,f))&&foodQuantity(f.id)<999);
+ const preferred=available.filter(f=>f.rarity===(rarityRoll<.15?2:1));
+ const pool=preferred.length?preferred:available;
+ if(!pool.length)return null;
+ const food=pool[Math.min(pool.length-1,Math.max(0,Math.floor(choiceRoll*pool.length)))];
+ return {id:food.id,quantity:1};
+}
+function grantBattleFood(ids,report,enc){
+ // Independent deterministic rolls avoid perturbing capture, traits or encounter RNG on reload.
+ const key=['provisions',P.wins,P.stage,report.area,report.depth??0,report.mode,realmActive()?.id??0,realmActive()?.step??0];
+ const roll=n=>(realmHash(...key,n)>>>0)/4294967296;
+ const drop=rollFoodDrop(ids,report,enc,roll('drop'),roll('rarity'),roll('choice'));
+ if(!drop)return null;
+ const quantity=awardFood(drop.id,drop.quantity);return quantity?{id:drop.id,quantity}:null;
+}
+function foodIcon(food,cls=''){
+ return `<img class="food-icon ${cls}" src="${foodPath(food.id)}" width="80" height="80" alt="" loading="lazy" decoding="async">`;
+}
+function foodRewardReceipt(report){
+ const drop=report?.foodDrop,food=foodDef(drop?.id);
+ if(!food||!drop.quantity)return '';
+ return `<section class="food-reward" aria-label="Food found">${foodIcon(food)}<div><small>${R[food.rarity]} food discovered</small><strong>+${drop.quantity} ${food.name}</strong><small>${food.types.join(' / ')} · +${food.bond} bond when fed</small></div><span class="food-reward-sigil" aria-hidden="true">✧</span></section>`;
+}
+const careEnclosureKey=i=>HABITAT_SCENES[Math.max(0,habitatHome(i))].key;
+function careEnclosure(v){
+ const {i,o}=v,key=careEnclosureKey(i),fx=careFeedFx?.uid===o.uid&&careFeedFx.until>Date.now()?careFeedFx:null,food=foodDef(fx?.id),playing=!!food&&!habitatMotionReduced();
+ return `<div id="care-enclosure" class="care-enclosure care-${key} ${habitatMotionClass()} ${playing?'care-feeding':''}" style="--care-bg:url('assets/care/enclosures/${key}.webp');--care-size:${isFabled(i)?24:20*evolutionScale(o)}%;${playing&&fx.start?'--care-feed-start:'+fx.start:''}" aria-label="${safe(o.nick||D[i].name)} roaming in the care enclosure"><div class="care-scene-vignette"></div><div class="care-creature-walker ${spriteMotion(i)}" ${playing?`onanimationend="if(event.animationName==='careFeedApproach')completeCareFeed(${fx.token})"`:''}><span class="care-ground-shadow"></span><div class="care-creature-avatar">${portrait(i,o)}</div></div>${playing?`<div id="care-feed-animation" aria-hidden="true"><div class="care-meal">${foodIcon(food)}</div><span class="care-heart care-heart-one">♥</span><span class="care-heart care-heart-two">♥</span><span class="care-heart care-heart-three">♥</span><span class="care-feed-gain">+${fx.gain} bond</span></div>`:''}<span class="care-enclosure-tag">${{woodland:'Grove enclosure',spirit:'Veil enclosure',lagoon:'Tidal enclosure',temple:'Ritual enclosure'}[key]}</span></div>`;
+}
+function foodCard(v,food){
+ const qty=foodQuantity(food.id),reason=feedEligibility(v,food),label=!foodFits(v.i,food)?'Wrong type':!qty?'Not found':fedToday(v.o)>=FOOD_DAILY_LIMIT?'Full today':bondOf(v.o)>=BOND_MAX?'Max bond':reason?'Unavailable':'Feed';
+ return `<article class="care-food-card food-rarity-${food.rarity} ${qty?'food-stocked':'food-empty'}">${foodIcon(food)}<div class="care-food-title"><small>${R[food.rarity]} · +${food.bond} bond</small><b>${food.name}</b><span class="care-food-quantity">Owned: ${qty}</span></div><small class="care-food-types">${food.types.join(' / ')}</small><p>${food.desc}</p><button type="button" class="${!reason?'primary':''}" onclick="feedCreature(${v.o.uid},'${food.id}')" ${reason?'disabled':''} title="${safe(reason||'Feed '+food.name)}">${label}</button></article>`;
+}
+function creatureCarePanel(v,r){
+ const total=FOODS.reduce((n,f)=>n+foodQuantity(f.id),0),other=FOODS.filter(f=>!v||!foodFits(v.i,f)),matches=v?FOODS.filter(f=>foodFits(v.i,f)):[];
+ if(!v)return '<section id="care-section" class="panel sanctuary-care"><h2>Creature care</h2><p>Capture your first creature to begin caring for it.</p></section>';
+ const {i,o}=v,fed=fedToday(o),notice=careFeedNotice?.uid===o.uid?careFeedNotice:null,locked=phase==='fight'||!!P.pending;
+ return `<section id="care-section" class="panel sanctuary-care creature-care"><div class="section-heading"><div><h2>Creature care</h2><small>Food pouch · ${total} item${total===1?'':'s'}</small></div></div><label class="care-choose">Choose a creature<select aria-label="Choose creature to care for" onchange="chooseCare(+this.value)">${rosterOptions(r,careChoice)}</select></label>${careEnclosure(v)}<div class="care-specimen-info"><div><h3>${safe(o.nick||D[i].name)}</h3><small>${originLabel(D[i])} · ${variantLabel(o)}${isFabled(i)?'':' · '+evolutionRoman(o)}</small></div>${bondHtml(o)}</div><div class="care-feeding-summary"><div><h3>Feeding</h3><small>${fed}/${FOOD_DAILY_LIMIT} servings today · resets at local midnight</small></div><div class="care-fullness" role="img" aria-label="${fed} of ${FOOD_DAILY_LIMIT} meals used">${Array.from({length:FOOD_DAILY_LIMIT},(_,n)=>`<span class="${n<fed?'meal-used':''}">✧</span>`).join('')}</div></div>${notice?`<p class="care-feed-notice" role="status">${safe(o.nick||D[i].name)} enjoyed ${foodDef(notice.id).name}. +${notice.gain} bond!</p>`:''}<p class="care-feeding-hint">${locked?'Finish your current encounter to feed.':bondOf(o)>=BOND_MAX?'This creature has reached maximum bond.':fed>=FOOD_DAILY_LIMIT?'This creature is full for today.':'Only foods matching this creature’s origin can be fed.'} Rare finds from victorious hunts and expeditions replenish your pouch.</p><div class="care-food-grid">${matches.map(f=>foodCard(v,f)).join('')}</div><details class="care-other-foods"><summary>Other foods · ${other.reduce((n,f)=>n+foodQuantity(f.id),0)} owned</summary><div class="care-food-grid">${other.map(f=>foodCard(v,f)).join('')}</div></details><div class="care-ritual"><h3>Bonding ritual</h3><small>Care every 12 hours (+5 bond). Soulshards reset the ritual timer, not today’s feeding limit.</small>${careActions(o)}</div></section>`;
+}
+
 function rosterOptions(r,id){return r.map(({i,o})=>`<option value="${o.uid}" ${o.uid===id?'selected':''}>${safe(o.nick||D[i].name)} #${o.uid} · ${originLabel(D[i])}</option>`).join('')}
 function parentCard(v){return v?`<div class="parent-card">${portrait(v.i,v.o)}<b>${safe(v.o.nick||D[v.i].name)}</b><small>${variantLabel(v.o)} · ${personalities[v.o.trait][0]}</small>${passiveHtml(v.o)}<details class="parent-genes"><summary>Six genes</summary>${geneHtml(v.o)}</details></div>`:'<div class="parent-card">No parent selected</div>'}
 function eggDuration(e){return Math.max(1,e.ready-(Number.isFinite(e.created)?e.created:e.ready-60000))}
@@ -596,7 +705,7 @@ let habitatOpen=null,habitatPage=0,habitatSelected=null,habitatMotionMode='auto'
 try{const value=localStorage.getItem('cryptarium-beta-habitat-motion');if(['auto','full','paused'].includes(value))habitatMotionMode=value}catch{}
 const habitatMotionReduced=()=>habitatMotionMode==='paused'||(habitatMotionMode==='auto'&&reducedMotion.matches);
 function habitatMotionClass(){return habitatMotionReduced()?'habitat-static':'habitat-full'}
-function syncHabitatMotion(){if(tab!=='Sanctuary'||habitatOpen===null)return;const map=$('habitat-map');if(!map?.classList){render();return}const paused=habitatMotionReduced();map.classList.toggle('habitat-static',paused);map.classList.toggle('habitat-full',!paused)}
+function syncHabitatMotion(){if(tab!=='Sanctuary')return;const map=$(habitatOpen===null?'care-enclosure':'habitat-map');if(!map?.classList){render();return}const paused=habitatMotionReduced();map.classList.toggle('habitat-static',paused);map.classList.toggle('habitat-full',!paused);if(paused&&habitatOpen===null&&careFeedFx)completeCareFeed(careFeedFx.token)}
 function setHabitatMotion(mode){if(!['auto','full','paused'].includes(mode))return false;habitatMotionMode=mode;storeSetting('cryptarium-beta-habitat-motion',mode);syncHabitatMotion();return true}
 function toggleHabitatMotion(){return setHabitatMotion(habitatMotionReduced()?'full':'paused')}
 const validHabitat=j=>Number.isInteger(j)&&j>=0&&j<habitats.length;
@@ -735,9 +844,10 @@ function habitatClock(){
 
 function sanctuaryPanel(){if(habitatOpen!==null)return habitatMapPanel(habitatOpen);const r=roster(),v=r.find(v=>v.o.uid===careChoice)||r[0];careChoice=v?.o.uid??null;
  
- return `<div class="section-heading codex-heading"><div><h2>Sanctuary</h2><small>${P.eggs.length}/3 eggs incubating</small></div></div><div class="sanctuary-tabs"><button onclick="jumpSection('habitat-section')">Habitats</button><button onclick="jumpSection('care-section')">Care</button><button onclick="jumpSection('nursery-section')">Nursery</button><button onclick="jumpSection('relic-section')">Relics</button></div>${habitatOverview()}<div id="care-section" class="panel sanctuary-care"><h2>Creature care</h2><p class="hint">Care every 12 hours (+5 bond). Training adds +1; victories add +2 (+1 in classic hunts).</p>${v?`<select aria-label="Choose creature to care for" onchange="chooseCare(+this.value)">${rosterOptions(r,careChoice)}</select><div class="care-feature">${portrait(v.i,v.o)}<div><b>${safe(v.o.nick||D[v.i].name)}</b>${bondHtml(v.o)}<small>${variantLabel(v.o)}</small>${careActions(v.o)}</div></div>`:''}</div>${bondTierGuide()}${bloodPanel()}${relicCatalog('Relic forge',true)}`
+ return `<div class="section-heading codex-heading"><div><h2>Sanctuary</h2><small>${P.eggs.length}/3 eggs incubating</small></div></div><div class="sanctuary-tabs"><button onclick="jumpSection('habitat-section')">Habitats</button><button onclick="jumpSection('care-section')">Care</button><button onclick="jumpSection('nursery-section')">Nursery</button><button onclick="jumpSection('relic-section')">Relics</button></div>${habitatOverview()}${creatureCarePanel(v,r)}${bondTierGuide()}${bloodPanel()}${relicCatalog('Relic forge',true)}`
 }
-function nurseryClock(){if(tab!=='Sanctuary'||!document.querySelectorAll)return;const now=Date.now();document.querySelectorAll('[data-egg-clock]').forEach(el=>{const left=Math.max(0,+el.dataset.eggClock-now);el.textContent=left?timeRemaining(left)+' remaining':'Ready to hatch'});document.querySelectorAll('[data-egg-progress]').forEach(el=>{el.style.width=Math.min(100,Math.max(0,100-(+el.dataset.eggProgress-now)/Math.max(1,+el.dataset.eggDuration||60000)*100))+'%'});document.querySelectorAll('[data-egg-ready]').forEach(el=>{el.disabled=now<+el.dataset.eggReady||phase==='fight'||!!P.pending});const locked=phase==='fight'||!!P.pending;document.querySelectorAll('[data-care-uid]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careUid)?.o;if(!o)return;el.textContent=careLabel(o,now);el.disabled=locked||bondOf(o)>=BOND_MAX||!!careRemaining(o,now)});document.querySelectorAll('[data-care-reset]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careReset)?.o;el.disabled=!o||locked||bondOf(o)>=BOND_MAX||!careRemaining(o,now)||shardWallet()<CARE_RESET_COST})}
+let displayedCareDay=today();
+function nurseryClock(){if(tab!=='Sanctuary'||!document.querySelectorAll)return;if(habitatOpen===null&&displayedCareDay!==today()){displayedCareDay=today();careFeedFx=null;careFeedNotice=null;render();return}const now=Date.now();document.querySelectorAll('[data-egg-clock]').forEach(el=>{const left=Math.max(0,+el.dataset.eggClock-now);el.textContent=left?timeRemaining(left)+' remaining':'Ready to hatch'});document.querySelectorAll('[data-egg-progress]').forEach(el=>{el.style.width=Math.min(100,Math.max(0,100-(+el.dataset.eggProgress-now)/Math.max(1,+el.dataset.eggDuration||60000)*100))+'%'});document.querySelectorAll('[data-egg-ready]').forEach(el=>{el.disabled=now<+el.dataset.eggReady||phase==='fight'||!!P.pending});const locked=phase==='fight'||!!P.pending;document.querySelectorAll('[data-care-uid]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careUid)?.o;if(!o)return;el.textContent=careLabel(o,now);el.disabled=locked||bondOf(o)>=BOND_MAX||!!careRemaining(o,now)});document.querySelectorAll('[data-care-reset]').forEach(el=>{const o=roster().find(v=>v.o.uid===+el.dataset.careReset)?.o;el.disabled=!o||locked||bondOf(o)>=BOND_MAX||!careRemaining(o,now)||shardWallet()<CARE_RESET_COST})}
 
 const fabledEvent=()=>P.fabledEvent?.id===WENDIGO_ID?P.fabledEvent:null;
 const FABLED_INTRO='The forest falls silent. Something ancient is hungry.';
@@ -1314,7 +1424,7 @@ function quickDeploy(i){
 }
 
 function card(i,extra='',o=P.owned[i]){const d=D[i];if(isFabled(i)&&!hasDiscovered(i))return '<div class="fabled-capture-encounter">'+portrait(i,o)+'<b>'+d.name+'</b>'+extra+'</div>';return `<article ${codexFrame(d,o,'capture-species-card')}>${codexArt(d,o,portrait(i,o))}<b>${d.name}${o?.anomaly?' ✦':''}</b>${isFabled(i)?'<strong class="fabled-title">'+d.title+'</strong><small class="fabled-passive-name">STALKING DREAD · 2 slots</small>':''}${o&&Number.isInteger(o.trait)?`<small>${personalities[o.trait][0]}</small>`:''}${isRareVariant(o)?`<small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}${codexSymbols(d,o)}${d.parents?`<small class="lineage-caption">${lineageLabel(d)}</small>`:''}${extra}</article>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){if(t!=='World')fieldRegion=null;if(t!=='Profile')profileSettingsOpen=false;if(t==='Fabled'&&!fabledCount())t='Bestiary';const changedTab=tab!==t;if(t==='Sanctuary'||tab==='Sanctuary')habitatOpen=null;if(changedTab){closeRelicDialog();formationPicked=false;formationMessage='';fieldSynergyOpen=null;if(tab==='Collection'){cancelRelease();releaseNotice=''}if(t==='Shop')shopNotice='';}tab=t;if(t!=='Hunt'){stopFabledIntro();stopAnimation();stopBattleSounds();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
-function render(){daily();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(HABITAT_PREVIEW?'Sanctuary art test preview':WORLD_PREVIEW?'Living World test preview':SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
+function render(){daily();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(CARE_PREVIEW?'Creature care test preview':HABITAT_PREVIEW?'Sanctuary art test preview':WORLD_PREVIEW?'Living World test preview':SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
 function quest(k){daily();const entry=DAILY_QUESTS.find(q=>q[0]===k);if(entry&&P.daily[k]>=entry[2]&&!P.daily.claimed.includes(k)){P.daily.claimed.push(k);P.money+=entry[3];render();return true}return false}
 function train(i){if(!P.owned[i]||P.money<TRAIN_COST||phase==='fight'||P.pending)return false;daily();P.money-=TRAIN_COST;xp(i,TRAIN_XP);gainBond(P.owned[i],1);P.daily.training++;changed();return true}
 function manifest(i){const o=P.owned[i],c=EVOLUTION_COST[o?.m];if(!o||isFabled(i)||phase==='fight'||P.pending||o.m>=2||o.l<(o.m?6:3)||P.money<c)return false;P.money-=c;o.m++;changed();return true}
@@ -2364,6 +2474,7 @@ function finish(win){
   if(endless&&!fabledEvent()){P.bestDepth=Math.max(P.bestDepth,P.depth);P.depth++}
   const enemies=captureCandidates(units.filter(u=>u.team));
   const fieldProgress=fieldVictoryRecord(report,enemies);if(fieldProgress)report.fieldProgress=fieldProgress;
+  const foodDrop=grantBattleFood(enemies.map(u=>u.i),report,enc);if(foodDrop)report.foodDrop=foodDrop;
   P.pending={ids:enemies.map(u=>u.i),replay,area,result:null,capture:Object.fromEntries(enemies.map(u=>[u.i,captureInfo(u)])),variants:Object.fromEntries(enemies.map(u=>[u.i,variantOf(u)])),report,...(fabledEvent()?{fabled:true}:enc&&run?{realmRun:run.id,realmStep:run.step}:fieldEncounter()?{fieldId:fieldEncounter().id}:{})};delete P.defeatReport;choice=P.pending.ids[0];seal=0;
  }else{P.defeatReport=battleSnapshot(false)}
  save();showBattleResult()
@@ -2376,7 +2487,7 @@ function resultCombatRecap(report){
 }
 function victoryPanel(p){
  const r=p.report,region=r?.area??p.area??current(),title=p.fabled?'Fabled victory':p.realmRun?'Expedition victory':p.fieldId?'Field hunt victory':'Victory',alive=r?.allies?.filter(u=>u.survived).length??0,levels=r?.growth?.filter(u=>u.after>u.before)||[];
- return `<section class="result-hero victory-result" style="--result-art:url('${biomePath(region)}')"><div class="result-header"><span class="result-emblem" aria-hidden="true">♛</span><div><small>${r?safe(r.mode):regions[region][0]}</small><h2>${title}</h2><p>${r?safe(r.title)+' · '+r.round+' rounds':regions[region][0]+' · Hunt completed'}</p></div></div>${r?`<div class="result-metrics"><div><small>Essence earned</small><strong>◈ +${r.total}</strong></div><div><small>XP / creature</small><strong>+${r.xp??r.growth?.[0]?.xp??70}</strong></div><div><small>Survivors</small><strong>${alive}/${r.allies.length}</strong></div></div><div class="result-rewards"><span>Battle reward · ◈${r.base}</span>${r.endlessBonus?`<span>Endless bonus · ◈${r.endlessBonus}</span>`:''}<span>Bond · up to +${r.bond??5} per deployed creature</span>${r.shards?'<span class="shard-reward">✦ +'+r.shards+' Soulshards</span>':''}${r.realmBonus?`<span>Realm completion · +${r.realmBonus} Essence${r.realmShardBonus?' + ✦'+r.realmShardBonus+' Soulshards':''} after resolving capture</span>`:''}</div>${levels.length?`<div class="result-levelups">${levels.map(u=>`<span>↑ ${D[u.i].name} · Lv.${u.before} → ${u.after}</span>`).join('')}</div>`:''}`:'<p class="result-legacy">Your battle rewards were already applied.</p>'}</section>${fieldVictoryReceipt(r)}${resultAchievementLink()}`
+ return `<section class="result-hero victory-result" style="--result-art:url('${biomePath(region)}')"><div class="result-header"><span class="result-emblem" aria-hidden="true">♛</span><div><small>${r?safe(r.mode):regions[region][0]}</small><h2>${title}</h2><p>${r?safe(r.title)+' · '+r.round+' rounds':regions[region][0]+' · Hunt completed'}</p></div></div>${r?`<div class="result-metrics"><div><small>Essence earned</small><strong>◈ +${r.total}</strong></div><div><small>XP / creature</small><strong>+${r.xp??r.growth?.[0]?.xp??70}</strong></div><div><small>Survivors</small><strong>${alive}/${r.allies.length}</strong></div></div><div class="result-rewards"><span>Battle reward · ◈${r.base}</span>${r.endlessBonus?`<span>Endless bonus · ◈${r.endlessBonus}</span>`:''}<span>Bond · up to +${r.bond??5} per deployed creature</span>${r.shards?'<span class="shard-reward">✦ +'+r.shards+' Soulshards</span>':''}${r.realmBonus?`<span>Realm completion · +${r.realmBonus} Essence${r.realmShardBonus?' + ✦'+r.realmShardBonus+' Soulshards':''} after resolving capture</span>`:''}</div>${levels.length?`<div class="result-levelups">${levels.map(u=>`<span>↑ ${D[u.i].name} · Lv.${u.before} → ${u.after}</span>`).join('')}</div>`:''}`:'<p class="result-legacy">Your battle rewards were already applied.</p>'}</section>${foodRewardReceipt(r)}${fieldVictoryReceipt(r)}${resultAchievementLink()}`
 }
 function defeatPanel(report){
  const r=report,region=r?.area??area,alive=r?.allies?.filter(u=>u.survived).length??0,defeated=r?.enemies?.filter(u=>!u.survived).length??0;
@@ -2486,8 +2597,20 @@ if(HABITAT_PREVIEW){
   for(const d of candidates)if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,variant:'natural',anomaly:false});
  }
 }
+if(CARE_PREVIEW){
+ P.pending=null;delete P.defeatReport;delete P.fabledEvent;if(P.realms)P.realms.active=null;if(P.fieldNotes)P.fieldNotes.active=null;
+ phase='prep';tab='Sanctuary';habitatOpen=null;replay=false;endless=false;P.foods={};
+ for(const f of FOODS)awardFood(f.id,5);
+ for(const type of new Set(D.slice(0,BASE_COUNT).map(d=>d.origin))){
+  const d=D.slice(0,BASE_COUNT).find(d=>d.origin===type);
+  if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,variant:'natural',anomaly:false});
+  const o=P.owned[d.id];delete o.fedOn;delete o.fedCount;if(bondOf(o)>=BOND_MAX)o.bond=0;
+ }
+ careChoice=P.owned[0]?.uid??null;
+}
 if(realmActive()){area=realmActive().region;replay=true;}else if(fieldEncounter()){area=fieldEncounter().region;replay=true;endless=false;}if(P.pending){area=P.pending.area;replay=P.pending.replay;choice=P.pending.ids.includes(P.pending.selected)?P.pending.selected:P.pending.ids[0];seal=aidById(P.pending.trap)&&aidQuantity(P.pending.trap)>0?P.pending.trap:0;if(!P.pending.result&&P.pending.trap&&!seal)P.pending.trap=0}else if(P.defeatReport){area=P.defeatReport.area;replay=!!P.defeatReport.replay;endless=!!P.defeatReport.endless;weather=P.defeatReport.weather??0}setup(!P.defeatReport);habitats.forEach((_,j)=>{if(habitatBuilt(j)&&!P.habitatMeta?.[j])settleHabitat(j)});render();
 
+if(CARE_PREVIEW)requestAnimationFrame(()=>jumpSection('care-section'));
 setInterval(nurseryClock,1000);
 setInterval(habitatClock,1000);
 setInterval(shopClock,1000);

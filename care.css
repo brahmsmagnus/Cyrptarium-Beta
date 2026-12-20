@@ -1,0 +1,100 @@
+/* v0.31 — Creature Care: hand-painted enclosures, food satchel and localized feeding motion. */
+.creature-care{padding:14px;border-color:#99715e;background:linear-gradient(150deg,#261a31,#160f20 75%);box-shadow:0 12px 32px #0006;}
+.creature-care>.section-heading{margin-bottom:10px;}
+.care-choose{display:grid;gap:5px;margin-bottom:12px;color:#d7c6e2;font-size:12px;}
+.care-choose select{width:100%;min-height:46px;font-size:14px;}
+.care-enclosure{
+  --care-tint:#b8e98b;position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:2.01;
+  overflow:hidden;border:1px solid color-mix(in srgb,var(--care-tint) 55%,#5e3c64);
+  border-radius:12px;background:#1a1624 var(--care-bg) center center/100% 100% no-repeat;
+  box-shadow:0 0 0 2px #160e20,0 0 0 3px #64486a,inset 0 0 16px #0004,0 10px 24px #0006;
+}
+.care-enclosure.care-spirit{--care-tint:#c8a8ff;}
+.care-enclosure.care-lagoon{--care-tint:#93e9ed;}
+.care-enclosure.care-temple{--care-tint:#f0c884;}
+.care-scene-vignette{position:absolute;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 14px #0a081a60;border-radius:inherit;}
+.care-enclosure-tag{position:absolute;top:6px;left:6px;z-index:4;font-size:10px;color:var(--care-tint);background:#120c20d9;border:1px solid #a78eaa70;padding:3px 6px;border-radius:5px;pointer-events:none;}
+.care-creature-walker{
+  position:absolute;top:42%;left:0;width:clamp(56px,var(--care-size),132px);aspect-ratio:1;
+  display:grid;place-items:center;z-index:3;animation:careWander 12s ease-in-out infinite;transform:translate3d(56cqw,0,0);
+}
+.care-creature-avatar{
+  position:relative;width:100%;height:100%;display:grid;place-items:center;z-index:2;
+  transform-origin:50% 80%;animation:careFacing 12s steps(1,end) infinite;
+}
+.care-creature-avatar .sprite-stage,.care-creature-avatar .lineage-crest{
+  display:grid;place-items:center;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;aspect-ratio:1;
+}
+.care-creature-avatar .sprite-stage .pixel-creature{display:block;width:100%;height:100%;object-fit:contain;max-width:none;max-height:none;image-rendering:auto;transform-origin:50% 85%;}
+.care-creature-avatar .lineage-crest{display:flex!important;gap:0;align-items:center;justify-content:center;filter:none;}
+.care-creature-avatar .lineage-crest img{width:56%;height:auto;object-fit:contain;image-rendering:auto;}
+.care-creature-avatar .lineage-crest>span,.care-creature-avatar .lineage-crest::before{display:none;}
+.care-ground-shadow{position:absolute;bottom:11%;left:15%;width:70%;height:13%;background:radial-gradient(ellipse,#03050bc4 10%,#05050b50 50%,transparent 73%);border-radius:50%;z-index:1;}
+.care-enclosure .grounded .pixel-creature,.care-enclosure .grounded .lineage-crest{animation:careStep .82s ease-in-out infinite!important;}
+.care-enclosure .winged .pixel-creature,.care-enclosure .winged .lineage-crest,.care-enclosure .floating .pixel-creature,.care-enclosure .floating .lineage-crest{animation:careFloat 1.9s ease-in-out infinite!important;}
+.care-enclosure .swimming .pixel-creature,.care-enclosure .swimming .lineage-crest{animation:careSwim 1.7s ease-in-out infinite!important;}
+@keyframes careWander{
+  0%,6%{transform:translate3d(56cqw,0,0)}
+  30%,40%{transform:translate3d(16cqw,5cqw,0)}
+  57%,64%{transform:translate3d(34cqw,-3cqw,0)}
+  87%,100%{transform:translate3d(56cqw,0,0)}
+}
+@keyframes careFacing{0%{transform:scaleX(-1)}40%,100%{transform:scaleX(1)}}
+@keyframes careStep{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-4%) rotate(1.5deg)}}
+@keyframes careFloat{0%,100%{transform:translateY(-8%)}50%{transform:translateY(1%)}}
+@keyframes careSwim{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3%) rotate(2deg)}}
+/* A serving appears on the painted feeding platform. Walk to it, nibble, then show bond gain.
+   Lights never pulse; only the selected sprite, food, and a few small hearts move. */
+.care-enclosure.care-feeding .care-creature-walker{animation:careFeedApproach 2.2s ease-in-out both;}
+.care-enclosure.care-feeding .care-creature-avatar{animation:careEat 2.2s ease-in-out both;}
+.care-enclosure.care-feeding .care-creature-avatar .pixel-creature,.care-enclosure.care-feeding .care-creature-avatar .lineage-crest{animation:none!important;}
+#care-feed-animation{position:absolute;inset:0;pointer-events:none;z-index:4;}
+.care-meal{position:absolute;left:74%;top:64%;width:clamp(25px,8cqw,48px);aspect-ratio:1;transform:translate(-50%,-75%);animation:careMeal 2.2s ease-in-out both;}
+.care-meal .food-icon{width:100%;height:100%;object-fit:contain;border-radius:50%;border:1px solid #d5bf7a89;box-shadow:0 2px 4px #0008;}
+.care-heart{position:absolute;left:67%;top:50%;font-size:clamp(13px,4cqw,22px);color:#ffd1e7;text-shadow:0 1px 4px #482239;opacity:0;animation:careHeart 1.05s 1s ease-out both;}
+.care-heart-two{left:63%;top:53%;animation-delay:1.12s;font-size:clamp(11px,3cqw,17px);}
+.care-heart-three{left:72%;top:48%;animation-delay:1.2s;font-size:clamp(11px,3cqw,17px);}
+.care-feed-gain{position:absolute;left:68%;top:43%;transform:translate(-50%,0);white-space:nowrap;color:#eaffe2;background:#102016e8;border:1px solid #93c37a99;padding:3px 8px;border-radius:6px;font-size:clamp(10px,3cqw,15px);font-weight:700;opacity:0;animation:careGain 1.15s 1.05s ease-out both;}
+@keyframes careFeedApproach{0%{transform:var(--care-feed-start,translate3d(25cqw,4cqw,0))}40%,100%{transform:translate3d(56cqw,0,0)}}
+@keyframes careEat{0%,40%,100%{transform:scaleX(1) rotate(0)}50%,70%,88%{transform:scaleX(1) rotate(5deg) translateY(4%)}60%,80%,95%{transform:scaleX(1) rotate(-2deg)}}
+@keyframes careMeal{0%{opacity:0;transform:translate(-50%,-150%) scale(.75)}18%,60%{opacity:1;transform:translate(-50%,-75%) scale(1)}79%,100%{opacity:0;transform:translate(-50%,-75%) scale(.3)}}
+@keyframes careHeart{0%{opacity:0;transform:translateY(0) scale(.65)}20%{opacity:.9}100%{opacity:0;transform:translateY(-8cqw) scale(1.05)}}
+@keyframes careGain{0%{opacity:0;transform:translate(-50%,0)}20%,72%{opacity:1}100%{opacity:0;transform:translate(-50%,-4cqw)}}
+.care-enclosure.habitat-static .care-creature-walker,.care-enclosure.habitat-static .care-creature-avatar,.care-enclosure.habitat-static .pixel-creature,.care-enclosure.habitat-static .lineage-crest,.care-enclosure.habitat-static #care-feed-animation *{animation-play-state:paused!important;}
+.care-specimen-info{display:grid;gap:7px;margin:13px 0 16px;}
+.care-specimen-info h3{margin:0;color:#f3d7a0;font-size:18px;overflow-wrap:anywhere;}
+.care-specimen-info small{color:#c6b4d2;}
+.care-feeding-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #76567a;padding-top:13px;}
+.care-feeding-summary h3,.care-ritual h3{margin:0 0 4px;color:#efd09a;font:600 20px/1.2 Georgia,serif;}
+.care-feeding-summary small,.care-ritual small,.care-feeding-hint{color:#c7b6d0;line-height:1.4;font-size:12px;}
+.care-fullness{display:flex;gap:6px;flex-shrink:0;}
+.care-fullness span{display:grid;place-items:center;width:29px;height:29px;border-radius:8px;border:1px solid #765984;color:#8b719d;background:#171021;font-size:20px;}
+.care-fullness span.meal-used{color:#fff2ba;background:#5c4324;border-color:#dfc082;}
+.care-feed-notice{border:1px solid #74955c;background:#1b2a20;color:#d9efcf;font-size:13px;border-radius:9px;padding:9px;margin:10px 0;}
+.care-feeding-hint{margin:9px 0 12px;}
+.care-food-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+.care-food-card{display:grid;grid-template-columns:1fr;gap:6px;min-width:0;align-content:start;border:1px solid #4c8cb3;border-radius:12px;padding:9px;background:linear-gradient(145deg,#241b31,#15101e);overflow:hidden;}
+.care-food-card.food-rarity-2{border-color:#a073c7;background:linear-gradient(145deg,#31203e,#1b1226);}
+.care-food-card .food-icon{width:min(100%,91px);aspect-ratio:1;height:auto;object-fit:cover;border:1px solid #654c7e;border-radius:9px;margin-inline:auto;box-shadow:0 3px 7px #0005;}
+.care-food-title{min-width:0;display:grid;gap:3px;text-align:center;line-height:1.23;}
+.care-food-title small{font-size:10px;color:#a8dbff;}
+.food-rarity-2 .care-food-title small{color:#e4bdff;}
+.care-food-title b{font:600 16px/1.2 Georgia,serif;color:#f5e3c6;overflow-wrap:anywhere;}
+.care-food-quantity{font-size:12px;color:#e4d6e9;}
+.care-food-types{display:block;grid-column:1/-1;border-radius:5px;padding:4px 5px;background:#100e1d;color:#dcc5ee;text-align:center;font-size:11px;}
+.care-food-card p{font-size:11px;line-height:1.35;color:#cbbbd4;margin:0 0 1px;min-height:44px;grid-column:1/-1;}
+.care-food-card button{min-height:44px;width:100%;font-size:13px;grid-column:1/-1;}
+.care-food-card.food-empty .food-icon{opacity:.65;}
+.care-other-foods{margin:12px 0;border:1px solid #604970;border-radius:9px;padding:10px;background:#160f20;}
+.care-other-foods summary{cursor:pointer;font-size:13px;color:#d9c0ed;padding:3px 0;min-height:28px;}
+.care-other-foods[open] .care-food-grid{margin-top:10px;}
+.care-ritual{margin-top:14px;padding-top:12px;border-top:1px solid #76567a;}
+.care-ritual .care-actions{margin-top:9px;}
+.food-reward{display:grid;grid-template-columns:64px minmax(0,1fr) 25px;align-items:center;gap:11px;padding:10px;margin:12px 0;border:1px solid #a37bcc;border-radius:10px;background:linear-gradient(125deg,#2e1d3f,#15101f);box-shadow:0 5px 15px #0005;}
+.food-reward .food-icon{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #9b78ba;}
+.food-reward>div{display:grid;gap:3px;line-height:1.25;}
+.food-reward strong{color:#f4dfbd;font-size:16px;overflow-wrap:anywhere;}
+.food-reward small{font-size:11px;color:#decae8;}
+.food-reward-sigil{font-size:22px;color:#e8c48d;}
+@media(min-width:600px){.care-food-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.creature-care{padding:18px;}.care-food-card .food-icon{width:100px;}}
+@media(max-width:360px){.creature-care{padding:10px;}.care-food-grid{gap:6px;}.care-food-card{padding:7px;}.care-food-title b{font-size:14px;}.care-food-card p{min-height:0;}.care-fullness span{width:25px;height:25px;}}
