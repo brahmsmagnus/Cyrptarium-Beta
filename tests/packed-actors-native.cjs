@@ -2,9 +2,9 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 (async()=>{
- const names=['jersey-devil','black-shuck','nessie','jackalope','kelpie','banshee','kitsune','flatwoods-monster','cerberus'],ids=[4,5,8,3,6,7,9,10,11],assets=new Map();
+ const names=['jersey-devil','black-shuck','nessie','jackalope','kelpie','banshee','kitsune','flatwoods-monster','cerberus','hydra','kraken','phoenix'],ids=[4,5,8,3,6,7,9,10,11,12,13,14],assets=new Map();
  for(const name of names){const dir='assets/animations/'+name;for(const file of fs.readdirSync(dir).filter(f=>f.endsWith('.webp')))assets.set(dir+'/'+file,await loadImage(dir+'/'+file));}
- assert.equal(assets.size,27);
+ assert.equal(assets.size,36);
  const c=createCanvas(192,192),ctx=c.getContext('2d'),elements={},saved=new Map();
  const el=id=>elements[id]??={innerHTML:'',textContent:'',getBoundingClientRect:()=>({width:390,height:309}),getContext:()=>ctx};
  const context=vm.createContext({console,ctx,assets,Date,Math,performance:{now:()=>1000},document:{getElementById:el,createElement:()=>createCanvas(96,96),addEventListener(){},hidden:false},window:{matchMedia:()=>({matches:false,addEventListener(){}}),devicePixelRatio:2},localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)},Image:class{},requestAnimationFrame:()=>1,cancelAnimationFrame(){},setInterval:()=>1,clearInterval(){},prompt:()=>null});
@@ -48,5 +48,5 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas');
  }
  if(process.env.CRYPTARIUM_ACTOR_PREVIEW)fs.writeFileSync(process.env.CRYPTARIUM_ACTOR_PREVIEW.replace(/\.png$/,'-'+names[index]+'.png'),gallery.toBuffer('image/png'));
  }
- console.log('PASS: 648 distinct actual pixel cels, transparent safe margins, stable baselines, collapse silhouettes, exact mirrored profiles, animated variant recoloring and canvas draw.');
+ console.log('PASS: 864 distinct actual pixel cels, transparent safe margins, stable baselines, collapse silhouettes, exact mirrored profiles, animated variant recoloring and canvas draw.');
 })().catch(e=>{console.error(e);process.exit(1)});
