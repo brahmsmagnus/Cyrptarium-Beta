@@ -1,0 +1,247 @@
+/* Cryptarium v0.36: Rune UI — original dark-fantasy pixel game chrome.
+   The display face, illustrated symbols and nine-slice corners are bundled locally.
+   Dense descriptions, editing inputs and compact condition labels keep a readable
+   system face. Creature/variant/Fabled artwork and simulation layers are unchanged. */
+@font-face {
+ font-family:"Cryptarium Rune";
+ src:url("assets/ui/cryptarium-rune.woff?v=036rune") format("woff");
+ font-weight:400;font-style:normal;font-display:swap;
+}
+:root{
+ --rune-font:"Cryptarium Rune",system-ui,-apple-system,"Segoe UI",sans-serif;
+ --reading-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ --rune-frame:url("assets/ui/gilded-frame.png?v=036rune");
+ --rune-gold:#f3cf8e;--rune-brass:#a47b4e;--rune-line:#6f507f;
+ --rune-panel:#20152b;--rune-recess:#110b19;--rune-light:#563a6b;
+ --radius:3px;--nav-height:84px;
+ --panel-fill:linear-gradient(180deg,#291a35 0%,#20152b 3px,#1b1226 100%);
+ --panel-raised:linear-gradient(180deg,#39254a 0%,#2e1e3c 3px,#21152e 100%);
+ --metal-fill:linear-gradient(180deg,#ffe8b1 0 15%,#e7bb72 15% 82%,#bd8848 82% 100%);
+}
+body{
+ font-family:var(--reading-font);
+ color:#f5eadb;background:radial-gradient(ellipse at 50% 0,#322044 0,#170f23 38%,#100a19 82%);
+ -webkit-font-smoothing:auto;
+}
+main{padding-bottom:calc(var(--nav-height) + 26px + env(safe-area-inset-bottom))}
+#view :is(h1,h2,h3,h4),.brand h1,#view .creature-name,#view .profile-home-copy strong,
+#view .home-links .home-link b,#view .care-food-title b,#view .settings-entry-copy b,
+#view .relic-mini>div>b,#view .relic-ability b,#view .fabled-title,
+#view .codex-fabled .codex-rarity,#view .field-rank-number,
+#view .egg-rarity-label,#view .hero-context,#view .caravan-kicker,
+#view .aid-rarity,#view .ritual-name,#view .formation-name,
+#view .result-label,#view .achievement-content h4{
+ font-family:var(--rune-font);font-weight:400;font-synthesis:none;
+ letter-spacing:.025em;overflow-wrap:anywhere;
+}
+#view h2{line-height:1.22}
+#view :is(h3,h4){line-height:1.24}
+#view .hero-copy h2{font-size:clamp(27px,6.8vw,43px);text-shadow:2px 2px #10091a,0 3px 6px #08040a}
+#view .section-heading h2,#view .world-heading h2,#view .hunt-heading h2{font-size:clamp(24px,5.6vw,32px)}
+#view .creature-name{font-size:clamp(16px,4.4vw,20px);line-height:1.25}
+#view .codex-card> b{font-family:var(--rune-font);font-weight:400;font-size:17px;overflow-wrap:anywhere}
+#view .fabled-intro-text{font-family:var(--rune-font);font-weight:400;line-height:1.55;letter-spacing:.025em}
+#view :is(.fabled-lore,.relic-lore){font-family:var(--reading-font);line-height:1.55}
+#view p,#view .hint,#view .egg-incubation-guide p{line-height:1.5}
+#view :is(button,summary):where(:not(.habitat-walker,.care-creature-walker,.habitat-enter,.formation-pick,.profile-icon-option)){
+ font-family:var(--rune-font);font-weight:400;font-synthesis:none;letter-spacing:.012em;line-height:1.22;
+}
+#view summary{font-size:15px}
+#view input:not([type=range]),#view select,#view textarea{font-family:var(--reading-font);font-size:16px}
+#view button:not(:disabled):focus-visible,#nav button:focus-visible{
+ outline:3px solid #ffdc91;outline-offset:2px;
+}
+#view :is(button.primary,button.gold),#view .hero-cta{font-size:16px}
+#view :is(button,select,input):where(:not(.habitat-walker,.care-creature-walker,.formation-pick,.habitat-enter,.volume-slider,[type=range])){border-radius:3px}
+button:where(:not(.habitat-walker,.care-creature-walker,.formation-pick,.habitat-enter)){
+ background:linear-gradient(180deg,#4d335d 0 10%,#342342 10% 83%,#1a1024 83%);
+ border:1px solid #8b6698;border-radius:2px;
+ box-shadow:inset 0 1px 0 #9c78a95c,0 2px 0 #09050f;
+}
+button:where(:not(.habitat-walker,.care-creature-walker,.formation-pick,.habitat-enter)):not(:disabled):hover{
+ background:linear-gradient(180deg,#67477a 0 10%,#473054 10% 83%,#291936 83%);
+ border-color:#c199c6;
+}
+#view :is(button.primary,button.gold,.capture-planner .row button:first-child,.realm-card-body .row button:first-child:not(:disabled)){
+ background:var(--metal-fill);color:#22142b;border:2px solid #f6d594;border-bottom-color:#946734;
+ border-radius:2px;box-shadow:inset 0 0 0 1px #9b672b77,0 3px 0 #100916;
+}
+#view :is(button.primary,button.gold,.capture-planner .row button:first-child,.realm-card-body .row button:first-child:not(:disabled)):not(:disabled):hover{
+ background:linear-gradient(180deg,#fff1c9 0 15%,#f2cd88 15% 82%,#d19d57 82%);
+ color:#23142a;border-color:#ffe4a6;
+}
+#view button:disabled{cursor:default}
+#view button:where(:not(.habitat-walker,.habitat-enter,.formation-pick,.care-creature-walker)):not(:disabled):active{
+ transform:translateY(1px);
+}
+#view input:not([type=range]),#view select,#view textarea{
+ color:#f6eddf;background:#100a19;border:2px solid #695276;
+ box-shadow:inset 1px 2px 0 #08060c;
+}
+#view :is(input,select,textarea):focus-visible{outline:2px solid #e5bd82;outline-offset:2px}
+#view :is(.meter,.gene-track,.quest-row .meter){border-radius:1px;background:#0c0813;box-shadow:inset 0 1px 0 #08050e}
+#view .meter i{border-radius:0}
+#view :is(.panel,.card:where(:not(.codex-card)),.realm-card,.realm-route,.parent-card,.care-feature,.profile-home-banner,.formation-card,.habitat-card,.caravan-section,.bond-tier-guide){
+ border-radius:3px;box-shadow:0 3px 0 #0a060f,inset 0 0 0 1px #9e76ac18;
+}
+#view :is(.panel,.realm-card,.realm-route,.profile-home-banner,.care-feature,.formation-card,.bond-tier-guide){
+ border-width:2px;
+}
+/* A nine-sliced original pixel border: no clipping, no extra overlays or animation.
+   Used on the app shell and neutral landmarks, not on semantic rarity frames. */
+#stats,#view :is(.emblem-hero,.keeper-hero,.caravan-hero,.battle-scene),
+#view .home-links button.home-link{
+ border:6px solid #a47a50;border-image:var(--rune-frame) 9 stretch;
+ border-radius:0;box-shadow:0 4px 0 #0a060f;
+}
+#view :is(.daily-panel,.endless-card,.keeper-identity,.settings-panel,.caravan-section,.hybrid-summary){
+ border:5px solid #a47b4e;border-image:var(--rune-frame) 9 stretch;border-radius:0;
+ background-clip:padding-box;
+}
+#view .emblem-hero:before,#view .emblem-hero:after{display:none}
+#view .emblem-hero{padding:9px 12px;background:#100a18}
+#view .game-emblem{width:min(100%,320px)}
+#view .keeper-hero{min-height:207px;padding:18px}
+#view .keeper-hero .hero-copy p{color:#e7d8e9}
+#view .hero-cta{min-height:48px;gap:7px}
+#view .home-links{gap:9px}
+#view .home-links button.home-link{
+ grid-template-rows:auto 1fr;gap:7px 3px;
+ min-height:108px;padding:9px;background-size:cover;
+}
+#view .home-links .home-link-copy b{font-size:clamp(17px,4.7vw,24px);line-height:1.18}
+#view .home-links .home-link-copy small{font-family:var(--reading-font);font-size:11px;line-height:1.3}
+#view .home-link-arrow{font-family:var(--rune-font);font-size:24px;color:#f3cc83}
+#view .home-links button.home-link:hover{filter:saturate(1.08)}
+#view .home-links button.home-link .home-link-glyph{
+ width:36px;height:36px;border:1px solid #b58c5c;background:#1b1127;
+ border-radius:2px;box-shadow:inset 0 0 0 1px #382644;
+}
+.brand h1{font-size:clamp(21px,5.2vw,32px);letter-spacing:.035em;line-height:1.25;text-shadow:2px 2px #07050c}
+.brand-mark{border-radius:3px;box-shadow:0 0 0 2px #3c294d}
+.version{font-family:var(--rune-font);font-size:11px;font-weight:400;border-radius:1px;color:#dbc28e;padding:4px 6px}
+.masthead{padding-top:10px;gap:7px}
+#stats{margin-bottom:13px;background:#1c1426;overflow:hidden}
+#stats .resource{min-width:0;min-height:54px;border-left-color:#694d77;border-bottom-color:#563b63;padding:6px 3px}
+#stats .resource:first-child{border-left:0}
+#stats .resource small{font-family:var(--reading-font);font-size:10px;font-weight:600;white-space:normal;line-height:1.22;color:#d4c0d8}
+#stats .resource b{
+ font-family:var(--rune-font);font-weight:400;font-synthesis:none;
+ font-size:clamp(16px,4.4vw,21px);line-height:1.18;overflow-wrap:anywhere;
+}
+#stats .resource b span{font-family:inherit;font-size:12px;font-weight:400;color:#c3accb}
+#stats :is(.essence,.soulshards){gap:6px;text-align:left}
+#stats .resource-icon{width:28px;height:28px;flex:0 0 28px}
+.ui-icon{display:inline-grid;place-items:center;vertical-align:middle;flex-shrink:0;isolation:isolate}
+.ui-icon img{display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.ui-icon [hidden]{display:none!important}
+.ui-icon>span{line-height:1;color:#e5bd82}
+#nav{
+ grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;
+ border:2px solid #ae8658;border-bottom:0;border-radius:0;
+ padding:5px max(6px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-right));
+ background:#171022;box-shadow:0 -3px 0 #08050d,inset 0 2px 0 #48314f;
+ backdrop-filter:none;
+}
+#nav .nav-item{
+ min-height:63px;padding:5px 1px;gap:3px;border:2px solid #473052;border-radius:1px;
+ background:#21162d;color:#d1bddc;font-family:var(--rune-font);font-size:12px;font-weight:400;
+ font-synthesis:none;letter-spacing:-.02em;box-shadow:inset 0 -2px 0 #110a19;
+}
+#nav .nav-item>span:last-child{white-space:nowrap;line-height:1.2}
+#nav .nav-glyph{display:grid;place-items:center;width:33px;height:33px;line-height:1}
+#nav .nav-glyph img{filter:saturate(.88)}
+#nav .nav-active{
+ color:#ffe0a0;border-color:#e2b778;
+ background:linear-gradient(180deg,#604170 0 9%,#402b50 9% 86%,#26172e 86%);
+ box-shadow:inset 0 0 0 1px #92704e;
+}
+#nav .nav-active .nav-glyph img{filter:none}
+#nav .nav-active::after{width:16px;height:3px;top:-2px;left:calc(50% - 8px);border-radius:0;background:#ffe09d;box-shadow:none}
+#nav .nav-item:not(:disabled):hover{border-color:#ceac83;background:#362346;color:#ffe3ab}
+#view :is(.codex-tabs,.sanctuary-tabs,.achievement-filters){
+ border:2px solid #805c87;border-radius:2px;background:#100a19;padding:4px;gap:4px;
+ box-shadow:0 2px #0a060f;
+}
+#view :is(.codex-tabs,.sanctuary-tabs,.achievement-filters) button{
+ border:1px solid #4f355f;min-height:44px;border-radius:1px;
+ background:#261a34;color:#e4d2e9;box-shadow:inset 0 -2px #160e20;
+ padding:6px 3px;line-height:1.15;font-size:14px;overflow-wrap:anywhere;
+}
+#view :is(.codex-tabs,.achievement-filters) :is(.tab-current,[aria-pressed=true]){
+ color:#ffe2a5;border:2px solid #d3a36b;background:#493056;box-shadow:inset 0 1px #79567c;
+}
+#view .sanctuary-tabs button{display:grid;place-items:center;align-content:center;gap:4px;min-height:64px}
+#view .sanctuary-tab-icon{width:28px;height:28px}
+#view :is(.codex-heading,.world-heading,.hunt-heading,.habitat-detail>.section-heading)::after{
+ border-radius:0;width:36px;height:3px;box-shadow:3px 0 #9263af;
+}
+#view :is(.codex-card,.codex-card .codex-art,.formation-slot,.parent-card,.relic-slot,.relic-card,.care-food-card,.nursery-egg-card,.nursery-egg-portrait,.hatch-reveal,.habitat-map-v030,.relic-mini,.profile-title,.profile-picker,.shop-aid,.aid-art,.shop-aid-art){
+ border-radius:3px;
+}
+/* Semantic borders/auras remain inherited from type/variant/rarity rules. */
+#view .codex-card{border-width:2px}
+#view :is(.codex-rarity,.evolution-chip,.egg-slot,.egg-rarity-label,.aid-rarity,.variant-tag,.rarity-pill){
+ border-radius:1px;font-family:var(--rune-font);font-weight:400;font-synthesis:none;line-height:1.25;
+}
+#view .codex-rarity{font-size:12px}
+#view .nursery-egg-icon{image-rendering:auto} /* fine native shell detail; never enlarge chunky pixels */
+#view .nursery-egg-portrait .nursery-egg-icon{width:96%}
+#view .nursery-egg-portrait{background:#1c1229;border:2px solid #785b86;box-shadow:inset 0 0 0 2px #120b1d}
+#view .nursery-egg-preview{border-radius:2px}
+#view .nursery-egg-info h4{font-size:18px}
+#view .egg-clock{font-family:var(--rune-font);font-size:14px;font-weight:400;letter-spacing:.01em}
+#view .nursery-hatch-shell .nursery-egg-icon{image-rendering:auto}
+#view .nursery-hatch-stage{border-radius:2px}
+#view .profile-shortcut-icon{width:16px;height:16px;vertical-align:middle}
+#view .profile-settings-entry,#view .settings-switch,#view .settings-gear,#view .keeper-portrait{border-radius:3px}
+#view .settings-gear img{width:29px;height:29px}
+#view .settings-switch .settings-switch-knob{border-radius:1px;box-shadow:inset 0 1px #fff8d0}
+#view .settings-panel .volume-slider{accent-color:#e6bd79}
+#view .profile-home-level{font-family:var(--rune-font);font-size:16px;font-weight:400}
+#view .profile-home-level small{font-family:var(--reading-font);font-size:11px}
+#view .battle-scene .battle-layers{border-radius:0}
+#view .battle-toolbar{border-radius:2px}
+#view .result-metrics>div,#view .achievement-content,#view .shop-aid-footer{border-radius:2px}
+#view .formation-slot button{font-size:12px}
+#view .shop-buy{min-height:44px}
+#view .shop-aid-copy h4{font-family:var(--rune-font);font-weight:400}
+#view .relic-lore,#view .fabled-lore,#view .aid-lore,#view .nursery-egg-info p,#view .achievement-content p{
+ font-family:var(--reading-font);font-size:13px;line-height:1.45;
+}
+#view .relic-lore,#view .fabled-lore{font-style:italic}
+@media(min-width:740px){
+ #view .emblem-hero,#view .keeper-hero{min-height:230px}
+ #view .game-emblem{width:min(100%,390px)}
+ #view .keeper-hero{padding:22px}
+ #view .home-links button.home-link{min-height:126px;padding:11px}
+}
+@media(max-width:560px){
+ #view .emblem-hero{padding:6px 10px}
+ #view .game-emblem{width:min(100%,260px)}
+ #view .keeper-hero{min-height:185px;padding:13px}
+ #view .hero-copy p{margin-bottom:11px}
+ #view .hero-cta{width:100%;min-width:0}
+ #view .home-links button.home-link{min-height:105px;padding:8px}
+ #stats .resource{min-height:43px}
+ #stats .resource:nth-child(-n+2){min-height:49px;border-bottom:1px solid #694d77}
+ #stats .resource-icon{display:inline-grid;width:25px;height:25px;flex:0 0 25px}
+ #nav .nav-item{font-size:11px}
+ #nav .nav-glyph{width:30px;height:30px}
+ #view .sanctuary-tabs button{font-size:13px}
+ #view .codex-tabs button{font-size:12px}
+ #view :is(.nursery-egg-info p,.aid-lore){font-size:12px}
+}
+@media(max-width:360px){
+ #nav{gap:2px;padding-inline:4px}
+ #nav .nav-item{font-size:10px;letter-spacing:-.045em;padding-inline:0}
+ #nav .nav-glyph{width:27px;height:27px}
+ .brand h1{font-size:20px}
+ #view .home-links .home-link-copy b{font-size:17px}
+ #view .sanctuary-tabs button{font-size:12px}
+ #view .nursery-egg-info h4{font-size:16px}
+ #stats .resource-icon{width:22px;height:22px;flex:0 0 22px}
+}
+@media(prefers-reduced-motion:reduce){
+ #nav .nav-item,#view button{transition:none}
+}
