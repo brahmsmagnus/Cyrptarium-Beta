@@ -15,7 +15,7 @@ assert.equal(r('actorPose({...actor,team:1,visualFacing:undefined},point(actor),
 assert.deepEqual(j('[[1,0],[-1,0],[0,1],[0,-1],[33,-38],[-33,38]].map(v=>directionFromVector(...v))'),['right','left','front','back','back','front']);
 assert.equal(r('actorPose({i:3}, {}, 1000, true)'),null);
 assert.equal(r('actorAtlasPath({i:0,m:2},"left")'),'assets/animations/bigfoot/2-right.webp');
-assert.equal(r('actorAtlases.size'),9);
+assert.equal(r('actorAtlases.size'),r('new Set(units.filter(hasActorAnimation).flatMap(u=>["front","back","right"].map(d=>actorAtlasPath(u,d)))).size'),'only current animated combatants preloaded');
 assert(s.draws.some(d=>d[0].asset==='assets/animations/bigfoot/0-back.webp'&&d.length===9));
 r('visualAt=1000;visualDuration=240;stepVisual(actor,4,4);visualAt=1240;stepVisual(actor,3,4);visualAt=null;visualDuration=0');
 assert.equal(r('actorPose(actor,motionPoint(actor,1120),1120,true).direction'),'right');

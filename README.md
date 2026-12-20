@@ -474,3 +474,26 @@ Mothman and Chupacabra join Bigfoot's directional animation pilot. All three evo
 The workshop at `?preview=animations` now includes Bigfoot, Mothman and Chupacabra with all nine evolution forms, four directions and creature-specific actions; `?preview=bigfoot`, `?preview=mothman` and `?preview=chupacabra` open the same workshop with that creature selected. The preview is isolated from progression. The ordinary hunt uses the same atlas rendering automatically. The original portraits, Bigfoot atlases, gameplay statistics, RNG, spells, audio, captures, saved data and all other creature art remain intact.
 
 Only deployed/enemy forms are preloaded; the decoded atlas cache is bounded to 24 natural atlases and 12 styled variants. Missing or not-yet-decoded art uses the existing static sprite fallback. Run `node tests/cryptid-actors-smoke.cjs`, `node tests/directional-actor-smoke.cjs`, and `node tests/directional-actor-native.cjs` for the extended render and state checks. Review true mobile animation playback before extending to further species.
+
+## v0.39 — Animation Engine
+
+Jersey Devil, Black Shuck, and Nessie join the directional battle animation
+workshop. Three independently illustrated evolution forms per direction
+are packed into each new 768 × 1152 atlas. Nine sheets contain 216 distinct
+key poses; this replaces the previous 27-sheet workflow for three species.
+Eight poses per form/direction are sequenced into six actions, using motion
+interpolation and shared anticipation/recovery poses. Existing full 16-cel
+Bigfoot, Mothman and Chupacabra atlases remain unchanged.
+
+The reusable profiles support winged leaps and Hellfire Dive, four-legged
+stalking and Dread Howl, and aquatic motion and Ancient Tide. Each has front,
+rear, mirrored left and right views, idle, walk, basic attack, signature,
+hurt and grounded defeat, with the original combat timing, variants and
+reduced-motion behavior. The shared atlases reduce image loads when switching
+evolution forms and the decoded caches account for their larger dimensions.
+
+Review via `?preview=animations` or `?preview=jersey-devil`,
+`?preview=black-shuck`, `?preview=nessie`; workshop progress remains isolated
+from the real save. See [the reusable art workflow](assets/animations/PACKED-ACTORS.md).
+Run `node tests/packed-actors-smoke.cjs` and
+`node tests/packed-actors-native.cjs` (requires @napi-rs/canvas).
