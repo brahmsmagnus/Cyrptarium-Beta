@@ -1,7 +1,7 @@
 /* v0.39: compact atlas layout, shared timeline & save isolation. */
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {session}=require('./living-smoke.cjs');
-const pilot=[[15,'nightcrawler','step','longstride'],[16,'thunderbird','storm','stormbird'],[17,'owlman','watch','nightbird'],[12,'hydra','regrowth','serpent'],[13,'kraken','grasp','cephalopod'],[14,'phoenix','renewal','firebird'],[9,'kitsune','mirage','fox'],[10,'flatwoods-monster','signal','hover'],[11,'cerberus','gate','hound'],[3,'jackalope','volley','hopper'],[6,'kelpie','lure','steed'],[7,'banshee','wail','spirit'],[4,'jersey-devil','hellfire','winged'],[5,'black-shuck','howl','quadruped'],[8,'nessie','tide','aquatic']],dirs=['front','back','right'];
+const pilot=[[18,'basilisk','gaze','coils'],[19,'selkie','song','seal'],[20,'tengu','gale','windwalker'],[15,'nightcrawler','step','longstride'],[16,'thunderbird','storm','stormbird'],[17,'owlman','watch','nightbird'],[12,'hydra','regrowth','serpent'],[13,'kraken','grasp','cephalopod'],[14,'phoenix','renewal','firebird'],[9,'kitsune','mirage','fox'],[10,'flatwoods-monster','signal','hover'],[11,'cerberus','gate','hound'],[3,'jackalope','volley','hopper'],[6,'kelpie','lure','steed'],[7,'banshee','wail','spirit'],[4,'jersey-devil','hellfire','winged'],[5,'black-shuck','howl','quadruped'],[8,'nessie','tide','aquatic']],dirs=['front','back','right'];
 const read=s=>JSON.parse(s.saved.get('cryptarium-beta-standalone')),hashes=new Set();
 let bytes=0;
 for(const [,name] of pilot)for(const dir of dirs){
@@ -11,9 +11,9 @@ for(const [,name] of pilot)for(const dir of dirs){
  assert(b[20]&16,path+' alpha');assert(b.length<650000,path+' transfer budget');bytes+=b.length;
  const hash=crypto.createHash('sha256').update(b).digest('hex');assert(!hashes.has(hash));hashes.add(hash);
 }
-assert.equal(hashes.size,45);assert(bytes<26500000);
+assert.equal(hashes.size,54);assert(bytes<26500000);
 const s=session(null,false),r=s.run,seed=read(s),j=expr=>JSON.parse(r('JSON.stringify('+expr+')'));
-assert.equal(r('ACTOR_ANIMATED.size'),18);
+assert.equal(r('ACTOR_ANIMATED.size'),21);
 r('go("Hunt");phase="fight"');
 for(const [i,name,special,template] of pilot){
  assert.equal(r('ACTOR_PROFILES['+i+'].template'),template);
@@ -28,7 +28,8 @@ for(const [i,name,special,template] of pilot){
  assert.equal(r('actorPose(actor,motionPoint(actor,1120),1120,true).state'),'walk');assert.equal(r('actorPose(actor,motionPoint(actor,1120),1120,true).direction'),'right');assert.equal(r('actorPose(actor,motionPoint(actor,1310),1310,true).direction'),'back');
  r('enemy.r=3;enemy.c=3;visualAt=1600;visualDuration=400;actVisual(actor,enemy,"attack");visualAt=null;visualDuration=0');
  assert.equal(r('actorPose(actor,{},1780,true).frame'),4);assert.equal(r('actorPose(actor,{},1780,true).direction'),'left');
- r('enemy.r=3;enemy.c=5;if(actor.i===9||actor.i===14)enemy.c=2;actor.energy=100;visualAt=2100;visualDuration=400;var ally=make(0,3,5,0,false);ally.hp=1;castAbility(actor,[enemy],[actor,ally]);visualAt=null;visualDuration=0');
+ r('enemy.r=3;enemy.c=5;if(actor.i===9||actor.i===14||actor.i===19)enemy.c=2;actor.energy=100;visualAt=2100;visualDuration=400;var ally=make(0,3,5,0,false);ally.hp=1;castAbility(actor,[enemy],[actor,ally]);visualAt=null;visualDuration=0');
+ if(i===19)assert(r('ally.hp>1'),'Moonlit Song heals the injured ally');
  if(i===9)assert(r('ally.shield>0'),'Kitsune turns toward the injured ally for Spirit Mirage');
  // Silent Step moves diagonally up to (2,5) during the cast, overriding the initial turn.
  assert.equal(r('actorPose(actor,{},2348,true).state'),special);assert.equal(r('actorPose(actor,{},2348,true).frame'),5);assert.equal(r('actorPose(actor,{},2348,true).direction'),i===15?'back':'right');
@@ -78,4 +79,4 @@ for(const [i,name,special] of pilot){
  for(let k=0;k<5&&q('phase==="fight"');k++){p.advance(650);q('tick();draw()')}
  assert.deepEqual(read(p),seed,'preview creates no actual captures or progress');
 }
-console.log('PASS: 45 compact atlases, 45 distinct forms, all 18 animated original species, shared form loading, battle actions and signatures, all facing angles, atlas cropping, bounded cache, isolated previews, reduced motion and save compatibility.');
+console.log('PASS: 54 compact atlases, 54 distinct forms, all 21 animated original species, shared form loading, battle actions and signatures, all facing angles, atlas cropping, bounded cache, isolated previews, reduced motion and save compatibility.');
