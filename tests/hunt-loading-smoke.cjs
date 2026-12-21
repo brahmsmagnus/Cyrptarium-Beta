@@ -27,6 +27,7 @@ function fixture(){
 (async()=>{
  const s=fixture(),r=s.run;
  r('go("Hunt");start()');await flush();
+ assert.match(r("panels[0].innerHTML"),/loading-tome/);assert.match(r('panels[0].querySelector("strong").textContent'),/Preparing the hunt · [0-9]+%/);
  assert.equal(r('phase'),'prep');assert(r('$("begin-hunt").disabled'));
  assert.equal(s.draws.length,0);
  r('timeoutFn()');assert.equal(r('panels[0].querySelector("button").hidden'),false);

@@ -1790,3 +1790,67 @@ button:where(:not(.habitat-walker,.care-creature-walker,.formation-pick,.habitat
 @media(max-width:360px){#view .actor-lab-row button{font-size:12px}}
 .actor-lab-stage{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 88%,#513a5870,#180f2455 47%,#120c1a 78%);border:1px solid #715681;box-shadow:inset 0 0 0 2px #100a17}
 .actor-lab-stage canvas{display:block;width:min(100%,220px);height:auto;aspect-ratio:1;image-rendering:pixelated}
+
+/* The local face covers prose and numerals. Retain symbol fallbacks for icons. */
+:root{--reading-font:var(--rune-font)}
+html body,body *,body *::before,body *::after,body *::marker,body input::placeholder,body textarea::placeholder{
+ font-family:var(--rune-font)!important;font-synthesis:none;letter-spacing:normal
+}
+body :is(p,small,li,label,button,summary){line-height:1.35}
+#view :is(p,.hint,.fabled-lore,.relic-lore){font-size:max(14px,1em);line-height:1.45}
+#view small{font-size:max(12px,.87em)}
+#view .game-emblem,.brand-mark,.tome-portrait img{image-rendering:pixelated;mix-blend-mode:normal}
+#view .hunt-loading{gap:5px;font-size:16px}
+#view .hunt-loading .loading-tome{width:min(28vw,110px,24vh)}
+#view .offspring-art{position:relative}
+.development-ribbon{position:absolute;z-index:6;inset:50% 0 auto;transform:translateY(-50%);background:#201329f5;color:#ffdb94;text-shadow:1px 2px #100918;border-block:2px solid #c48646;box-shadow:0 2px #11091b,0 -2px #11091b;font-size:clamp(13px,3.5vw,17px);line-height:1.1;text-align:center;padding:7px 2px;pointer-events:none}
+#view .hunt-display{display:flex;justify-content:end;margin:3px 0}
+#view #hunt-wide{min-height:38px;padding:6px 13px;font-size:15px;color:#ffde96;background:#241535;border:1px solid #90664d}
+#hunt-wide:before{content:"⛶ ";color:#d5a1ff}
+html.hunt-wide,html.hunt-wide body{overflow:hidden;background:#100b19}
+.hunt-wide :is(#nav,.masthead,#stats,#preview-notice){display:none!important}
+.hunt-wide body main{max-width:none;width:100%;padding:0;margin:0}
+.hunt-wide #view{position:fixed;inset:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:radial-gradient(ellipse at top,#2a163e,#0c0813 75%)}
+.hunt-wide #view>*{max-width:940px;margin-inline:auto}
+.hunt-wide #view .hunt-display{position:sticky;top:0;z-index:1100;pointer-events:none}
+.hunt-wide #hunt-wide{pointer-events:auto}
+.hunt-wide #view .battle-scene{width:min(100%,94dvh,940px);margin-inline:auto}
+.hunt-wide #view .battle-toolbar{position:sticky;bottom:0;z-index:60;background:#170f24;padding:6px}
+#view .hunt-binding{background:linear-gradient(#0b07134d,#110a1be8 440px),var(--hunt-art) center top/100% auto no-repeat,#110a1b;border:2px solid #91613a;box-shadow:inset 0 0 0 2px #29152f;padding:10px}
+.hunt-outcome,.hunt-supplies>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hunt-outcome{background:#120c1ee6;color:#ffdc8f;font-size:18px;padding:9px 12px;border-bottom:2px solid #906343}
+#view .hunt-binding .capture-planner,#view .hunt-binding .capture-result{background:#170e22bd;border:0;box-shadow:none;padding:8px}
+#view .hunt-binding .result-capture-heading{margin:8px;text-shadow:2px 2px #130920}
+#view .hunt-binding .capture-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:8px;justify-items:center}
+.capture-option{width:100%;max-width:230px;min-width:0}
+#view .hunt-binding summary,#view .hunt-recap summary{padding:11px 6px;color:#ffda96;cursor:pointer}
+#view .hunt-supplies,#view .hunt-recap{padding:4px 9px;background:#21132f;border:1px solid #674774;margin:9px 0}
+#view .hunt-supplies>div{border-top:1px solid #5e4167;padding:7px 0}
+#view .hunt-supplies img{width:34px;height:34px}
+#view .hunt-supplies button{flex-shrink:0;padding:7px;min-height:44px}
+#view .bind-actions{position:sticky;bottom:calc(var(--nav-height) + env(safe-area-inset-bottom));z-index:12;background:#190f24;padding:7px;border-top:1px solid #bc8550}
+.hunt-wide #view .bind-actions{bottom:0}
+#view .bind-actions button{min-height:44px;flex:1}
+@media(max-height:500px) and (orientation:landscape){
+ .hunt-wide #view .battle-scene{width:91dvh}
+ .hunt-wide #view .hunt-display{height:0;overflow:visible}
+ .hunt-wide #hunt-wide{align-self:start}
+ .hunt-wide #view .hunt-heading{padding-right:145px}
+}
+#view #aid-receipt:not(:empty){padding:7px;color:#bbf6cc}
+#view .hunt-supplies>div span{overflow-wrap:anywhere}
+#view .hunt-binding .capture-aid-choice{min-width:0;overflow-wrap:anywhere}
+#view .hunt-binding .capture-option .codex-card{height:100%}
+#view .hunt-binding .capture-option .codex-card button{margin-top:auto}
+@media(max-width:360px){
+ #view .hunt-binding{padding:5px}
+ #view .hunt-binding .capture-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #view .hunt-binding .capture-option:only-child{grid-column:1/-1}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .hunt-wide #view .motion-panel{display:none}
+ .hunt-wide #view .hunt-heading{margin:0;min-height:38px}
+ .hunt-wide #view .battle-toolbar{position:static}
+ .hunt-wide #view .battle-scene{width:min(100%,calc((100dvh - 110px)*1.264))}
+ .hunt-wide #view .hunt-outcome{padding-right:145px}
+}
