@@ -1,7 +1,7 @@
 /* v0.39: compact atlas layout, shared timeline & save isolation. */
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {session}=require('./living-smoke.cjs');
-const pilot=[[21,'will-o-the-wisp','light','lantern'],[22,'griffin','pounce','royal'],[23,'oni','roar','brute'],[18,'basilisk','gaze','coils'],[19,'selkie','song','seal'],[20,'tengu','gale','windwalker'],[15,'nightcrawler','step','longstride'],[16,'thunderbird','storm','stormbird'],[17,'owlman','watch','nightbird'],[12,'hydra','regrowth','serpent'],[13,'kraken','grasp','cephalopod'],[14,'phoenix','renewal','firebird'],[9,'kitsune','mirage','fox'],[10,'flatwoods-monster','signal','hover'],[11,'cerberus','gate','hound'],[3,'jackalope','volley','hopper'],[6,'kelpie','lure','steed'],[7,'banshee','wail','spirit'],[4,'jersey-devil','hellfire','winged'],[5,'black-shuck','howl','quadruped'],[8,'nessie','tide','aquatic']],dirs=['front','back','right'];
+const pilot=[[24,'gargoyle','stoneform','sentinel'],[25,'puca','hex','trickster'],[26,'leviathan','crush','seaDragon'],[27,'sphinx','riddle','oracle'],[21,'will-o-the-wisp','light','lantern'],[22,'griffin','pounce','royal'],[23,'oni','roar','brute'],[18,'basilisk','gaze','coils'],[19,'selkie','song','seal'],[20,'tengu','gale','windwalker'],[15,'nightcrawler','step','longstride'],[16,'thunderbird','storm','stormbird'],[17,'owlman','watch','nightbird'],[12,'hydra','regrowth','serpent'],[13,'kraken','grasp','cephalopod'],[14,'phoenix','renewal','firebird'],[9,'kitsune','mirage','fox'],[10,'flatwoods-monster','signal','hover'],[11,'cerberus','gate','hound'],[3,'jackalope','volley','hopper'],[6,'kelpie','lure','steed'],[7,'banshee','wail','spirit'],[4,'jersey-devil','hellfire','winged'],[5,'black-shuck','howl','quadruped'],[8,'nessie','tide','aquatic']],dirs=['front','back','right'];
 const read=s=>JSON.parse(s.saved.get('cryptarium-beta-standalone')),hashes=new Set();
 let bytes=0;
 for(const [,name] of pilot)for(const dir of dirs){
@@ -11,9 +11,9 @@ for(const [,name] of pilot)for(const dir of dirs){
  assert(b[20]&16,path+' alpha');assert(b.length<650000,path+' transfer budget');bytes+=b.length;
  const hash=crypto.createHash('sha256').update(b).digest('hex');assert(!hashes.has(hash));hashes.add(hash);
 }
-assert.equal(hashes.size,63);assert(bytes<26500000);
+assert.equal(hashes.size,75);assert(bytes<420000*hashes.size);
 const s=session(null,false),r=s.run,seed=read(s),j=expr=>JSON.parse(r('JSON.stringify('+expr+')'));
-assert.equal(r('ACTOR_ANIMATED.size'),24);
+assert.equal(r('ACTOR_ANIMATED.size'),28);
 r('go("Hunt");phase="fight"');
 for(const [i,name,special,template] of pilot){
  assert.equal(r('ACTOR_PROFILES['+i+'].template'),template);
@@ -29,12 +29,15 @@ for(const [i,name,special,template] of pilot){
  r('enemy.r=3;enemy.c=3;visualAt=1600;visualDuration=400;actVisual(actor,enemy,"attack");visualAt=null;visualDuration=0');
  assert.equal(r('actorPose(actor,{},1780,true).frame'),4);assert.equal(r('actorPose(actor,{},1780,true).direction'),'left');
  r('enemy.r=3;enemy.c=5;if(actor.i===9||actor.i===14||actor.i===19||actor.i===21)enemy.c=2;actor.energy=100;visualAt=2100;visualDuration=400;var ally=make(0,3,5,0,false);ally.hp=1;castAbility(actor,[enemy],[actor,ally]);visualAt=null;visualDuration=0');
+ // Stoneform targets the caster and keeps the facing of the previous attack.
+ if(i===24||i===26)assert(r('actor.shield>0'),'defensive signature grants a shield');
+ if(i===25||i===27)assert(r('enemy.conditions.curse'),'hex or riddle curses the target');
  if(i===21)assert(r('ally.shield>0'),'Guiding Light shields the injured ally');
  if(i===23)assert(r('actor.shield>0'),'Demon roar shields Oni');
  if(i===19)assert(r('ally.hp>1'),'Moonlit Song heals the injured ally');
  if(i===9)assert(r('ally.shield>0'),'Kitsune turns toward the injured ally for Spirit Mirage');
  // Silent Step moves diagonally up to (2,5) during the cast, overriding the initial turn.
- assert.equal(r('actorPose(actor,{},2348,true).state'),special);assert.equal(r('actorPose(actor,{},2348,true).frame'),5);assert.equal(r('actorPose(actor,{},2348,true).direction'),i===15?'back':'right');
+ assert.equal(r('actorPose(actor,{},2348,true).state'),special);assert.equal(r('actorPose(actor,{},2348,true).frame'),5);assert.equal(r('actorPose(actor,{},2348,true).direction'),i===15?'back':i===24?'left':'right');
  assert(r('fx.some(f=>f.kind==="signature"&&f.id==='+i+')'),'signature VFX is retained');
  r('visualImpactAt=2600;hurt(actor,actor.shield+5,false,null,"true");visualImpactAt=null');
  assert.equal(r('actorPose(actor,{},2600,true).state'),'hurt');assert.equal(r('actorPose(actor,{},2600,true).frame'),6);
@@ -81,4 +84,4 @@ for(const [i,name,special] of pilot){
  for(let k=0;k<5&&q('phase==="fight"');k++){p.advance(650);q('tick();draw()')}
  assert.deepEqual(read(p),seed,'preview creates no actual captures or progress');
 }
-console.log('PASS: 63 compact atlases, 63 distinct forms, all 24 animated original species, shared form loading, battle actions and signatures, all facing angles, atlas cropping, bounded cache, isolated previews, reduced motion and save compatibility.');
+console.log('PASS: 75 compact atlases, 75 distinct forms, all 28 animated original species, shared form loading, battle actions and signatures, all facing angles, atlas cropping, bounded cache, isolated previews, reduced motion and save compatibility.');
