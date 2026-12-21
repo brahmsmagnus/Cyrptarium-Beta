@@ -27,3 +27,10 @@ async function launch(mode){
  assert.equal(opened,1);assert.equal(unlocked,1);
 }
 Promise.all(['ready','error','skip','timeout'].map(launch)).then(()=>console.log('PASS launch and turn budgets',bytes));
+const finishBook=js.slice(js.indexOf('function finishBook('),js.indexOf("if(typeof launchPanel!==",js.indexOf('function finishBook(')));
+for(const [desktop,currentTime,wait] of [[true,100,1180],[true,1600,0],[false,0,0]]){
+ let delay=0,finished=false;
+ const panel={querySelector:()=>({getAnimations:()=>[{animationName:'open-book',currentTime}]})};
+ vm.runInNewContext(finishBook+';finishBook(panel,done)',{panel,window:{matchMedia:()=>({matches:desktop})},setTimeout:(f,t)=>{delay=t;f()},done:()=>finished=true});
+ assert(finished);assert.equal(delay,wait);
+}
