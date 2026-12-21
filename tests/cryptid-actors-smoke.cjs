@@ -62,7 +62,7 @@ for(const [i,special] of [[0,'slam'],[1,'omen'],[2,'feast']]){
   }
  }
 }
-assert(!q('setActorDemoSpecies(15)'));assert(!q('setActorDemoState("omen")'),'wrong signature refused for Chupacabra');
+assert(!q('setActorDemoSpecies(18)'));assert(!q('setActorDemoState("omen")'),'wrong signature refused for Chupacabra');
 q('start()');assert.equal(q('phase'),'fight');assert(!q('actorPreviewActive'));
 for(let k=0;k<6&&q('phase==="fight"');k++){p.advance(650);q('tick();draw()')}
 assert.deepEqual(read(p),seed,'multi-creature workshop is isolated');

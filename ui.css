@@ -309,5 +309,6 @@ details[open]>summary{margin-bottom:6px}
 .hunt-loading button[hidden]{display:none}
 
 .sprite-stage card-idle{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.sprite-stage card-idle canvas{background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:auto;display:block;width:200%;max-width:none;height:100%;image-rendering:pixelated;animation:cardIdleFrames 1s steps(2,end) infinite}
-@keyframes cardIdleFrames{to{transform:translateX(-100%)}}
+.sprite-stage card-idle canvas{background:transparent;border:0;border-radius:0;box-shadow:none;touch-action:auto;display:block;width:200%;max-width:none;height:100%;image-rendering:pixelated;animation:cardIdleFrames 1s steps(1,end) 1}
+@keyframes cardIdleFrames{0%,80%,100%{transform:translateX(0)}30%{transform:translateX(-50%)}}
+.codex-card .codex-art .sprite-stage .pixel-creature{animation-play-state:paused!important;animation-delay:0s!important}
