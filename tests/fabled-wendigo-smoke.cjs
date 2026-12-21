@@ -46,3 +46,17 @@ s=session(fresh,true);r('go("Hunt");window.crypto.getRandomValues=a=>{a[0]=0;ret
 // Preview forcibly shows the rare event and has a test Wendigo without any save mutation.
 s=session(fresh,true,null,true);assert.equal(r('FABLED_PREVIEW'),true);assert(r('fabledEvent().intro'));assert(r('!!P.owned[WENDIGO_ID]'));assert.match(s.elements['preview-notice'].innerHTML,/no game progress is saved/);r('acceptFabledIntro();start();finish(true);Math.random=()=>0;bindCreature();next();P.money+=999999;save()');assert.deepEqual(saved(),fresh);
 console.log('PASS: 0.05% boundary and real start trigger, rare-event reload, victory/capture/defeat, preserved realm/endless/campaign, Fabled registry/profile, two-slot/two-hex occupancy, range, movement and Dread cap, signature healing/fear, and isolated preview.');
+const workshop=session(fresh,false,null,'wendigo'),demo=workshop.run;
+assert.equal(demo('actorPreviewSpecies'),id);
+assert.equal(demo('teamSlots(P.team)'),2);
+assert(!demo('actorDemoControls().includes("Evolution")'));
+assert(!demo('setActorDemoForm(1)'));
+for(const dir of ['front','back','left','right']){
+ assert(demo('setActorDemoDirection("'+dir+'")'));
+ for(const state of ['idle','walk','attack','maw','hurt','death']){
+  assert(demo('setActorDemoState("'+state+'")'));
+  assert.equal(demo('actorPose(units[0],{},actorPreviewState.at+220,true).state'),state);
+ }
+}
+assert.deepEqual(JSON.parse(workshop.saved.get('cryptarium-beta-standalone')),fresh);
+assert(!session(fresh,false,null,'animations').run('demoActorIds.includes(WENDIGO_ID)'));

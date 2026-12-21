@@ -13,7 +13,7 @@ for(const [,name] of pilot)for(const dir of dirs){
 }
 assert.equal(hashes.size,75);assert(bytes<420000*hashes.size);
 const s=session(null,false),r=s.run,seed=read(s),j=expr=>JSON.parse(r('JSON.stringify('+expr+')'));
-assert.equal(r('ACTOR_ANIMATED.size'),28);
+assert.equal(r('ACTOR_ANIMATED.size'),29);
 r('go("Hunt");phase="fight"');
 for(const [i,name,special,template] of pilot){
  assert.equal(r('ACTOR_PROFILES['+i+'].template'),template);

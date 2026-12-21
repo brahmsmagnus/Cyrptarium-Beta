@@ -19,7 +19,7 @@ const CARE_PREVIEW=/(?:^|[?&])preview=care(?:&|$)/.test(window.location?.search|
 const NURSERY_PREVIEW=/(?:^|[?&])preview=nursery(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW;
 const HYBRID_PREVIEW=/(?:^|[?&])preview=hybrids(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW;
 const BIGFOOT_PREVIEW=/(?:^|[?&])preview=bigfoot(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
-const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee|kitsune|flatwoods-monster|cerberus|hydra|kraken|phoenix|nightcrawler|thunderbird|owlman|basilisk|selkie|tengu|will-o-the-wisp|griffin|oni|gargoyle|puca|leviathan|sphinx)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
+const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee|kitsune|flatwoods-monster|cerberus|hydra|kraken|phoenix|nightcrawler|thunderbird|owlman|basilisk|selkie|tengu|will-o-the-wisp|griffin|oni|gargoyle|puca|leviathan|sphinx|wendigo)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
 const ACTOR_PREVIEW=BIGFOOT_PREVIEW||NEW_ACTOR_PREVIEW;
 const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW||NURSERY_PREVIEW||HYBRID_PREVIEW||ACTOR_PREVIEW;
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
@@ -2114,6 +2114,7 @@ const ACTOR_DIRECTIONS=['front','back','right','left'];
 // per form (three genuinely illustrated evolution bands per direction).
 // A new species only needs a profile and three compact directional sheets.
 const ACTOR_TEMPLATES={
+ stalker:{idleSpan:1720,walkSpan:850,attackLunge:13,castLunge:18,walkLift:2,castLift:5,idleLift:0},
  longstride:{idleSpan:1250,walkSpan:690,attackLunge:11,castLunge:13,walkLift:3,castLift:7,idleLift:0},
  stormbird:{idleSpan:980,walkSpan:530,attackLunge:8,castLunge:3,walkLift:6,castLift:11,idleLift:2},
  nightbird:{idleSpan:1400,walkSpan:730,attackLunge:9,castLunge:3,walkLift:4,castLift:6,idleLift:1},
@@ -2145,6 +2146,9 @@ function packedActor(folder,template,signature,special,walkLabel,attackLabel){
 }
 // Creature-specific action labels, anatomy, timing and signature cels.
 const ACTOR_PROFILES={
+ // A single Fabled form uses its three atlas bands for views instead of evolutions.
+ [WENDIGO_ID]:{...packedActor('wendigo','stalker',WENDIGO_ID,'maw','Stalk','Claw rake'),
+  views:{front:0,back:1,right:2,left:2},version:'052maw'},
  0:{folder:'bigfoot',walkLabel:'Walk',attackLabel:'Strike',special:'slam',specialLabel:'Earthshaker',signature:0,idleSpan:1440,attackLunge:5,version:'037stride'},
  1:{folder:'mothman',walkLabel:'Fly',attackLabel:'Wing strike',special:'omen',specialLabel:'Omen of Ruin',signature:1,idleSpan:900,attackLunge:3,version:'040artqa'},
  2:{folder:'chupacabra',walkLabel:'Stalk',attackLabel:'Bite',special:'feast',specialLabel:'Blood Feast',signature:2,idleSpan:1120,attackLunge:10,version:'038cryptids'},
@@ -2185,6 +2189,8 @@ function trimActorCache(cache,limit,incoming=0){
  while(cache.size&&actorCacheWeight(cache)+incoming>limit)cache.delete(cache.keys().next().value);
 }
 function actorAtlasPath(u,direction){
+ const profile=ACTOR_PROFILES[u.i];
+ if(profile?.views)return 'assets/animations/'+profile.folder+'/packed-views.webp';
  return 'assets/animations/'+ACTOR_PROFILES[u.i]?.folder+'/'+(actorPacked(u)?'packed':formIndex(u))+'-'+(direction==='left'?'right':direction)+'.webp';
 }
 const actorAtlasReady=(u,im)=>!!(im?.complete&&!im.actorFailed&&im.naturalWidth===ACTOR_ATLAS&&im.naturalHeight===actorAtlasHeight(u));
@@ -2247,6 +2253,7 @@ function actorFrameFor(state,q,u={i:0}){
  return clip[Math.floor(q*clip.length)];
 }
 const actorPreviewAlias=/(?:^|[?&])preview=([a-z-]+)(?:&|$)/.exec(window.location?.search||'')?.[1];
+const demoActorIds=[...ACTOR_ANIMATED].filter(i=>!isFabled(i)||actorPreviewAlias===ACTOR_PROFILES[i].folder);
 let actorPreviewSpecies=Number(Object.keys(ACTOR_PROFILES).find(i=>ACTOR_PROFILES[i].folder===actorPreviewAlias)??0);
 let actorPreviewState={direction:'back',state:'idle',at:0},actorPreviewActive=false;
 function actorPose(u,p,now,moving){
@@ -2300,7 +2307,8 @@ function actorFrameImage(c,u,pose,size,kDepth){
  if(isRareVariant(u)&&!actorVariantAtlases.has(key))trimActorCache(actorVariantAtlases,24,actorAtlasWeight(path));
  const art=variantCanvas(im,u,path,actorVariantAtlases,12);
  if(actorVariantAtlases.has(key)){actorVariantAtlases.delete(key);actorVariantAtlases.set(key,art)}
- const frame=pose.frame+(actorPacked(u)?formIndex(u)*8:0);
+ const band=ACTOR_PROFILES[u.i].views?.[pose.direction]??formIndex(u);
+ const frame=pose.frame+(actorPacked(u)?band*8:0);
  c.save();c.imageSmoothingEnabled=false;
  if(art===im)c.filter=spriteFilter(u);
  if(pose.mirror)c.scale(-1,1);
@@ -2312,8 +2320,8 @@ function actorDemoControls(){
  const i=actorPreviewSpecies,profile=ACTOR_PROFILES[i],name=D[i].name;
  const options=(values,active,handler)=>values.map(([id,label])=>'<button type="button" class="'+(id===active?'tab-current':'')+'" aria-pressed="'+(id===active)+'" onclick="'+handler+'(\''+id+'\')">'+label+'</button>').join('');
  return '<section class="panel actor-lab"><h3>'+name+' animation workshop</h3><p class="hint">Choose a creature, form, direction and action. Preview the same battle sprite at a larger scale, or begin a real test hunt.</p><div class="actor-lab-stage"><canvas id="actor-lab-preview" width="256" height="256" aria-label="'+name+' animation preview"></canvas></div>'+
- '<div class="actor-lab-row"><b>Creature</b><div>'+options(Object.keys(ACTOR_PROFILES).map(id=>[id,D[id].name]),String(i),'setActorDemoSpecies')+'</div></div>'+
- '<div class="actor-lab-row"><b>Evolution</b><div>'+options([['0','I · Emergent'],['1','II · Awakened'],['2','III · Ascendant']],String(formIndex(P.owned[i])),'setActorDemoForm')+'</div></div>'+
+ '<div class="actor-lab-row"><b>Creature</b><div>'+options(demoActorIds.map(id=>[String(id),D[id].name]),String(i),'setActorDemoSpecies')+'</div></div>'+
+ (isFabled(i)?'':'<div class="actor-lab-row"><b>Evolution</b><div>'+options([['0','I · Emergent'],['1','II · Awakened'],['2','III · Ascendant']],String(formIndex(P.owned[i])),'setActorDemoForm')+'</div></div>')+
  '<div class="actor-lab-row"><b>Facing</b><div>'+options([['front','Front'],['back','Back'],['left','Left'],['right','Right']],actorPreviewState.direction,'setActorDemoDirection')+'</div></div>'+
  '<div class="actor-lab-row"><b>Action</b><div>'+options([['idle','Idle'],['walk',profile.walkLabel],['attack',profile.attackLabel],[profile.special,profile.specialLabel],['hurt','Hurt'],['death','Defeat']],actorPreviewState.state,'setActorDemoState')+'</div></div>'+
  '<div class="actor-lab-actions"><button onclick="replayActorDemo()">Replay animation</button><button onclick="resetActorDemo()">Battle stance</button></div><small id="actor-lab-status">'+(motionReduced()?'Reduced motion is on; enable full battle motion in Settings to play clips.':actorPreviewActive?'Showing '+actorPreviewState.state+' · '+actorPreviewState.direction:'Ready for combat')+'</small></section>';
@@ -2340,12 +2348,12 @@ function refreshActorDemo(){
  requestBattleDraw();
 }
 function setActorDemoSpecies(value){
- const i=Number(value);if(!ACTOR_PREVIEW||phase!=='prep'||!Number.isInteger(i)||!ACTOR_PROFILES[i]||!P.owned[i])return false;
+ const i=Number(value);if(!ACTOR_PREVIEW||phase!=='prep'||!Number.isInteger(i)||!demoActorIds.includes(i)||!P.owned[i])return false;
  actorPreviewSpecies=i;selected=i;P.team=[{i,r:5,c:3}];actorPreviewActive=true;actorPreviewState={direction:'back',state:'idle',at:performance.now()};setup(false);render();return true;
 }
 function setActorDemoForm(m){
  const i=actorPreviewSpecies;
- if(!ACTOR_PREVIEW||phase!=='prep'||!['0','1','2'].includes(String(m))||!P.owned[i])return false;
+ if(isFabled(i)||!ACTOR_PREVIEW||phase!=='prep'||!['0','1','2'].includes(String(m))||!P.owned[i])return false;
  P.owned[i].m=Number(m);setup(false);actorPreviewActive=true;actorPreviewState.at=performance.now();render();return true;
 }
 function setActorDemoDirection(direction){
@@ -3200,7 +3208,7 @@ if(HYBRID_PREVIEW){
 }
 if(ACTOR_PREVIEW){
  P.pending=null;delete P.defeatReport;delete P.fabledEvent;if(P.realms)P.realms.active=null;if(P.fieldNotes)P.fieldNotes.active=null;
- for(const i of ACTOR_ANIMATED){
+ for(const i of demoActorIds){
   if(!P.owned[i])addIndividual(i,{l:6,x:0,m:0,e:-1,trait:0,genes:[100,100],extraGenes:[100,100,100,100],variant:'natural',anomaly:false});
   Object.assign(P.owned[i],{l:6,m:0,e:-1,anomaly:false,variant:'natural'});
  }
