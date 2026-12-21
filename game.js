@@ -19,7 +19,7 @@ const CARE_PREVIEW=/(?:^|[?&])preview=care(?:&|$)/.test(window.location?.search|
 const NURSERY_PREVIEW=/(?:^|[?&])preview=nursery(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW;
 const HYBRID_PREVIEW=/(?:^|[?&])preview=hybrids(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW;
 const BIGFOOT_PREVIEW=/(?:^|[?&])preview=bigfoot(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
-const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee|kitsune|flatwoods-monster|cerberus|hydra|kraken|phoenix|nightcrawler|thunderbird|owlman|basilisk|selkie|tengu|will-o-the-wisp|griffin|oni)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
+const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee|kitsune|flatwoods-monster|cerberus|hydra|kraken|phoenix|nightcrawler|thunderbird|owlman|basilisk|selkie|tengu|will-o-the-wisp|griffin|oni|gargoyle|puca|leviathan|sphinx)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
 const ACTOR_PREVIEW=BIGFOOT_PREVIEW||NEW_ACTOR_PREVIEW;
 const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW||NURSERY_PREVIEW||HYBRID_PREVIEW||ACTOR_PREVIEW;
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
@@ -2123,6 +2123,10 @@ const ACTOR_TEMPLATES={
  lantern:{idleSpan:1140,walkSpan:680,attackLunge:6,castLunge:1,walkLift:5,castLift:9,idleLift:3},
  royal:{idleSpan:1340,walkSpan:600,attackLunge:10,castLunge:16,walkLift:3,castLift:12,idleLift:0},
  brute:{idleSpan:1490,walkSpan:810,attackLunge:12,castLunge:4,walkLift:2,castLift:2,idleLift:0},
+ sentinel:{idleSpan:1850,walkSpan:880,attackLunge:9,castLunge:0,walkLift:2,castLift:0,idleLift:0},
+ trickster:{idleSpan:1060,walkSpan:490,attackLunge:11,castLunge:2,walkLift:7,castLift:4,idleLift:0},
+ seaDragon:{idleSpan:1540,walkSpan:860,attackLunge:13,castLunge:5,walkLift:1,castLift:6,idleLift:1},
+ oracle:{idleSpan:1680,walkSpan:720,attackLunge:10,castLunge:1,walkLift:2,castLift:4,idleLift:0},
  serpent:{idleSpan:1460,walkSpan:730,attackLunge:10,castLunge:2,walkLift:1,castLift:4,idleLift:0},
  cephalopod:{idleSpan:1300,walkSpan:780,attackLunge:8,castLunge:5,walkLift:3,castLift:7,idleLift:1},
  firebird:{idleSpan:870,walkSpan:560,attackLunge:9,castLunge:1,walkLift:6,castLift:10,idleLift:3},
@@ -2164,6 +2168,10 @@ const ACTOR_PROFILES={
  21:{...packedActor('will-o-the-wisp','lantern',21,'light','Drift','Flame bolt'),version:'050light'},
  22:{...packedActor('griffin','royal',22,'pounce','Bound','Claw strike'),version:'050light'},
  23:{...packedActor('oni','brute',23,'roar','Stomp','Punch'),version:'050light'},
+ 24:{...packedActor('gargoyle','sentinel',24,'stoneform','Trudge','Claw swipe'),version:'051fate'},
+ 25:{...packedActor('puca','trickster',25,'hex','Hop','Paw swipe'),version:'051fate'},
+ 26:{...packedActor('leviathan','seaDragon',26,'crush','Swim','Bite'),version:'051fate'},
+ 27:{...packedActor('sphinx','oracle',27,'riddle','Prowl','Paw slash'),version:'051fate'},
  8:{...packedActor('nessie','aquatic',8,'tide','Swim','Neck lunge'),version:'041nessie'}
 };
 const ACTOR_ANIMATED=new Set(Object.keys(ACTOR_PROFILES).map(Number)),ACTOR_ATLAS_CACHE_LIMIT=24;

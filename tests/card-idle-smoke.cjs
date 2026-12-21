@@ -9,9 +9,9 @@ document.createElement=()=>({style:{},getContext:()=>({save(){},restore(){},setT
 (async()=>{
  assert.equal(r('actorAtlases.size'),0);
  assert(!r('codexArt(D[0],null,"?").includes("card-idle")'));
- assert(!r('card(24).includes("card-idle")'));
+ assert(!r('card(28).includes("card-idle")'));
  assert(!session(null,true).run('card(0).includes("card-idle")'));
- for(let i=0;i<24;i++)for(let m=0;m<3;m++){
+ for(let i=0;i<28;i++)for(let m=0;m<3;m++){
   assert(r('card('+i+',"",{m:'+m+',variant:"gilded"}).includes(\'data-variant="gilded"\')'));
   r(`var el=Object.assign(new Card(),{dataset:{i:${i},m:${m},variant:'natural',anomaly:'0'},isConnected:true,previousElementSibling:{style:{removeProperty(){}}},append(c){strip=c},replaceChildren(){}});
   frames=[];var cardEl={querySelector:()=>el,dataset:{cryId:el.dataset.i},matches:()=>true};playCreatureCry=()=>false;`);
@@ -31,5 +31,5 @@ document.createElement=()=>({style:{},getContext:()=>({save(){},restore(){},setT
  assert.equal(r("plays"),2);
  r("cardMotionMode='paused';animateCardCreature(legacy)");assert.equal(r("plays"),2);
  const css=fs.readFileSync("ui.css","utf8");assert.match(css,/animation:cardIdleFrames 1s steps\(1,end\) 1}/);
- console.log('PASS 72 tap-only card idles and keyboard replays, hidden cards, reduced motion and cleanup');
+ console.log('PASS 84 tap-only card idles and keyboard replays, hidden cards, reduced motion and cleanup');
 })().catch(e=>{console.error(e);process.exitCode=1});
