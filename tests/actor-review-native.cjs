@@ -26,8 +26,8 @@ const {session}=require('./living-smoke.cjs');
  }finally{fs.rmSync(tmp,{recursive:true,force:true})}
  // Directly exercise the reported Awakened rear breathing pose in the live selection code.
  const s=session(null,false,null,'nessie'),r=s.run;
- // Every compact actor since the review workflow began must have a complete review matching its current assets.
- for(const id of r("[...ACTOR_ANIMATED].filter(i=>actorPacked({i})&&i!==4&&i!==5)")){
+ // Three-form sheets use review manifests. The single-form Wendigo has dedicated native checks.
+ for(const id of r("[...ACTOR_ANIMATED].filter(i=>actorPacked({i})&&!ACTOR_PROFILES[i].views&&i!==4&&i!==5)")){
   const slug=r("ACTOR_PROFILES["+id+"].folder"),dir=path.resolve("assets/animations",slug);
   const record=JSON.parse(fs.readFileSync(path.join(dir,"ART-REVIEW.json"),"utf8"));
   assert.equal(record.speciesId,id);assert.equal(record.slug,slug);
