@@ -19,7 +19,7 @@ const CARE_PREVIEW=/(?:^|[?&])preview=care(?:&|$)/.test(window.location?.search|
 const NURSERY_PREVIEW=/(?:^|[?&])preview=nursery(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW;
 const HYBRID_PREVIEW=/(?:^|[?&])preview=hybrids(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW;
 const BIGFOOT_PREVIEW=/(?:^|[?&])preview=bigfoot(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
-const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee|kitsune|flatwoods-monster|cerberus|hydra|kraken|phoenix)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
+const NEW_ACTOR_PREVIEW=/(?:^|[?&])preview=(?:animations|mothman|chupacabra|jersey-devil|black-shuck|nessie|jackalope|kelpie|banshee|kitsune|flatwoods-monster|cerberus|hydra|kraken|phoenix|nightcrawler|thunderbird|owlman)(?:&|$)/.test(window.location?.search||'')&&!FABLED_PREVIEW&&!SHOP_PREVIEW&&!WORLD_PREVIEW&&!HABITAT_PREVIEW&&!CARE_PREVIEW&&!NURSERY_PREVIEW&&!HYBRID_PREVIEW;
 const ACTOR_PREVIEW=BIGFOOT_PREVIEW||NEW_ACTOR_PREVIEW;
 const GAME_PREVIEW=FABLED_PREVIEW||SHOP_PREVIEW||WORLD_PREVIEW||HABITAT_PREVIEW||CARE_PREVIEW||NURSERY_PREVIEW||HYBRID_PREVIEW||ACTOR_PREVIEW;
 const raw=[['Bigfoot','Cryptid','Guardian',0,'🦍',340,26,1,'slam'],['Mothman','Cryptid','Harbinger',1,'🦋',180,29,3,'omen'],['Chupacabra','Cryptid','Stalker',0,'🐺',210,23,1,'drain'],['Jackalope','Cryptid','Hunter',0,'🐇',170,25,3,'shot'],['Jersey Devil','Infernal','Ravager',1,'🦇',255,32,1,'rage'],['Black Shuck','Spectral','Stalker',1,'🐕',230,30,1,'drain'],['Kelpie','Fae','Hexer',1,'🐎',275,25,2,'pull'],['Banshee','Spectral','Harbinger',2,'👻',185,32,3,'wail'],['Nessie','Abyssal','Guardian',2,'🐉',420,25,1,'heal'],['Kitsune','Yokai','Mystic',2,'🦊',190,22,3,'support'],['Flatwoods Monster','Anomalous','Hexer',2,'👽',250,28,3,'wail'],['Cerberus','Mythic','Guardian',3,'🐺',460,38,1,'slam'],['Hydra','Mythic','Ravager',3,'🐲',390,35,2,'heal'],['Kraken','Abyssal','Hexer',3,'🐙',490,32,2,'wail'],['Phoenix','Celestial','Mystic',3,'🔥',250,34,3,'support'],['Nightcrawler','Anomalous','Stalker',1,'👣',190,27,1,'drain'],['Thunderbird','Celestial','Hunter',3,'🦅',300,40,3,'wail'],['Owlman','Cryptid','Hunter',1,'🦉',200,30,3,'shot'],['Basilisk','Mythic','Hexer',2,'🐍',300,30,2,'pull'],['Selkie','Fae','Mystic',1,'🦭',220,20,3,'support'],['Tengu','Yokai','Ravager',2,'🐦',275,35,1,'rage'],['Will-o’-the-Wisp','Spectral','Mystic',0,'✨',145,18,3,'support'],['Griffin','Mythic','Hunter',2,'🦅',320,34,2,'shot'],['Oni','Yokai','Guardian',2,'👹',390,30,1,'slam'],['Gargoyle','Spectral','Guardian',1,'🗿',350,25,1,'heal'],['Púca','Fae','Stalker',1,'🐈',230,29,1,'drain'],['Leviathan','Abyssal','Guardian',3,'🐋',540,35,1,'slam'],['Sphinx','Mythic','Harbinger',3,'🦁',310,39,3,'omen']];
@@ -2028,15 +2028,28 @@ function playCreatureCry(i){
 }
 // Delegation handles inspection taps even when cards are rebuilt. Native controls
 // are excluded because their own selection handlers play the voice once.
+function animateCardCreature(card){
+ if(!card||motionReduced()||cardMotionReduced())return;
+ const actor=card.querySelector?.('card-idle');
+ if(actor){actor.play?.();return}
+ // Older creatures use their portrait's existing motion, once per activation.
+ const portrait=card.querySelector?.('.codex-art .sprite-stage .pixel-creature');
+ for(const clip of portrait?.getAnimations?.()||[]){
+  if(!clip.animationName?.match(/^(idle-|fabled-breath)/))continue;
+  clip.effect.updateTiming({iterations:1,delay:0});
+  clip.currentTime=0;clip.play();
+ }
+}
 function creatureVoiceTap(event){
  const el=event.target;if(!el?.closest||el.closest('button,a,input,select,textarea,summary,label,[role="button"],[contenteditable]'))return;
+ animateCardCreature(el.closest('.codex-card'));
  const target=el.closest('[data-cry-id]');if(target)playCreatureCry(Number(target.dataset.cryId));
 }
 function cryCardKnown(d,o){return !!d&&(!!o||hasDiscovered(d.id))}
 // Keyboard users can audition a focused, revealed card without an extra button.
 function creatureVoiceKey(event){
  const el=event.target;if(!el?.matches?.('.codex-card[data-cry-id]')||!['Enter',' '].includes(event.key)||event.repeat)return;
- event.preventDefault();playCreatureCry(Number(el.dataset.cryId));
+ event.preventDefault();animateCardCreature(el);playCreatureCry(Number(el.dataset.cryId));
 }
 document.addEventListener('click',creatureVoiceTap,true);
 document.addEventListener('keydown',creatureVoiceKey);
@@ -2101,6 +2114,9 @@ const ACTOR_DIRECTIONS=['front','back','right','left'];
 // per form (three genuinely illustrated evolution bands per direction).
 // A new species only needs a profile and three compact directional sheets.
 const ACTOR_TEMPLATES={
+ longstride:{idleSpan:1250,walkSpan:690,attackLunge:11,castLunge:13,walkLift:3,castLift:7,idleLift:0},
+ stormbird:{idleSpan:980,walkSpan:530,attackLunge:8,castLunge:3,walkLift:6,castLift:11,idleLift:2},
+ nightbird:{idleSpan:1400,walkSpan:730,attackLunge:9,castLunge:3,walkLift:4,castLift:6,idleLift:1},
  serpent:{idleSpan:1460,walkSpan:730,attackLunge:10,castLunge:2,walkLift:1,castLift:4,idleLift:0},
  cephalopod:{idleSpan:1300,walkSpan:780,attackLunge:8,castLunge:5,walkLift:3,castLift:7,idleLift:1},
  firebird:{idleSpan:870,walkSpan:560,attackLunge:9,castLunge:1,walkLift:6,castLift:10,idleLift:3},
@@ -2133,6 +2149,9 @@ const ACTOR_PROFILES={
  12:{...packedActor('hydra','serpent',12,'regrowth','Slither','Fang strike'),version:'045ember'},
  13:{...packedActor('kraken','cephalopod',13,'grasp','Swim','Tentacle lash'),version:'045ember'},
  14:{...packedActor('phoenix','firebird',14,'renewal','Fly','Talon strike'),version:'045ember'},
+ 15:{...packedActor('nightcrawler','longstride',15,'step','Stride','Kick'),version:'048night'},
+ 16:{...packedActor('thunderbird','stormbird',16,'storm','Fly','Talon dive'),version:'048night'},
+ 17:{...packedActor('owlman','nightbird',17,'watch','Glide','Talon strike'),version:'048night'},
  8:{...packedActor('nessie','aquatic',8,'tide','Swim','Neck lunge'),version:'041nessie'}
 };
 const ACTOR_ANIMATED=new Set(Object.keys(ACTOR_PROFILES).map(Number)),ACTOR_ATLAS_CACHE_LIMIT=24;
@@ -3029,23 +3048,16 @@ function idleCardArt(d,o,content){
  const tag='<card-idle aria-hidden="true" data-i="'+d.id+'" data-m="'+formIndex(o)+'" data-variant="'+variantOf(o)+'" data-anomaly="'+Number(!!o?.anomaly)+'"></card-idle>';
  return content.replace(/<\/span>$/,tag+'</span>');
 }
-if(window.customElements&&window.IntersectionObserver){
- const cardVisibility=new IntersectionObserver(entries=>{
-  for(const {target,isIntersecting} of entries){
-   if(isIntersecting&&target.isConnected&&!motionReduced())target.play();
-   else target.reset();
-  }
- });
+if(window.customElements){
  customElements.define('card-idle',class extends HTMLElement{
-  connectedCallback(){cardVisibility.observe(this)}
-  disconnectedCallback(){cardVisibility.unobserve(this);this.reset()}
+  disconnectedCallback(){this.reset()}
   reset(){
    this.ticket=null;
    this.replaceChildren();
    this.previousElementSibling?.style.removeProperty('visibility');
   }
   async play(){
-   if(this.ticket)return;
+   if(this.ticket)this.reset();
    const ticket=this.ticket={};
    const u={i:+this.dataset.i,m:+this.dataset.m,variant:this.dataset.variant,anomaly:this.dataset.anomaly==='1'};
    const im=actorAtlas(u,'front');
@@ -3058,6 +3070,7 @@ if(window.customElements&&window.IntersectionObserver){
     if(!actorFrameImage(ctx,u,{direction:'front',frame:actorFrameFor('idle',j/2,u)},size,0))return;
    }
    strip.style.animationDuration=ACTOR_PROFILES[u.i].idleSpan+'ms';
+   strip.onanimationend=()=>{if(this.ticket===ticket)this.reset()};
    this.append(strip);
    this.previousElementSibling.style.visibility='hidden';
   }
