@@ -5,7 +5,7 @@ r(`let Card,frames=[],strip;
 class HTMLElement{}
 const customElements=window.customElements={define:(name,component)=>Card=component};
 document.createElement=()=>({style:{},getContext:()=>({save(){},restore(){},setTransform(){},drawImage(...args){frames.push(args)}})});
-`+code.slice(code.indexOf('if(window.customElements'),code.indexOf('function hunt(){')));
+`+code.slice(code.indexOf('if(window.customElements'),code.indexOf('let huntWide=')));
 (async()=>{
  assert.equal(r('actorAtlases.size'),0);
  assert(!r('codexArt(D[0],null,"?").includes("card-idle")'));

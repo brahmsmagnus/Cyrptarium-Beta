@@ -36,8 +36,8 @@ assert.equal(r('marketForDay(new Date(2000,0,1)).day'),day);assert.equal(r('mark
 assert.equal(r('marketForDay(new Date(2098,0,1)).day'),'2099-01-01');
 s=session(bought,false);
 r('phase="win";P.pending={ids:[14],area:0,replay:true,result:null};choice=14;seal=0;go("Hunt")');
-assert.match(reward(),/Capture bag/);assert.match(reward(),/Visit shop/);assert.equal(r('selectTrap(30)'),false);
-r('go("Shop")');const preBalance=r('P.money');assert(r('buyAid(30)'));assert.equal(r('P.money'),preBalance-70);assert.equal(r('buyMarketVariant(1,P.caravanMarket.day)'),false);r('go("Hunt");selectTrap(30)');assert.equal(r('captureOdds(14).chance'),42);
+assert.match(reward(),/Capture bag/);assert.match(reward(),/Buy capture aids here/);assert.equal(r('selectTrap(30)'),false);
+const preBalance=r('P.money');assert(r('buyAid(30)'));assert.equal(r('P.money'),preBalance-70);assert.equal(r('buyMarketVariant(1,P.caravanMarket.day)'),false);assert.equal(r("tab"),"Hunt");assert.equal(r("seal"),30);assert.equal(r('captureOdds(14).chance'),42);
 const selected=saved();s=session(selected,false);r('go("Hunt")');assert.equal(r('seal'),30);const essence=r('P.money'),count=r('roster().length');r('Math.random=()=>.999999;bindCreature()');assert.equal(r('P.pending.result'),'failure');assert.match(reward(),/ritual-arcane ritual-failure/);assert.equal(r('aidQuantity(30)'),0);assert.equal(r('P.money'),essence);assert.equal(r('roster().length'),count);assert.equal(r('P.pending.usedAid'),30);
 const fail=saved();r('bindCreature()');assert.deepEqual(saved(),fail);s=session(fail,false);r('go("Hunt")');assert(!reward().includes('binding-ritual'));assert.match(reward(),/1 consumed/);r('next()');
 for(const [id,icon] of [[0,'basic'],[12,'iron'],[15,'silver'],[22,'spirit'],[30,'arcane']]){
