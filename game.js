@@ -1393,10 +1393,10 @@ const aidStock=t=>t.id===0?'Unlimited':aidQuantity(t.id)+' owned';
 const canBuyAid=t=>!!t&&t.id!==0&&phase!=='fight'&&(t.shards?shardWallet()>=t.shards:P.money>=t.cost);
 let shopNotice='';
 function buyAid(id){
- const t=aidById(id);const atHunt=tab==='Hunt'&&P.pending&&!P.pending.result;
- if((tab!=='Shop'&&!atHunt)||!canBuyAid(t))return false;
+ const t=aidById(id);
+ if(tab!=='Shop'||!canBuyAid(t))return false;
  if(t.shards)P.soulshards=shardWallet()-t.shards;else P.money-=t.cost;
- (P.captureAids??={})[id]=aidQuantity(id)+1;if(atHunt){seal=id;P.pending.trap=id;save();$('stats').innerHTML=keeperStats();capture();const receipt=$('aid-receipt');if(receipt)receipt.textContent=t.name+' purchased and selected.';return true}
+ (P.captureAids??={})[id]=aidQuantity(id)+1;
  shopNotice=t.name+' added to your capture bag.';save();render();return true;
 }
 function shopDay(now=new Date()){
@@ -1635,7 +1635,8 @@ const spritePath=(i,m=0)=>{if(isFabled(i))return 'assets/fabled/wendigo.webp';if
 function spriteFilter(o){return o?.anomaly?'hue-rotate(125deg) saturate(1.25) drop-shadow(0 0 3px #72e3ef)'+(variantOf(o)==='natural'?'':' '+VARIANTS[variantOf(o)][1]):VARIANTS[variantOf(o)][1]}
 function portrait(i,specimen=false){
  const o=typeof specimen==='boolean'?{anomaly:specimen}:specimen||{},m=isFabled(i)?0:Math.max(0,Math.min(2,o.m||0));
- if(isHybrid(i)&&!hybridArtReady(i)){const d=D[i];return `<span class="lineage-crest" data-cry-id="${i}" role="img" aria-label="${d.name} ancestry preview">${d.parents.map(p=>`<img src="${pixelArtUrl(spritePath(p,m))}" alt="${D[p].name}${isRareVariant(o)?' · '+variantLabel(o):''}" width="80" height="80" loading="lazy" decoding="async" style="filter:${spriteFilter(o)}"${portraitVariantAttrs(o)}>`).join('')}<span>Lineage preview</span></span>`}return `<span class="sprite-stage ${o.anomaly?'anomaly':''} variant-${variantOf(o)} form-${m}" data-cry-id="${i}"><img class="pixel-creature motion-${spriteMotion(i)}" src="${pixelArtUrl(spritePath(i,m))}" alt="${D[i].name}${isFabled(i)?'':' · '+FORMS[m]}${isRareVariant(o)?' · '+variantLabel(o):''}" width="128" height="128" loading="lazy" decoding="async" style="--delay:${-(i%7)*.29}s;filter:${spriteFilter(o)}"${portraitVariantAttrs(o)} onerror="this.onerror=null;this.dataset.variantBaked='';this.style.filter='${spriteFilter(o)}';this.src='${spritePath(D[i].parents?.[0]??i)}'"></span>`;
+ const gilt=i===21&&variantOf(o)==='gilded';
+ if(isHybrid(i)&&!hybridArtReady(i)){const d=D[i];return `<span class="lineage-crest" data-cry-id="${i}" role="img" aria-label="${d.name} ancestry preview">${d.parents.map(p=>`<img src="${pixelArtUrl(spritePath(p,m))}" alt="${D[p].name}${isRareVariant(o)?' · '+variantLabel(o):''}" width="80" height="80" loading="lazy" decoding="async" style="filter:${spriteFilter(o)}"${portraitVariantAttrs(o)}>`).join('')}<span>Lineage preview</span></span>`}return `<span class="sprite-stage ${o.anomaly?'anomaly':''} variant-${variantOf(o)} form-${m}" data-cry-id="${i}"><img class="pixel-creature motion-${spriteMotion(i)}" src="${gilt?'assets/variants/wisp-gilded-'+m+'.png':pixelArtUrl(spritePath(i,m))}" alt="${D[i].name}${isFabled(i)?'':' · '+FORMS[m]}${isRareVariant(o)?' · '+variantLabel(o):''}" width="128" height="128" loading="${gilt?'eager':'lazy'}" decoding="async" style="--delay:${-(i%7)*.29}s;filter:${gilt?'none':spriteFilter(o)}"${gilt?' data-variant-render="gilded" data-variant-baked="1"':portraitVariantAttrs(o)} onerror="this.onerror=null;this.dataset.variantBaked='';this.style.filter='${spriteFilter(o)}';this.src='${spritePath(D[i].parents?.[0]??i)}'"></span>`;
 }
 function sprite(i,m=0){
  const key=i*3+m;
@@ -2035,7 +2036,7 @@ function playCreatureCry(i){
 // Delegation handles inspection taps even when cards are rebuilt. Native controls
 // are excluded because their own selection handlers play the voice once.
 function animateCardCreature(card){
- if(!card||motionReduced()||cardMotionReduced())return;
+ if(!card||cardMotionReduced())return;
  const actor=card.querySelector?.('card-idle');
  if(actor){actor.play?.();return}
  // Older creatures use their portrait's existing motion, once per activation.
@@ -2658,7 +2659,7 @@ function paintVariantPortrait(im,variant,anomaly){
  if(im.dataset.variantBaked==='1'||im.dataset.variantBaked==='loading')return;
  const o={variant,anomaly},source=im.getAttribute('src'),key=variantRenderKey(source,o);if(!isRareVariant(o))return;
  try{
-  let url=variantPortraitUrls.get(key);if(!url){const cv=variantCanvas(im,o,source);if(cv===im)return;url=rememberVariant(variantPortraitUrls,key,cv.toDataURL('image/png'));}
+  let url=variantPortraitUrls.get(key);if(!url){const cv=variantCanvas(im,o,source);if(cv===im)return;const png=cv.toDataURL('image/png');if(!png.startsWith('data:image/'))return;url=rememberVariant(variantPortraitUrls,key,png);}
   im.dataset.variantBaked='1';im.style.filter='none';im.src=url;
  }catch{im.dataset.variantBaked='fallback'}
 }
@@ -3069,18 +3070,18 @@ function prepareHunt(){
   if(!current())return;
   if(!ready()){label.textContent='Battle art unavailable';retry.hidden=false;return}
   // Paint under the cover and remove it in the same frame.
-  requestAnimationFrame(()=>{
+  finishBook(panel,()=>requestAnimationFrame(()=>{
    if(!current())return;
    board.huntLoad=null;
    restartMotion();
    if(motionFault){board.huntLoad=panel;label.textContent='Unable to draw the battlefield';retry.hidden=false;return}
    panel.remove();begin.disabled=!P.team.length;
-  });
+  }));
  });
 }
 // Use the same two facing-forward poses as combat. Keep the portrait until both paint.
 function idleCardArt(d,o,content){
- if(!ACTOR_PROFILES[d.id]||motionReduced()||!content.includes('class="sprite-stage '))return content;
+ if(!ACTOR_PROFILES[d.id]||cardMotionReduced()||!content.includes('class="sprite-stage '))return content;
  const tag='<card-idle aria-hidden="true" data-i="'+d.id+'" data-m="'+formIndex(o)+'" data-variant="'+variantOf(o)+'" data-anomaly="'+Number(!!o?.anomaly)+'"></card-idle>';
  return content.replace(/<\/span>$/,tag+'</span>');
 }
@@ -3088,26 +3089,36 @@ if(window.customElements){
  customElements.define('card-idle',class extends HTMLElement{
   disconnectedCallback(){this.reset()}
   reset(){
+   for(const id of this.ticket?.timers||[])clearTimeout(id);
    this.ticket=null;
    this.replaceChildren();
    this.previousElementSibling?.style.removeProperty('visibility');
   }
   async play(){
    if(this.ticket)this.reset();
-   const ticket=this.ticket={};
+   const ticket=this.ticket={timers:[]};
    const u={i:+this.dataset.i,m:+this.dataset.m,variant:this.dataset.variant,anomaly:this.dataset.anomaly==='1'};
    const im=actorAtlas(u,'front');
-   if(!await decodeHuntArt(im)||this.ticket!==ticket||!this.isConnected||motionReduced()||!actorAtlasReady(u,im))return;
-   const strip=document.createElement('canvas'),size=ACTOR_TILE;
-   strip.width=size*2;strip.height=size;
-   const ctx=strip.getContext('2d');if(!ctx)return;
+   const ready=await decodeHuntArt(im);
+   if(this.ticket!==ticket)return;
+   if(!ready||!this.isConnected||cardMotionReduced()||!actorAtlasReady(u,im))return this.reset();
+   // Swap complete poses without sliding a wide texture across the card.
+   const poses=[],size=ACTOR_TILE,span=ACTOR_PROFILES[u.i].idleSpan;
    for(let j=0;j<2;j++){
-    ctx.setTransform(1,0,0,1,size*(j+.5),size);
-    if(!actorFrameImage(ctx,u,{direction:'front',frame:actorFrameFor('idle',j/2,u)},size,0))return;
+    const pose=document.createElement('canvas');
+    pose.width=pose.height=size;
+    const ctx=pose.getContext('2d');if(!ctx)return this.reset();
+    ctx.setTransform(1,0,0,1,size/2,size);
+    if(!actorFrameImage(ctx,u,{direction:'front',frame:actorFrameFor('idle',j/2,u)},size,0))return this.reset();
+    poses.push(pose);
    }
-   strip.style.animationDuration=ACTOR_PROFILES[u.i].idleSpan+'ms';
-   strip.onanimationend=()=>{if(this.ticket===ticket)this.reset()};
-   this.append(strip);
+   this.replaceChildren(poses[0]);
+   for(const [fraction,pose] of [[.3,poses[1]],[.8,poses[0]],[1,null]]){
+    ticket.timers.push(setTimeout(()=>{
+     if(this.ticket!==ticket)return;
+     if(pose)this.replaceChildren(pose);else this.reset();
+    },span*fraction));
+   }
    this.previousElementSibling.style.visibility='hidden';
   }
  });
@@ -3167,7 +3178,7 @@ function captureRitual(p){
  return `<div class="binding-ritual ritual-${t.icon} ritual-${p.result}" style="--ritual-color:${t.color}" role="img" aria-label="${t.name} ${p.result==='success'?'success':'failed capture'} animation"><div class="ritual-ground"></div><div class="ritual-target">${portrait(p.chosen,o)}</div><div class="ritual-field"><i></i><i></i><i></i></div><div class="ritual-instrument">${aidIcon(t)}</div><div class="ritual-flash"></div>${Array.from({length:8},(_,k)=>`<i class="ritual-spark" style="--angle:${45*k}deg;--delay:${k*22}ms"></i>`).join('')}<b class="ritual-name">${t.name}</b></div>`;
 }
 function capture(){const p=P.pending;if(!p)return;if(p.result){const ritual=captureRitual(p);captureFxFresh=false;$('reward').innerHTML=`<div class="panel capture-result ${p.result} ${ritual?'capture-with-ritual':''}">${ritual}<div class="binding-receipt">${Number.isInteger(p.chosen)?`<div class="capture-reveal capture-card-reveal">${card(p.chosen,'',capturedSpecimen(p)||{anomaly:!!p.anomaly,variant:p.variant})}</div>`:''}<h2>${p.result==='success'?'Creature bonded!':p.result==='skip'?'Released':'Creature escaped'}</h2>${p.result==='success'?`<p>${variantLabel(p)}${passiveOf(p)?' · '+PASSIVES[p.passive][0]:''}</p>${captureVariantControls(p)}${fieldCaptureReceipt(p)}`:''}${typeof p.finalChance==='number'?`<small>Binding chance: ${p.finalChance}%</small>`:''}${p.usedAid!==undefined?`<small class="used-aid">${aidIcon(aidById(p.usedAid)||TRAPS[0])}${(aidById(p.usedAid)||TRAPS[0]).name} · ${p.usedAid===0?'Free':'1 consumed'}</small>`:p.trapPaid>0?`<small>Binding cost: ◈${p.trapPaid}</small>`:''}<div>${btn(p.fabled?'Return to the hunt':'Continue','next()')}</div></div></div>`;return}
- if(!p.ids.includes(choice))choice=p.ids.includes(p.selected)?p.selected:p.ids[0];if(!aidById(seal)||aidQuantity(seal)<1){seal=0;if(p.trap)p.trap=0;}const c=captureOdds(choice);$('reward').innerHTML=`<div class="panel capture-planner"><h2>Choose one creature to capture</h2><details><summary>How capture works</summary><p class="hint">Rarity sets base odds. A creature that survives below 40% HP earns +10%, or below 20% earns +15%. Fear, frost, curse or a mark adds +5%. One attempt per victory (95% maximum, except Eternal covenant). If a species appeared more than once, the rarest encountered variant is offered.</p></details><div class="cards capture-cards">${p.ids.map(i=>{const v=captureOdds(i);return `<div class="capture-option ${i===choice?'selected':''}">${card(i,`<div class="capture-odds">${v.chance}%<small>${v.w?`+${v.w} weakened`:''}${v.c?` · +${v.c} controlled`:''}</small></div>${btn(i===choice?'✓ Selected':'Choose',`choose(${i})`)}`,{variant:p.variants?.[i]||'natural'})}</div>`}).join('')}</div><div class="capture-breakdown"><div><small>Base · ${R[D[choice].rarity]}</small><b>${c.base}%</b></div><div><small>Weakened</small><b>+${c.w}%</b></div><div><small>Controlled</small><b>+${c.c}%</b></div><div><small>Trap bonus</small><b>+${c.extra}%</b></div>${c.mastery?'<div><small>Regional mastery</small><b>+'+c.mastery+'%</b></div>':''}</div><div class="capture-total"><span>Capture chance: <b>${c.chance}%</b></span><div class="meter"><i style="width:${c.chance}%"></i></div></div><div class="capture-aid-heading"><h3>Capture bag</h3><small>◈ ${P.money} · ✦ ${shardWallet()}</small></div><div class="capture-aid-grid" role="group" aria-label="Binding method">${TRAPS.map(t=>`<button type="button" class="capture-aid-choice ${t.id===seal?'aid-selected':''}" style="--aid-color:${t.color}" aria-label="${t.name}, ${aidStock(t)}, ${captureOdds(choice,t.id).chance}% capture chance" aria-pressed="${t.id===seal}" onclick="selectTrap(${t.id})" ${aidQuantity(t.id)<1?'disabled':''}>${aidIcon(t)}<b>${t.name}</b><small>${aidStock(t)} · ${captureOdds(choice,t.id).chance}%</small></button>`).join('')}</div><div id="aid-receipt" role="status"></div><details class="hunt-supplies"><summary>Buy capture aids here</summary><small>Purchases equip immediately. Binding uses one aid.</small>${TRAPS.filter(t=>t.id).map(t=>`<div>${aidIcon(t)}<span>${t.name} · ${captureOdds(choice,t.id).chance}%</span>${btn('Buy · '+aidPrice(t),'buyAid('+t.id+')',!canBuyAid(t))}</div>`).join('')}</details><small class="selected-aid-info">${c.trap.desc} · ${c.trap.id===0?'Free':'Uses 1 owned item whether capture succeeds or fails'}</small><div class="row bind-actions">${btn(`Bind · ${c.chance}%`,'bindCreature()',aidQuantity(seal)<1).replace('<button ','<button class="primary" ')}${btn('Release','release()')}</div></div>`}
+ if(!p.ids.includes(choice))choice=p.ids.includes(p.selected)?p.selected:p.ids[0];if(!aidById(seal)||aidQuantity(seal)<1){seal=0;if(p.trap)p.trap=0;}const c=captureOdds(choice);$('reward').innerHTML=`<div class="panel capture-planner"><h2>Choose one creature to capture</h2><details><summary>How capture works</summary><p class="hint">Rarity sets base odds. A creature that survives below 40% HP earns +10%, or below 20% earns +15%. Fear, frost, curse or a mark adds +5%. One attempt per victory (95% maximum, except Eternal covenant). If a species appeared more than once, the rarest encountered variant is offered.</p></details><div class="cards capture-cards">${p.ids.map(i=>{const v=captureOdds(i);return `<div class="capture-option ${i===choice?'selected':''}">${card(i,`<div class="capture-odds">${v.chance}%<small>${v.w?`+${v.w} weakened`:''}${v.c?` · +${v.c} controlled`:''}</small></div>${btn(i===choice?'✓ Selected':'Choose',`choose(${i})`)}`,{variant:p.variants?.[i]||'natural'})}</div>`}).join('')}</div><div class="capture-breakdown"><div><small>Base · ${R[D[choice].rarity]}</small><b>${c.base}%</b></div><div><small>Weakened</small><b>+${c.w}%</b></div><div><small>Controlled</small><b>+${c.c}%</b></div><div><small>Trap bonus</small><b>+${c.extra}%</b></div>${c.mastery?'<div><small>Regional mastery</small><b>+'+c.mastery+'%</b></div>':''}</div><div class="capture-total"><span>Capture chance: <b>${c.chance}%</b></span><div class="meter"><i style="width:${c.chance}%"></i></div></div><div class="capture-aid-heading"><h3>Capture bag</h3><small>◈ ${P.money} · ✦ ${shardWallet()}</small></div><div class="capture-aid-grid" role="group" aria-label="Binding method">${TRAPS.map(t=>`<button type="button" class="capture-aid-choice ${t.id===seal?'aid-selected':''}" style="--aid-color:${t.color}" aria-label="${t.name}, ${aidStock(t)}, ${captureOdds(choice,t.id).chance}% capture chance" aria-pressed="${t.id===seal}" onclick="selectTrap(${t.id})" ${aidQuantity(t.id)<1?'disabled':''}>${aidIcon(t)}<b>${t.name}</b><small>${aidStock(t)} · ${captureOdds(choice,t.id).chance}%</small></button>`).join('')}</div><button type="button" onclick="go('Shop')">Visit shop</button><small class="selected-aid-info">${c.trap.desc} · ${c.trap.id===0?'Free':'Uses 1 owned item whether capture succeeds or fails'}</small><div class="row bind-actions">${btn(`Bind · ${c.chance}%`,'bindCreature()',aidQuantity(seal)<1).replace('<button ','<button class="primary" ')}${btn('Release','release()')}</div></div>`}
 function choose(i){if(!P.pending||P.pending.result||!P.pending.ids.includes(i))return;playCreatureCry(i);choice=i;P.pending.selected=i;save();capture()}
 function selectTrap(i){const t=TRAPS.find(t=>t.id===i);if(!P.pending||P.pending.result||!t||aidQuantity(i)<1)return false;seal=i;P.pending.trap=i;save();capture()}
 function capturedSpecimen(p){return p?.capturedUid?roster().find(v=>v.i===p.chosen&&v.o.uid===p.capturedUid)?.o:null}
@@ -3317,7 +3328,15 @@ function finishLaunch(panel){
  Promise.all(Array.from(assets.values(),p=>p.then(settled,settled))).then(()=>{
   if(done)return;
   if(tab==='Hunt')paintBattle();
-  requestAnimationFrame(()=>requestAnimationFrame(openGame));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>finishBook(panel,openGame)));
  });
+}
+// Give fine-pointer displays one visible page turn on warm loads.
+function finishBook(panel,done){
+ const book=panel.querySelector?.('.loading-tome');
+ if(!book?.getAnimations||!window.matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches)return done();
+ const opening=book.getAnimations().find(a=>a.animationName==='open-book');
+ const remaining=opening?1280-(opening.currentTime||0):0;
+ if(remaining>0)setTimeout(done,remaining);else done();
 }
 if(typeof launchPanel!=='undefined')finishLaunch(launchPanel);
