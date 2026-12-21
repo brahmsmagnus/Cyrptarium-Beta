@@ -13,7 +13,7 @@ r("go('Hunt');phase='fight';let actor=units.find(u=>u.i===0&&!u.team);let other=
 assert.equal(r('actorPose(actor,point(actor),1000,true).direction'),'back');
 assert.equal(r('actorPose({...actor,team:1,visualFacing:undefined},point(actor),1000,true).direction'),'front');
 assert.deepEqual(j('[[1,0],[-1,0],[0,1],[0,-1],[33,-38],[-33,38]].map(v=>directionFromVector(...v))'),['right','left','front','back','back','front']);
-assert.equal(r('actorPose({i:21}, {}, 1000, true)'),null);
+assert.equal(r('actorPose({i:24}, {}, 1000, true)'),null);
 assert.equal(r('actorAtlasPath({i:0,m:2},"left")'),'assets/animations/bigfoot/2-right.webp');
 assert.equal(r('actorAtlases.size'),r('new Set(units.filter(hasActorAnimation).map(u=>actorAtlasPath(u,u.team?"front":"back"))).size'),'only current animated combatants preloaded');
 assert(s.draws.some(d=>d[0].asset==='assets/animations/bigfoot/0-back.webp'&&d.length===9));
