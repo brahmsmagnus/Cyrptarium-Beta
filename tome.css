@@ -56,3 +56,14 @@ html.hunt-wide,html.hunt-wide body{overflow:hidden;background:#100b19}
  .hunt-wide #view .battle-scene{width:min(100%,calc((100dvh - 110px)*1.264))}
  .hunt-wide #view .hunt-outcome{padding-right:145px}
 }
+
+/* Share the launch sprite sheet across portraits and panoramic scenes. */
+#view .book-anchor{position:relative}
+#view .section-book{
+ position:absolute;inset:0;z-index:100;display:grid;place-items:center;
+ grid-template:100% / 100%;overflow:hidden;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(ellipse at center,#382052,#160e26 72%);container-type:size;
+}
+#view .section-book>.loading-tome{
+ display:block;width:min(75%,96px);width:min(80cqmin,96px);height:auto;aspect-ratio:1;
+}
