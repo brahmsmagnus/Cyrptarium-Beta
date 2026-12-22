@@ -116,9 +116,18 @@
 .keeper-choices select{width:100%;min-width:0;min-height:44px;font-size:16px;padding:5px}
 #keeper-studio:not(.still) .breath{animation:keeperRise 2.6s steps(1) infinite}
 #keeper-studio:not(.still) .blink{animation:keeperBlink 4s steps(1) infinite}
-#keeper-studio.walking .breath{animation-duration:.4s}
-#keeper-studio.walking .stride,#keeper-studio.walking .swing{animation:keeperStep .8s steps(1) infinite}
-#keeper-studio.walking .stride.opposite,#keeper-studio.walking .swing:not(.opposite){animation-delay:-.4s}
+.keeper-directions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
+.keeper-directions button{padding:3px;min-width:0;font-size:13px;min-height:44px}
+#keeper-studio:not(.still) [data-pose=idle] .keeper-head{animation:keeperGlance 6s steps(1) infinite}
+#keeper-studio:not(.still) [data-pose=idle] .swing{animation:keeperRelax 3s steps(1) infinite}
+#keeper-studio:not(.still) [data-pose]:not([data-pose=idle]) .breath{animation-duration:.36s}
+#keeper-studio:not(.still) [data-pose]:not([data-pose=idle]) :is(.stride,.swing){animation:keeperPace .72s steps(2,end) infinite;transform-origin:20px 32px}
+#keeper-studio:not(.still) [data-pose]:not([data-pose=idle]) .swing{transform-origin:20px 20px}
+#keeper-studio:not(.still) :is([data-pose=up],[data-pose=down]) :is(.stride,.swing){animation-name:keeperMarch!important}
+#keeper-studio:not(.still) [data-pose]:not([data-pose=idle]) :is(.stride.opposite,.swing:not(.opposite)){animation-delay:-.36s}
 @keyframes keeperRise{50%{transform:translateY(1px)}}
+@keyframes keeperGlance{60%,73%{transform:translateX(-1px)}80%{transform:none}}
+@keyframes keeperRelax{50%{transform:translateY(1px)}}
 @keyframes keeperBlink{96%{opacity:0}99%{opacity:1}}
-@keyframes keeperStep{25%{transform:translateY(-1px)}50%{transform:translateY(-2px)}75%{transform:translateY(-1px)}}
+@keyframes keeperPace{0%,100%{transform:rotate(10deg)}25%{transform:rotate(0deg)}50%{transform:rotate(-10deg)}75%{transform:translateY(-2px)}}
+@keyframes keeperMarch{0%,100%{transform:translateY(0)}25%{transform:translateY(-1px)}50%{transform:translateY(-3px)}75%{transform:translateY(-1px)}}
