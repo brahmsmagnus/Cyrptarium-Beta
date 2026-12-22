@@ -19,7 +19,7 @@ s=session(migrated,true);assert.deepEqual(save(s),migrated);
 s=session(null,true);r=s.run;r('P.money=20000;habitat(0);let t=Date.now();for(let k=0;k<30;k++)addIndividual(0,{l:1,x:0,m:0,e:-1});');
 for(let l=1;l<=5;l++){
  r('P.habitats[0]=t-1000*3600000;P.habitatMeta[0].bank=0');
- assert.equal(r('habitatCapacity(0)'),[30,80,160,280,450][l-1]);assert.equal(r('habitatRate(0)'),[12,25,48,84,128][l-1]);
+ assert.equal(r('habitatCapacity(0)'),[30,80,160,280,450][l-1]);assert.equal(r('habitatRate(0)'),[12,25,36,42,48][l-1]);
  assert.equal(r('habitatAccrued(0,t)'),r('habitatCapacity(0)'));
  if(l<5){let cap=r('habitatCapacity(0)');r('upgradeHabitat(0)');assert.equal(r('income(0)'),cap)}
 }

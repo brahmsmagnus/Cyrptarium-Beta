@@ -1859,3 +1859,24 @@ html.hunt-wide,html.hunt-wide body{overflow:hidden;background:#100b19}
 #view .section-book>.loading-tome{
  display:block;width:min(75%,96px);width:min(80cqmin,96px);height:auto;aspect-ratio:1;
 }
+
+/* Living habitat stage. Transparent buttons follow the canvas feet. */
+#view wild-stage{position:absolute;inset:0;display:block;z-index:5;pointer-events:none}
+#view wild-stage canvas{display:block;width:100%;height:100%;border:0;background:transparent;box-shadow:none;image-rendering:pixelated;touch-action:pan-y}
+#view .habitat-map .habitat-walker{left:0;top:0;animation:none!important;transition:none!important;--resident-size:9cqw;will-change:transform}
+#view .habitat-map .habitat-avatar{animation:none!important}
+#view .habitat-map-tag,#view .habitat-map-empty{z-index:95}
+#view .home-slots,#view .home-stations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+#view :is(.home-slots,.home-stations)>div{
+ display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere;
+ padding:8px;background:linear-gradient(155deg,#30203e,#140f20);border:1px solid #846173;
+ border-top:2px solid var(--habitat-tint);box-shadow:inset 0 0 0 2px #140e21;
+}
+#view .home-stations b{color:var(--habitat-tint)}
+#view .home-stations strong{color:#ffd483}
+#view .home-transfer{display:grid;min-width:0;gap:3px;grid-template-columns:minmax(0,1fr);margin-top:auto}
+#view .home-transfer small{overflow-wrap:anywhere;color:#e3caee}
+#view :is(.homestead,.home-transfer) select{width:100%;min-width:0;max-width:100%;font-size:14px;padding:5px;min-height:44px;margin:0;background:#211633;color:#ffe1ab;border:1px solid #977449}
+#view .homestead button{white-space:normal;overflow-wrap:anywhere;min-height:44px;padding:6px}
+#view .home-stations :is(button,select){margin-top:auto}
+@media(min-width:600px){#view .home-slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
