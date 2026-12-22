@@ -1757,7 +1757,7 @@ const keeperParts={
 };
 const keeperPlaces=['woodland','spirit','lagoon','temple'],keeperWins=[0,3,10,25];
 function keeperLook(){
- const raw=P.profile?.look||{},look={};
+ const raw=P.profile?.look||{hair:0,color:4,skin:1,shirt:8,pants:2},look={};
  for(const [key,options] of Object.entries(keeperParts)){
   const n=raw[key];
   look[key]=Number.isInteger(n)&&options[n]?n:0;
@@ -1767,190 +1767,332 @@ function keeperLook(){
  if(P.wins<keeperWins[look.scene])look.scene=0;
  return look;
 }
-// 64×96 field. Six 14-pixel head lengths from crown to ground.
-// The pose sets the landmarks before any costume or facial detail is drawn.
+// Indexed art sampled from the supplied 800px fighter sheet. Region masks
+// separate palette slots from movement, including the far sleeve and boots.
+const fieldKeeperCel=`
+....................................................
+.....................iaaaaajiaaaa...................
+....................aajjjjiaajjjjX..................
+..................sijjjjjjjjiijkjja.................
+..................ijjjjjkjjjjijjjjji................
+................iijjkjjkjijkjjikkkjja...............
+................ijjjjjkjjkkjiijjiikjii..............
+...............ajijjjikjikiaaiiiiijkja..............
+...............ajjkjjijjikiiijjiaajjja..............
+...............aajjiijjijkijkkkkjjijjja.............
+...............aijjiismmmssmmmmhmmssjja.............
+..............ajjijjjsmsssmmmmmhmmdsjja.............
+..............aiiijiimsmsdddsshmssXdjia.............
+..............XjiiaiidsssddddshmxXXdia..............
+...............Xiiaijdsmsh.lsmmmz.Xd................
+..............aiiiaijdsmmmm.mhmmmmXd................
+..............ijiaaijmsmmmmhmmmmmmXd................
+.............dijajiaadsmhhhmmmssmmX.................
+..............aiijiaXdsshhmmmhmmmmX.................
+...............Xiiiadsdsmmmmssssmd..................
+................iiXudmddsmmmmmmmmX..................
+................XXvwvssdssmmmssmsX..................
+.............XXXXuwwwdmsddsssssssX..................
+..........uuuwlllvvwlwssssddssssuwuu................
+........wvvwlllllwvwlllssssdXXXXwwvXXX..............
+.......wuwllllwlllvwllwdmmmmssdxwlwvwvvw............
+.......XwllllllwllwvllwXzGGGGzxXwlluwwwu............
+......XuwllllllwlllwvvvvxxxxxxxXvwvvwlwvX...........
+......XvwllllllwwllwvvvvuRRRRRRxvwvvlwwwX...........
+......XvwllllllwwllllllvuyzzzzzyvwlllvwwX...........
+......XvwlllllwwwwlllllwwXzGGGGyvwlllvvvX...........
+.....uvwwwwwwwwwvwlwwwwwwvyGGGGyvwlwvvvvX...........
+.....XwwvvvvvvvvuvwwllllwwvzGGGXwwllvuvvX...........
+....XXllwwllllvuXvwwwlllvlwxzRRuwwwwvXvvX...........
+....XvllwlllllvXXvvvvvvvvllvRRRvwwvvuXvvX...........
+....XwllwlllllvXvvvvwlllvllwxRxwwwwwXvvvX...........
+....XwllwllllvuXvvvvwlllvllwuRuwwwwwXvvvX...........
+....XwllwwllwvXvvvlwvwwwwlllvXvwllvuuvvvX...........
+...XvwllwwwwvuXuvvllwwwwllllwXvwllvXvwvvXX..........
+...XwwlwwwvuXX.XvvvwllllllllwXvwwvvXvvvvvX..........
+...XwwlllwvuXv.uvvvwllllllwwwuvwwvXXvvvwwX..........
+...XwwllllwvX...XvvwwllllllwwvwlwvXuvvwwwvX.........
+...XvwlllllvX...XvvwwwwwllllwuwwwwXuvvwwwwX.........
+...XvwlllllvX...XXuuvwvwwwwwwuwwvuXuvvwwwwuX........
+...XvwwlllwvX...XxxxuuXXuuvwwwwvuxXuvvvwwvvX........
+....XvwwvvvvX...Xxxxyxvxxxz.zz.yxxxuvvvvvvuX........
+....XvvwlllvX...XXxxxxvxxx.yxxzyyyxXuuuvwwwX........
+....XvwllllvX...Xvuuxxvxxx.....yyvuXXuvwwwwX........
+....Xvwllllvv...uvwwuvwxxxvll.wvvvvXXuvvwwvx........
+....Xuwsmmmmdz.XvvwwwlllllwvwwvwwwwXluuvsmmsd.......
+....XXsmmhmhmdzXvwvwwllllllvwwvwwwwX.XdsmmmmX.......
+.....XmmhhhhmmXXvwwwwllllllvwwvwlllwXXsssmmmdx......
+.....XmmhhhhmmmXvwwlllwwwlwvvvvwlllvXXddsmdmdx......
+.....XmhhhhhsssXvwllllllwvvvvuvwlllwXXddsddmdx......
+.....XmhmmmmsdsXvwllllllwvvuXvvllllluXdddddmsy......
+.....XsmmmmsssXXvlllllllwvuXuvvlllllvXdddsssXv......
+......XssmssmsXvwlllllllwvXuvvvwllllvXddssdXz.......
+.......xXXXXXdXvwllllllwwvXvvvvwllllwX.zXXX.........
+..............XvwllllllwvXXuvvvvllllwX..............
+..............Xvwllllllwvv.XvvvvwlllwX..............
+..............Xvlllllllwux.XvvvvwwllwX..............
+.............uuvllllllwvX..uXvvvwwllvX..............
+.............Xvvllllllwuw...XuvvvvwwvX..............
+.............XvvlllllvvX....XuvvvvvvvX..............
+............XuvvvwlllvuX....XvvvvvvvvX..............
+............uvvvvvvvvvX.....XuvvvvvvvX..............
+............uvvvvvvvvuX....lXuvvwvvvvX..............
+...........XvllwvvvvvX.....XuuvvwwwvvX..............
+...........XwlllwvvvuX.....XuvwwwllwvX..............
+..........XuwlllllwwvX.....XuvvwwwwwwX..............
+..........XuwwllllwwvX.....XuuvvvvvvvX..............
+..........lXvvwlllwwvX......XXXXXXXXX...............
+...........XXXvvvvvuX.......vXxxxxxxX...............
+...........XxxXXXXXX.........XxxyyyyX...............
+...........XxxyyyyxX.........XxxyyxXX...............
+...........XxxxxxxX..........XxxyyyxXz..............
+...........XxxxxxxX..........XxxyyXXXX..............
+..........XXyzzyxxX.........zXxxyyyyyxXx............
+.........yXxxxxxxxX.........XXxxyyyyyyxxxXz.........
+.........XxxyyyyyxXz........XxxxxyyyyyzzyyX.........
+........XxxyzzzzzyxX........XXXxxxxxxyzzzyxX........
+........XxyyyyyyyxxX........XxxxXxxxxxxxxxxX........
+........XxxxxxxxxxxX........XxxxXXxxxxxxxxxX........
+........XxxyyyyyyyxX........XXXX..xXXXXXXXXX........
+........XXXXXXXXXXXX................................
+....................................................
+`.trim().split('\n');
 function keeperFrame(k,direction='idle',phase=0,rgba){
- const idle=direction==='idle',side=direction==='left'||direction==='right',rear=direction==='up';
- const f=k.body===1,round=Math.round,sin=Math.sin,cos=Math.cos,t=phase*2*Math.PI;
+ const side=direction==='right'||direction==='left',rear=direction==='up',idle=direction==='idle',f=k.body===1;
+ const round=Math.round,t=phase*2*Math.PI,bob=round(Math.sin(idle?t:t*2)),sway=side||idle?0:round(Math.cos(t));
  const pixels=Array(64*96).fill('.');
- const palette={X:'231935',D:'462744',R:'b34b59',W:'fff0d5',M:'ad91ad',G:'ffc36b',B:'a95c46',E:'284256'};
- function ramp(keys,values){values.split(' ').forEach((v,i)=>palette[keys[i]]=v)}
- ramp('dsmh',['8c404e d46c51 f3a467 ffda95','aa505d e98273 ffb59a ffe0bb','753749 b65442 df8053 ffb47a','582e46 8e4543 b86348 e89962','3c233d 633245 914940 c87654'][k.skin]);
- ramp('aijk',['442038 853735 c9633e ffad64','201933 352651 514178 826ca2','792237 c03736 f76434 ffaf4e','544466 907eaa d6cbd7 fff3db','893b31 db7538 ffb743 fff19c','391b58 622882 a954b8 ed91db'][k.color]);
- ramp('uvwl',['183241 22605d 4a9a70 a6d47e','332059 633692 9564c4 e3a1e5','561d40 982d4c dd4354 ff9468','873749 d66a32 ffaf39 ffe477','56375b a887a5 e5cccd fff4dd','212043 3e3973 695ca6 b998db','391e49 57307a 8853bb c098f2','582038 9f3c42 e66541 ffaa62','143153 185787 259ea5 77e5cb','7c3445 c85833 ff8d39 ffd770'][k.shirt]);
- ramp('pqr',['362037 613847 995140','211a39 352748 544065','2a315b 4268a1 6ea4c3','2c365b 4887b4 85cedc','233043 39534e 758253','341c49 60315b 9a5274','633449 9e604d d99765'][k.pants]);
- ramp('xyz',['301e34 63363a a9583e','37304e 74688a bdb4cd','21303a 3c5e54 82aa67','592038 bf3843 ff7460','753246 b66038 ffb751','272449 384782 728fda','28213a 445149 989864'][k.shoes]);
- function line(y,a,b,c){
-  y=round(y);
-  for(let x=round(a);x<=round(b);x++)if(x>=0&&x<64&&y>=0&&y<96)pixels[y*64+(direction==='right'?63-x:x)]=c;
+ const palette={X:'100e1b',R:'e12c22',G:'ffbe32',W:'f8eee1',E:'406cab',M:'9596a5',B:'5a341b',Y:'ae7241'};
+ function ramp(keys,str){str.split(' ').forEach((c,i)=>palette[keys[i]]=c)}
+ ramp('dsmh',['823f34 c56d48 e69965 ffd690','8d4939 c87953 f4ae7e ffdeb2','733129 ab5434 d98153 ffb273','572637 824032 a95938 e68c60','351e2a 5c3032 874735 b56d50'][k.skin]);
+ ramp('aijk',['381c20 682b1a b0592e ed9653','151421 262435 484460 686388','671c1a a6341e e35a22 ffab42','443754 827494 c7bfd4 fffafa','503314 95571c e7ac34 ffe166','2e163c 592572 9344a5 e889e8'][k.color]);
+ ramp('uvwl',['122431 16443d 22745a 49a473','211739 402064 673c96 a675cf','3b101e 791e24 b23934 ec6460','633421 a35c1a de8c23 ffc74a','494054 877e88 cfc6c3 fff3dc','151b34 2f3654 535e83 8a96b2','291935 4b276a 8044a4 b771d0','43141f 76262b b83f34 e56842','0b1b38 102f62 194882 3069ab','65221d a74524 e6772e ffbc4b'][k.shirt]);
+ ramp('pqrz',['281927 563226 825036 a87748','171225 252138 413951 62516a','0b1b38 102f62 194882 3069ab','243054 355780 517ab0 86abd2','1e2730 344438 546747 798966','2b142e 482348 71416b 995585','59362c 885d3c bf8b59 dfb679'][k.pants]);
+ ramp('xyz',['2b180e 5e3617 935c2b','231f39 746f80 bdbac5','152824 30523b 557751','491427 a92a2c ed5949','532516 98541c dd9d34','182447 304d91 5a83d5','172627 425538 72804a'][k.shoes]);
+ palette.P=['a87748','62516a','3069ab','86abd2','798966','995585','dfb679'][k.pants];
+ palette.H=palette.l;palette.J=palette.k;
+ function dot(x,y,c){
+  x=round(x)+8;y=round(y)+5;
+  if(c!=='.'&&x>=0&&x<64&&y>=0&&y<96)pixels[y*64+(direction==='left'?63-x:x)]=c;
  }
- function mark(x,y,art){
-  art.split('/').forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')line(y+j,x+i,x+i,c)}));
- }
- // Interpolate silhouettes through the measured widths of the joints.
- function mass(stops,tones){
-  for(let n=1;n<stops.length;n++){
-   const [x,y,w]=stops[n-1],[end,bottom,r]=stops[n];
-   for(let j=y;j<=bottom;j++){
-    const u=(j-y)/Math.max(1,bottom-y),m=x+(end-x)*u,b=w+(r-w)*u;
-    const L=round(m-b),R=round(m+b);
-    line(j,L,R,tones[0]);line(j,L,R-Math.max(1,round(b*.6)),tones[1]);
-    if(b>1)line(j,L,L+round(b*.38),tones[2]);
-   }
+ function line(y,a,b,c){for(let i=round(a);i<=round(b);i++)dot(i,y,c)}
+ function mark(x,y,art){art.split('/').forEach((row,j)=>[...row].forEach((c,i)=>dot(x+i,y+j,c)))}
+ function strip(row,left,right,x,y,width,paint){
+  for(let n=0;n<width;n++){
+   const src=left+Math.floor(n*(right-left+1)/width),c=fieldKeeperCel[row][src];
+   if(c&&c!=='.')dot(x+n,y,paint?paint(c,src):c);
   }
  }
- const wave=idle?sin(t):sin(t*2),bounce=round(wave*.85);
- const mid=32+(side?0:idle?1:round(sin(t))),waist=42+(idle?0:bounce);
- const shoulder=24+bounce,neck=mid+(side?-2:idle?-2:0);
- const headX=neck+(side?-1:0),eye=13+bounce;
- const sleeve=[0,3,4,9].includes(k.shirt),cloak=[1,6,8].includes(k.shirt);
- const short=k.pants===3,high=[0,1,4,6].includes(k.shoes);
- function stride(far){
-  const u=(phase+(far ? .5 : 0))%1;
-  return idle?[0,0]:[u<.5?4*u-1:cos(2*Math.PI*(u-.5)),u>.5?-sin(2*Math.PI*u):0];
+ const shadow={l:'w',w:'v',v:'u',z:'y',y:'x',h:'m',m:'s',s:'d'};
+ function gait(far){
+  const u=(phase+(far?0.5:0))%1;
+  return idle?[0,0]:[u<.5?1-u*4:-Math.cos((u-.5)*2*Math.PI),u>.5?-Math.sin(u*2*Math.PI):0];
  }
+ // The support foot stays level for half a cycle. The passing knee leads
+ // the ankle, then straightens before heel contact.
  function leg(far){
-  const [travel,lift]=stride(far),s=far?-1:1;
-  const hip=mid+(side?0:s*4);
-  const ankle=side?32+round(14*travel):32+s*(idle?(far?6:10):6);
-  const floor=90-round(lift*(side?8:4))-(side?0:idle?(far?2:0):round(2+(rear?-2:2)*travel));
-  const knee=round((hip+ankle)/2+(side?-2-7*lift:idle?-2:0));
-  const ky=66-round(lift*4),ay=floor-5;
-  const muted=far&&(side||idle),skin=muted?'dss':'smh',trouser=muted?'Xpq':'pqr';
-  const thigh=f?4:5;
-  if(side)mass([[mid,waist+3,5],[mid,waist+12,6]],trouser);
-  mass([[hip,waist+3,thigh],[hip,waist+8,thigh],[knee,ky-2,2.6],[knee,ky,2],[knee+1,ky+5,3],[ankle,ay,1.6]],short?skin:trouser);
-  if(short){
-   mass([[hip,waist+2,thigh],[hip,waist+9,thigh],[round((hip+knee)/2),waist+13,4]],trouser);
-   line(waist+13,(hip+knee)/2-4,(hip+knee)/2+3,'r');
+  const [step,lift]=gait(far),sign=far?-1:1;
+  const hip=24+sway+(side?0:sign*5);
+  const ankle=side?24+round(13*step):idle?(far?12:32):24+sign*7;
+  const foot=84-round(lift*(side?7:4))-(side?0:idle?far?0:1:round(2+(rear?-2:2)*step));
+  const knee=round((hip+ankle)*.5+(side?1+lift*8:idle?-1:0)),ky=65-round(lift*4);
+  const dark=side&&far;
+  for(let y=46+bob;y<=foot;y++){
+   const top=y<=ky;
+   const u=top?(y-46-bob)/(ky-46-bob):(y-ky)/(foot-ky);
+   const m=round(top?hip+(knee-hip)*u:knee+(ankle-knee)*Math.min(1,u*1.9));
+   const row=top?round(49+16*u):round(65+19*u);
+   const boot=row>=73,short=k.pants===3&&row>=58&&!boot;
+   const w=round((top?6.5-2*u:4.5+Math.sin(u*5)*.6)+(f?-1:0));
+   if(boot){
+    if(side||idle&&!far)strip(row-1,28,43,m-4,y,16,c=>dark?shadow[c]||c:c);
+    else strip(row,8,20,m-6,y,13);
+    if(k.shoes===4&&row===76)line(y,m-3,m+3,'G');
+    if([2,3,5].includes(k.shoes)&&row<78)line(y,m-3,m+3,'M');
+    if([2,3,5].includes(k.shoes)&&y===foot)line(y,m-4,m+4,'W');
+    continue;
+   }
+   const L=m-w,R=m+w;
+   line(y,L,R,'X');line(y,L+1,R-1,short?'s':dark?'p':'q');
+   line(y,L+1,R-3,short?'m':dark?'q':'r');
+   if(row<62||row>66)line(y,L+2,m-1,short?'h':dark?'q':'P');
+   if(!short){
+    const sample=fieldKeeperCel[row];
+    const a=row<60?16:row<65?14:11;
+    for(let i=1;i<2*w;i++){
+     const shade=sample[a+Math.floor((i-1)*9/(2*w-1))];
+     const tone=(dark?{u:'p',v:'p',w:'q',l:'r'}:{u:'p',v:'q',w:'r',l:'P'})[shade];
+     if(tone)dot(L+i,y,tone);
+    }
+    if(row<54)line(y,R-2,R-1,'q');
+    if(row===72)line(y,L+1,R-1,'p');
+    if(row===63||row===64)line(y,L+2,L+4,'q');
+   }
+   if([0,4].includes(k.pants)&&row===55)mark(m-3,y,'ppppppp/rrrGrrr/qqqqqqp');
+   if(k.pants===5&&row===68)line(y,L+1,R-1,'P');
   }
-  if(k.pants===4||k.pants===0)mark(hip-2,waist+9,'ppppp/rrGrr/qqqqp/qqqpp');
-  if(k.pants===5)mark(knee-2,ky-2,'rrrrr/ppppp');
-  if(!short){
-   line(ky-1,knee-2,knee+1,muted?'X':'p');
-   line(ky,knee-1,knee+1,muted?'p':'q');
-  }
-  if(high){
-   mass([[knee,ky+4,3],[knee+1,ky+7,3],[ankle,ay,2]],muted?'Xxy':'xyz');
-   line(ky+4,knee-3,knee+3,k.shoes===4?'G':'x');
-   line(ky+5,knee-2,knee+3,'z');
-   if(k.shoes===1)mark(knee-2,ky+2,'zzzzz/zWWyy/zyyyx/.yyx');
-   if(k.shoes===6)mark(knee-1,ky+8,'zzzy/yyzz/zzyy');
-  }
-  const toe=side||idle&&far?ankle-8:ankle-3;
-  mass([[ankle,ay-1,2],[ankle,ay+2,2.5]],muted?'Xxy':'xyz');
-  line(floor-2,toe+2,ankle+2,'x');line(floor-1,toe,ankle+2,'y');line(floor,toe,ankle+2,high?'X':'W');
-  if(!rear)line(floor-2,toe+2,toe+4,'z');
  }
  function arm(far){
-  const [travel,lift]=stride(far),s=far?-1:1;
-  const at=mid+(side?-1:s*(f?8:10)),y=shoulder+2;
-  const elbow=at+round(side?1-travel*6:s*(2+lift));
-  const hand=at+round(side?-2-travel*11:s*(idle?4+wave*.65:2-lift));
-  const ey=y+12-round(side?Math.abs(travel)*1:lift),hy=y+23-round(side?Math.abs(travel)*3:lift*3);
-  const muted=far&&(side||idle),cloth=muted?'Xuv':'uvw',skin=muted?'dsm':'smh';
-  const w=f?2.5:3;
-  mass([[at,y-2,w-1],[at,y+2,w],[elbow,ey,2.2],[elbow,ey+3,2.2],[hand,hy,1.65]],sleeve?skin:cloth);
-  mass([[at,y-3,1],[at,y-2,w],[at,y+2,w+.6],[round((at+elbow)/2),y+6,w]],cloth);
-  if(k.shirt===2||k.shirt===8)mark(at-2,y-2,'..WMM/.WWMMM/MMMvvv/..vvv');
-  if(k.shirt===7)mark(at-2,y+2,'uuuuu/wwwwv');
-  if(sleeve)line(y+6,(at+elbow)/2-w,(at+elbow)/2+w,'u');
-  mark(hand-2,hy-2,'xxxxx/yzzzx/xyyyx/.mmss/.mss./.dsd');
- }
- function coat(){
-  const y=shoulder,opening=[0,1,3,7,8].includes(k.shirt);
-  const chest=side?6:f?8:10,belt=side?5:f?6:8;
-  mass([[mid,waist,6],[mid,waist+4,f?9:8],[mid,waist+7,8]],'pqr');
-  mass([[neck,y-3,3],[mid,y,chest],[mid-(side?1:0),y+6,chest],[mid,y+9,chest-1],[mid,waist-4,belt],[mid,waist,belt+1]],'uvw');
-  if(!rear){
-   if(opening)mass([[neck,y-2,3],[mid-(side?4:1),y+5,side?1:4],[mid-(side?4:0),waist-1,side?1:3]],'MMW');
-   if(k.shirt===2){
-    mass([[mid,y+1,3],[mid-(side?2:0),y+4,chest-1],[mid-(side?2:0),y+8,chest-1],[mid,y+10,chest-3]],'MMW');
-    mark(neck-4,y-2,'uuuuuuuuu/.wwwwwwu/..vvvvu/...uGu');
-   }
-   if(!side){
-    if(k.shirt===4)mark(mid-3,y+4,'RRR.RRR/RRRRRRR/.RRRRR/..RRR/...R');
-    if(k.shirt===6)mark(mid-3,y+4,'..GGGG/.GG/GG..W/GG.WWW/GG..W/.GG/..GGGG');
-    if(k.shirt===9)mark(mid-3,y+4,'...G/.G...G/..GGG/G.GWG.G/..GGG/.G...G/...G');
-    if(k.shirt===7)for(let i=3;i<16;i+=4)line(y+i,mid-7,mid+7,'u');
-   }
-  }else if(cloak)mark(mid-3,y+5,'...G/..GwG/.G.w.G/GwwwwwG/.G.w.G/..GwG/...G');
-  if(!side&&k.shirt===5)mark(mid-4,y+12,'..vvvvv./.vwwwwvv/vvvvvvvv');
-  if(k.shirt===5&&!side)mark(neck-5,y-2,'uuuuuuuuuuu/.vwwwwwwwv/..vvwwwvv/...uuuuu');
-  if(cloak||k.shirt===2){
-   const len=cloak?12:9;
-   mass([[mid,waist,7],[mid,waist+len,side?8:10]],'uvw');
-   line(waist+len,mid-8,mid+8,'M');
-  }
-  for(let i=-1;i<=1;i++)line(waist+i,mid-belt-1,mid+belt+1,i===-1?'y':'x');
-  if(!rear)mark(mid-(side?6:3),waist-1,'GGGGG/GxxxG/GGGGG');
- }
- const hair=k.hair,dx=headX,dy=eye,drift=round(sin(t)*1.5);
- function locks(){
-  if([1,5,6,8,10].includes(hair)){
-   const end=dy+(hair===5?10:hair===1?19:16);
-   for(const s of (side||[6,10].includes(hair)?[1]:[-1,1])){
-    const x=dx+s*(hair===6?7:5),r=hair===8||hair===10?1:3;
-    mass([[x,dy-4,1],[x+s,dy-1,r],[x+s*2+drift,dy+7,r],[x+s+drift,end,0]],'aij');
-    if(r===1)for(let i=2;i<14;i+=3)line(dy+i,x+s+drift,x+s*2+drift,'a');
-    if(hair===6)mark(x-2,dy-3,'GGGGG/BBBBB');
-   }
+  const [step,lift]=gait(far),sign=far?1:-1;
+  const shoulder=24+sway+(side?-1:sign*(f?11:14));
+  const dx=side?-step*10:sign*(idle?3:2+lift);
+  for(let y=23;y<=57;y++){
+   const u=(y-23)/34;
+   const m=shoulder+round(dx*u+(side?3*u*u-2*Math.sin(Math.PI*u):sign*Math.sin(Math.PI*u)*2));
+   const dest=y+bob-round(u*(side?Math.abs(step)*3:lift*2));
+   const w=(y<26?y-21:y<33?6:y<39?5:y<49?4:y<51?4:y<55?5:y<57?4:2)-(f?1:0);
+   const L=y<32?7:y<38?5:y<49?3:5;
+   const R=y<32?17:y<38?14:y<49?12:14;
+   const shade=far&&(side||idle);
+   line(dest,m-w,m+w,'X');
+   strip(y,L,R,m-w+1,dest,w*2-1,c=>{
+    if(y<49&&[4,9].includes(k.shirt)&&y>33)c=({u:'d',v:'s',w:'m',l:'h'})[c]||c;
+    if(y>=49&&'uvwlyz'.includes(c))c='d';
+    return shade?shadow[c]||c:c;
+   });
+   if(y===48)line(dest,m-w,m+w,'X');
+   if(y===55)line(dest,m-1,m+1,'d');
+   if(y===57)line(dest,m-w,m+w,'X');
+   if(y===31&&k.shirt===2)line(dest,m-w+1,m+w-1,'G');
   }
  }
- function face(){
-  const x=dx,y=dy;
-  mass([[neck,y+4,2],[neck,y+9,3]],'dds');
-  const jaw=[3,3,4,3,2,2,2][k.head],temple=k.head===6?6:5;
-  mass([[x,y-7,2],[x,y-5,5],[x,y+1,temple],[x,y+4,jaw+1],[x-(side?2:0),y+6,jaw],[x-(side?2:0),y+7,1]],'dsm');
-  if(!rear){
-   for(const off of side?[-4]:[-3,2]){
-    mark(x+off-1,y-2,phase>.92?'aaa/.../DDD':'aaa/.../XXX/WEX');
-   }
-   if(side)mark(x-6,y+1,'.m/hm/.s');
-   else mark(x-1,y+2,'.s/hd');
-   if(!side&&k.head===2)line(y+6,x-3,x+3,'s');
-   if(!side&&k.head===1)line(y+5,x-4,x-3,'d');
-   if(!side&&k.head===4)line(y+7,x-2,x+2,'s');
-   if(k.head===3)mark(x-4,y+2,'d.d...d.d');
-   const mouth=x-(side?4:0);
-   line(y+5,mouth-1,mouth+1,'R');
-   if(k.beard===1||k.beard===5)mark(mouth-4,y+4,'a.......a/ai..R..ia/.aiiiiia/..aaaaa');
-   if(k.beard===2)mark(mouth-3,y+5,'a.a.a.a/.a.a.a');
-   if(k.beard===3)mark(mouth-3,y+4,'.aa.aa./a.....a');
-   if(k.beard===4||k.beard===5)mark(mouth-1,y+6,'iai/aaa/.G./.a');
-  }
-  if(hair!==4){
-   if(hair===9)mass([[x+1,y-10,1],[x,y-6,3],[x,y-4,1]],'aij');
-   else{
-    mass([[x,y-8,2],[x,y-7,4],[x,y-5,6],[x,y-3,6]],'aij');
-    if(rear)mass([[x,y-4,6],[x,y+2,6],[x,y+5,4]],'aij');
-    else{
-     if(side)mass([[x+2,y-4,4],[x+3,y,4],[x+4,y+5,1]],'aij');
-     else for(const s of [-1,1])mass([[x+5*s,y-4,1],[x+6*s,y,1],[x+6*s,y+(hair===1||hair===5?8:2),0]],'aij');
-     if(hair!==2)mark(x-7,y-6,'...jjjii/..jiiiia/.jiiiaa/iiiaa/ia');
+ function torso(){
+  const x=24+sway;
+  for(let y=21;y<=53;y++){
+   const Y=y+bob;
+   const w=round((side?9:f?10:13)-(y<26?(26-y)*1.6:y>33?Math.min(3,(y-33)*.32):0)+(y>47?2:0));
+   line(Y,x-w,x+w,'X');
+   if(y<44){
+    if(!rear&&!side){
+     strip(y,16,35,x-w+1,Y,2*w-1,(c,i)=>{
+      if(k.shirt!==8&&y>25&&i>=24&&i<=31&&'xyzRG'.includes(c))return k.shirt===4?'l':'u';
+      return c;
+     });
+    }else{
+     line(Y,x-w+1,x+w-1,'u');line(Y,x-w+2,x+w-3,'v');line(Y,x-w+3,x+w-6,'w');
+     if(y===29||y===40)line(Y,x-w+2,x+w-3,'u');
+     if(y>=31&&y<=38){
+      const fold=round((y-31)*.6);
+      dot(x-w+3+fold,Y,'l');dot(x+w-3-fold,Y,'u');
+     }
+     if(rear&&y===28)line(Y,x-w+3,x+w-4,'l');
+     if(side&&y>24&&y<35)dot(x+w-2,Y,'l');
+    }
+   }else if(y<48){
+    line(Y,x-w+1,x+w-1,y===44?'z':'y');
+    if(!rear){
+     const buckle=x+(side?4:1);
+     line(Y,buckle,buckle+4,'M');
+     if(y===45||y===46)line(Y,buckle+1,buckle+3,'X');
+    }
+    dot(x-w+2,Y,'X');
+   }else{
+    line(Y,x-w+1,x+w-1,'q');line(Y,x-w+2,x+w-3,'r');
+    if(y===48)line(Y,x-w+1,x+w-1,'p');
+    if(y>48){
+     line(Y,x-w+2,x-2,'P');line(Y,x+w-3,x+w-1,'q');
+     dot(x+1,Y,'q');
     }
    }
-   if(hair===0&&!rear)mark(x-7,y-8,'......jji/..jjjjji/.jiijii/iiiaa/ia');
-   if(hair===6&&!rear)mark(x-6,y-9,'......j/...j.ji/..jjjii/jjjiiia/.iiaa');
-   if(hair===7)for(let i=-5;i<6;i+=3)mark(x+i-1,y-7,'.jj./jiii/iiaa/.a');
-   if(hair===3||hair===11)for(const s of hair===3||side?[1]:[-1,1])mark(x+s*5-2,y-10,'.jjj./jiiia/iiiia/.iaa');
   }
-  if(side)mark(x,y,'ms/ms/d.');
+  if(!side&&!rear){
+   if(k.shirt===8)mark(x,26+bob,'XRRRRRRX/.RRRRRR/.RGGGGR/..GGGG/..RGGR/...RR/...RR');
+   if(k.shirt===4)mark(x-3,30+bob,'RRR.RRR/RRRRRRR/.RRRRR/..RRR/...R');
+   if(k.shirt===6)mark(x-3,31+bob,'..GGGG/.GG/GG..W/GG.WWW/GG..W/.GG/..GGGG');
+   if(k.shirt===9)mark(x-3,30+bob,'...G/.G...G/..GGG/G.GWG.G/..GGG/.G...G/...G');
+   if(k.shirt===7)for(let i=29;i<43;i+=4)line(i+bob,x-8,x+8,'u');
+  }
+  if(k.shirt===5)mark(x-6,24+bob,'uuuuuuuuuuuuu/.vvvvvvvvvvv/..uwwwwwwwu/...uuuuuuu');
+  if(k.shirt===1||k.shirt===6)for(let i=0;i<8;i++)line(48+i+bob,x-10-round(i/3),x+10+round(i/3),i===7?'G':'v');
  }
- leg(true);leg(false);
- if(side)arm(true);
- if(!rear)locks();
- coat();
- if(!side)arm(true);
- arm(false);face();
- if(rear)locks();
+ const ox=sway+(side?0:-2),style=k.hair;
+ function hairBack(){
+  if(![1,3,5,6,8,10,11].includes(style))return;
+  const length=style===3||style===11?12:style===5?22:34;
+  for(const sign of (side||style===6||style===10?[1]:[1,-1])){
+   for(let j=5;j<length;j++){
+    const center=ox+26-sign*(11+round(2*Math.sin(j*.26+Math.sin(t)*.5)));
+    const w=Math.min(j-4,length-j,[8,10].includes(style)?2:4);
+    line(j+bob,center-w,center+w,'X');line(j+bob,center-w+1,center+w-1,'a');
+    if(w>=2)line(j+bob,center-w+1,center,'i');
+    if(j%6<3&&w>=2)dot(center-1,j+bob,'j');
+   }
+  }
+ }
+ function head(){
+  const x=ox,y=bob;
+  const blink=phase>.89&&phase<.96;
+  for(let row=1;row<=23;row++){
+   if(style===4&&row<21){
+    if(row>=3){
+     const m=x+26,r=round(Math.sqrt(Math.max(0,107-(row-13)**2)));
+     line(y+row,m-r,m+r,'X');line(y+row,m-r+1,m+r-1,'s');
+     line(y+row,m-round(r*.45),m+r-2,'m');
+     if(row===6)line(y+row,m,m+4,'h');
+    }
+    if(rear||row<11)continue;
+   }
+   if(rear){
+    const w=round(Math.sqrt(Math.max(0,121-(row-12)**2)));
+    line(y+row,x+25-w,x+25+w,'X');
+    line(y+row,x+26-w,x+24+w,style===4?'s':'a');
+    if(style!==4){
+     if(row<11)strip(row,15,34,x+26-w,y+row,2*w-1,c=>'aijk'.includes(c)?c:'i');
+     else for(let i=-w+1;i<w;i++){
+      const lock=round(2*Math.sin(row*.5+i*.23))+i;
+      dot(x+25+i,y+row,row>17+Math.abs(lock%4)?'a':Math.abs(lock%5)<2?'i':row<14?'k':'j');
+     }
+    }
+    continue;
+   }
+   const inset=f&&row>17?1:0;
+   strip(row,13,38,x+13+inset,y+row,26-2*inset,(c,i)=>{
+    if(row<10&&c==='s')return 'a';
+    
+    if(style===4&&i<21&&row<20)return 's';
+    if(style===2&&row<19&&i<18)return '.';
+    if(style===4&&'aijk'.includes(c))return 's';
+    if(side&&row>9&&row<19&&i<27)return style===4?'s':i<21?c:row<14?'j':'i';
+    return c;
+   });
+  }
+  if(rear)return;
+  if(side){
+   mark(x+24,y+12,'aiidd/iddsm/ismms/isdss/.dds');
+   mark(x+33,y+13,'smX/mmX/mmhX/ssdX');
+  }else mark(x+24,y+12,blink?'dddss/ssddd/mmmmm':'dddss/XXXXX/mWEsm');
+  mark(x+32,y+12,blink?'ddd/sdd/mmm':'ddd/XXX/WEX');
+  mark(x+28,y+18,'sssss/ddddm/mmmmm');
+  if(f)mark(x+28,y+19,'RRRR/.ss.');
+  if(k.head===1)mark(x+26,y+21,'dd..../.ddddd');
+  if(k.head===2)mark(x+25,y+21,'ssssssssd/ddddddddd');
+  if(k.head===3)mark(x+26,y+16,'d.d...d.d');
+  if(k.head===4)mark(x+27,y+22,'sssss/.ddd');
+  if(k.head===5)mark(x+27,y+21,'dsssdd/.dsd');
+  if(k.head===6)mark(x+25,y+17,'dd/...d');
+  if(k.beard===1||k.beard===5)mark(x+23,y+17,'aii.......a/.aij....iaa/.aiaaaaaaia/..aiiiiiaa/...aaiiia/....aaaa');
+  if(k.beard===2)mark(x+24,y+20,'a.a.a.a.a/.a.a.a.a');
+  if(k.beard===3)mark(x+26,y+18,'..aaa.aa./aaii.iiia');
+  if(k.beard===4||k.beard===5)mark(x+28,y+21,'aiiia/.aia/.aGa/..a');
+  if(style===5)mark(x+14,y+12,'aiijia/aiijia/aijjia/aijjia/aiijia/aiijia/aaiiia/aaaaaa');
+  if(style===3)mark(x+12,y+1,'..aaaa./.aijjja/aijkjjia/aijjiia/.aiiia');
+  if(style===4)mark(x+18,y+13,'dss/shs/ssd/.d.');
+  if(!side&&style===0)mark(x+16,y+2,'....jjki/..jjkkji/.jkjjii/jjiaaa');
+  if(style===2)mark(x+14,y+9,'..aiii/.aiii/.aii/.aa');
+  if(style===7)for(let i=0;i<5;i++)mark(x+15+i*4,y+3,'.iii/ijjki/jjiia/iaaa');
+  if(style===9)mark(x+22,y-2,'.....a..a/..a.ajaia/.aijjkjia/aiijjijia/aiijiiia');
+  if(style===10||style===8)mark(x+15,y+14,'ijia/aiia/iaia/iija/.GG/.ai');
+ }
+ leg(true);leg(false);arm(true);
+ if(!rear)hairBack();
+ torso();arm(false);head();
+ if(rear)hairBack();
  if(!rgba)return pixels.join('');
  const ink={};
  for(const [key,value] of Object.entries(palette)){
   const rgb=parseInt(value,16);ink[key]=[rgb>>16,(rgb>>8)&255,rgb&255,255];
  }
  rgba.fill(0);
- pixels.forEach((key,i)=>{if(key!=='.')rgba.set(ink[key],4*i)});
+ pixels.forEach((key,i)=>{if(key!=='.')rgba.set(ink[key],i*4)});
 }
 function keeperArt(k,direction='idle'){
  return '<keeper-actor data-direction="'+direction+'" role="img" aria-label="Keeper sprite"></keeper-actor>';
@@ -1989,9 +2131,18 @@ function previewKeeper(direction,button){
  stage.innerHTML=keeperStage(keeperLook(),direction);
  for(const b of button.parentElement.children)b.setAttribute('aria-pressed',String(b===button));
 }
+function equipFieldLook(){
+ const look={...keeperLook(),body:0,head:0,beard:0,hair:0,color:4,skin:1,shirt:8,pants:2,shoes:0};
+ P.profile={...P.profile,look};save();
+ const stage=$('keeper-stage');
+ if(stage){
+  stage.innerHTML=keeperStage(look,stage.dataset?.direction);
+  stage.closest?.('section')?.querySelectorAll('.keeper-choices select').forEach((el,i)=>el.value=look[Object.keys(keeperParts)[i]]);
+ }
+}
 function keeperStudio(){
  const k=keeperLook();
- return `<section id="keeper-studio" class="panel ${habitatMotionReduced()?'still':''}"><div class="section-heading"><h3>Player sprite</h3><small>Movement preview</small></div><div id="keeper-stage">${keeperStage(k)}</div><div class="keeper-directions" role="group" aria-label="Movement preview">${Object.entries({left:'Left',up:'Back',idle:'Idle',down:'Front',right:'Right'}).map(([dir,label])=>`<button type="button" aria-pressed="${dir==='idle'}" onclick="previewKeeper('${dir}',this)">${label}</button>`).join('')}</div><details><summary>Customize character</summary><div class="keeper-choices">${Object.entries(keeperParts).map(([key,options],i)=>`<label>${['Body','Face shape','Beard','Skin tone','Hair','Hair color','Shirt','Pants','Shoes','Background'][i]}<select onchange="dressKeeper('${key}',+this.value)">${options.map((name,n)=>`<option value="${n}" ${k[key]===n?'selected':''} ${key==='scene'&&P.wins<keeperWins[n]?'disabled':''}>${name}${key==='scene'&&P.wins<keeperWins[n]?' · '+keeperWins[n]+' wins':''}</option>`).join('')}</select></label>`).join('')}</div><small>Changes save automatically on this device.</small></details></section>`;
+ return `<section id="keeper-studio" class="panel ${habitatMotionReduced()?'still':''}"><div class="section-heading"><h3>Player sprite</h3><small>Movement preview</small></div><div id="keeper-stage">${keeperStage(k)}</div><div class="keeper-directions" role="group" aria-label="Movement preview">${Object.entries({left:'Left',up:'Back',idle:'Idle',down:'Front',right:'Right'}).map(([dir,label])=>`<button type="button" aria-pressed="${dir==='idle'}" onclick="previewKeeper('${dir}',this)">${label}</button>`).join('')}</div><details><summary>Customize character</summary><button type="button" onclick="equipFieldLook()">Apply full blue jacket preset</button><div class="keeper-choices">${Object.entries(keeperParts).map(([key,options],i)=>`<label>${['Body','Face shape','Beard','Skin tone','Hair','Hair color','Shirt','Pants','Shoes','Background'][i]}<select onchange="dressKeeper('${key}',+this.value)">${options.map((name,n)=>`<option value="${n}" ${k[key]===n?'selected':''} ${key==='scene'&&P.wins<keeperWins[n]?'disabled':''}>${name}${key==='scene'&&P.wins<keeperWins[n]?' · '+keeperWins[n]+' wins':''}</option>`).join('')}</select></label>`).join('')}</div><small>Changes save automatically on this device.</small></details></section>`;
 }
 function dressKeeper(key,n){
  if(!Object.hasOwn(keeperParts,key)||!Number.isInteger(n)||!keeperParts[key][n]||key==='scene'&&P.wins<keeperWins[n])return false;
