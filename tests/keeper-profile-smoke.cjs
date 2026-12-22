@@ -34,7 +34,7 @@ run('let released=P.owned[4].uid;go("Collection");requestRelease(released);confi
 run('setFavoriteCreature(P.owned[0].uid);setFavoriteCreature(null)');assert.equal(run('keeperProfile().favorite'),null);
 run('P.profile={name:"",avatar:999,title:"invalid",favoriteUid:999};go("Profile")');assert.equal(run('keeperProfile().name'),'Keeper');assert.equal(run('keeperProfile().avatar'),null);assert.equal(run('keeperProfile().titleId'),run('PROFILE_DEFAULT_TITLE'));assert.equal(run('keeperProfile().favorite'),null);
 run('openProfileSection("portraits");filterProfilePortraits("all");searchProfilePortraits("");setProfilePage("portraits",1000)');assert.equal(run("profilePortraitPage"),25);assert.match(s.elements["profile-results"].innerHTML,/26 \/ 26/);
-assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=061keeper/);
+assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=064stride/);
 console.log('PASS: legacy save exact roundtrip, starter + all species portrait gates, failed/successful capture, mix/egg/hatch secrecy, 33 milestone titles and independent Essence reward, name validation/escaping, favorite UID/variant/evolution/swap/reload, release retention and stale slot safety.');
 
 {
@@ -65,4 +65,21 @@ console.log('PASS: legacy save exact roundtrip, starter + all species portrait g
   return art[0]!==art[1]&&art.every(svg=>['stride','stride opposite','swing','swing opposite','blink','breath'].every(c=>svg.includes('class="'+c+'"'))&&!/undefined|NaN/.test(svg));
  }))`));
  console.log('PASS: distinct silhouettes and shared animation layers across all shirts and hair');
+}
+{
+ const rig=session(),check=x=>rig.run(x);
+ check('P.profile={look:{head:2,hair:3}}');
+ assert.equal(check('keeperLook().beard'),1);
+ assert.equal(check('keeperLook().head'),0);
+ check("dressKeeper('head',5)");
+ assert.equal(check('keeperLook().beard'),1);
+ check("dressKeeper('beard',0)");
+ assert.equal(check('keeperLook().head'),5);
+ assert(check(`keeperParts.hair.every((_,hair)=>keeperParts.body.every((_,body)=>{
+   const look={...keeperLook(),body,hair};
+   const poses=['idle','left','right','up','down'].map(d=>keeperArt(look,d));
+   return new Set(poses).size===5&&!poses[3].includes('class="blink"')&&
+    poses[3]===keeperArt({...look,beard:5},'up')&&poses.every(svg=>!/NaN|undefined/.test(svg));
+ }))`));
+ console.log('PASS: independent beard, legacy conversion and directional Keeper poses');
 }
