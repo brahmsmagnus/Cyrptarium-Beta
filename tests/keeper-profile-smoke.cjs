@@ -58,3 +58,11 @@ console.log('PASS: legacy save exact roundtrip, starter + all species portrait g
  assert.equal(restored.run('JSON.stringify(keeperLook())'),check('JSON.stringify(keeperLook())'));
  console.log('PASS: keeper layers, locked scenes, validation and persisted wardrobe');
 }
+{
+ const rig=session();
+ assert(rig.run(`keeperParts.shirt.every((_,shirt)=>keeperParts.hair.every((_,hair)=>{
+  const art=keeperParts.body.map((_,body)=>keeperArt({...keeperLook(),body,hair,shirt}));
+  return art[0]!==art[1]&&art.every(svg=>['stride','stride opposite','swing','swing opposite','blink','breath'].every(c=>svg.includes('class="'+c+'"'))&&!/undefined|NaN/.test(svg));
+ }))`));
+ console.log('PASS: distinct silhouettes and shared animation layers across all shirts and hair');
+}
