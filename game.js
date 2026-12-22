@@ -4,6 +4,7 @@
 const PIXEL_ART_VERSION='034pixel',ENVIRONMENT_ART_VERSION='035hd',INTERFACE_ART_VERSION='036rune';
 function pixelArtUrl(path){
  if(/^assets\/(nursery\/eggs|ui)\//.test(path))return path+'?v='+INTERFACE_ART_VERSION;
+ if(path.startsWith('assets/care/enclosures/'))return path+'?v=059care';
  if(path.startsWith('assets/habitats/'))return path+'?v=058yards';
  if(/^assets\/arenas\//.test(path)||path==='assets/fabled/wendigo-arena.webp')return path+'?v='+ENVIRONMENT_ART_VERSION;
  const refreshed=/^assets\/(habitats|care|shop|nursery|relics|card-scenes|arenas|arena-props)\//.test(path)||/^assets\/fabled\/wendigo(?:-arena)?\.webp$/.test(path)||/^assets\/hybrids\/(?:36|37|38)-[012]\.webp$/.test(path);
@@ -785,9 +786,54 @@ function foodRewardReceipt(report){
  return `<section class="food-reward" aria-label="Food found">${foodIcon(food)}<div><small>${R[food.rarity]} food discovered</small><strong>+${drop.quantity} ${food.name}</strong><small>${food.types.join(' / ')} · +${food.bond} bond when fed</small></div><span class="food-reward-sigil" aria-hidden="true">✧</span></section>`;
 }
 const careEnclosureKey=i=>HABITAT_SCENES[Math.max(0,habitatHome(i))].key;
+// The enclosure's CSS timeline owns position and facing. Sample that same
+// clock for the legs so a pause, a meal or a tab change cannot cause drift.
+function carePose(u,ms,meal,approaching=true){
+ const cycle=meal?ms/CARE_FEED_DURATION:ms%34000/34000;
+ const walk=meal?approaching&&cycle<.58:(cycle>.12&&cycle<.44)||(cycle>.57&&cycle<.89);
+ const state=walk?'walk':'idle',profile=ACTOR_PROFILES[u.i];
+ const span=walk?profile.walkSpan||960:profile.idleSpan||1600;
+ return {direction:'right',frame:actorFrameFor(state,(ms%span)/span,u),state};
+}
+function careResident(i,o,fx){
+ const fallback=portrait(i,o);
+ if(!ACTOR_PROFILES[i])return fallback;
+ const u={i,m:formIndex(o)};
+ const moving=fx?Math.hypot(fx.start.x-66,fx.start.y-64)>2:true;
+ return `<care-actor data-i="${i}" data-m="${u.m}" data-variant="${variantOf(o)}" data-anomaly="${+!!o.anomaly}" data-approach="${+moving}" data-cry-id="${i}">${fallback}<img hidden src="${actorAtlas(u,'right').src}" alt=""><canvas width="192" height="192" aria-hidden="true"></canvas></care-actor>`;
+}
+if(typeof window.customElements!=='undefined')customElements.define('care-actor',class extends HTMLElement{
+ connectedCallback(){
+  const u={i:+this.dataset.i,m:+this.dataset.m,variant:this.dataset.variant,anomaly:this.dataset.anomaly==='1'};
+  const walker=this.closest('.care-creature-walker'),sheet=actorAtlas(u,'right');
+  let previous=-1,last=-100,visible=true;
+  if(window.IntersectionObserver){
+   this.observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting});
+   this.observer.observe(this);
+  }
+  const tick=now=>{
+   if(!this.isConnected||sheet.actorFailed)return;
+   this.frame=requestAnimationFrame(tick);
+   if(!visible||document.hidden||now-last<75||!actorAtlasReady(u,sheet))return;
+   last=now;
+   const motion=walker.getAnimations?.().find(a=>a.animationName==='careWander'||a.animationName==='careFeedApproach');
+   const pose=carePose(u,motion?.currentTime||0,motion?.animationName==='careFeedApproach',this.dataset.approach==='1');
+   if(previous===pose.frame)return;
+   const c=this.querySelector('canvas')?.getContext('2d');
+   if(!c)return;
+   c.setTransform(1,0,0,1,96,192);c.clearRect(-96,-192,192,192);
+   if(actorFrameImage(c,u,pose,192,0)){
+    previous=pose.frame;
+    this.classList.add('care-ready');
+   }
+  };
+  this.frame=requestAnimationFrame(tick);
+ }
+ disconnectedCallback(){this.observer?.disconnect();cancelAnimationFrame(this.frame)}
+});
 function careEnclosure(v){
  const {i,o}=v,key=careEnclosureKey(i),fx=careFeedFx?.uid===o.uid&&careFeedFx.until>Date.now()?careFeedFx:null,food=foodDef(fx?.id),playing=!!food&&!habitatMotionReduced();
- return `<div id="care-enclosure" class="care-enclosure care-${key} ${habitatMotionClass()} ${playing?'care-feeding':''}" style="--care-bg:url('assets/care/enclosures/${key}.webp?v=${PIXEL_ART_VERSION}');--care-size:${isFabled(i)?24:20*evolutionScale(o)}%;${playing?`--care-feed-start-x:${fx.start.x}%;--care-feed-start-y:${fx.start.y}%`:''}" aria-label="${safe(o.nick||D[i].name)} roaming in the care enclosure"><div class="care-scene-vignette"></div><div class="care-creature-walker ${spriteMotion(i)}" ${playing?`onanimationend="if(event.animationName==='careFeedApproach')completeCareFeed(${fx.token})"`:''}><div class="care-creature-body"><span class="care-ground-shadow"></span><div class="care-creature-avatar">${portrait(i,o)}</div></div></div>${playing?`<div id="care-feed-animation" aria-hidden="true"><div class="care-meal">${foodIcon(food)}</div><span class="care-heart care-heart-one">♥</span><span class="care-heart care-heart-two">♥</span><span class="care-heart care-heart-three">♥</span><span class="care-feed-gain">+${fx.gain} bond</span></div>`:''}<span class="care-enclosure-tag">${{woodland:'Grove enclosure',spirit:'Veil enclosure',lagoon:'Tidal enclosure',temple:'Ritual enclosure'}[key]}</span></div>`;
+ return `<div id="care-enclosure" class="care-enclosure care-${key} ${habitatMotionClass()} ${playing?'care-feeding':''}" style="--care-bg:url('${pixelArtUrl('assets/care/enclosures/'+key+'.webp')}');--care-size:${isFabled(i)?17:Math.min(17,15*evolutionScale(o))}%;${playing?`--care-feed-start-x:${fx.start.x}%;--care-feed-start-y:${fx.start.y}%`:''}" aria-label="${safe(o.nick||D[i].name)} roaming in the care enclosure"><div class="care-scene-vignette"></div><div class="care-air" aria-hidden="true">${[13,27,39,56,74,88].map((x,k)=>`<i style="left:${x}%;top:${38+k*17%47}%;animation-delay:-${k*1.33}s"></i>`).join('')}</div><div class="care-creature-walker ${spriteMotion(i)}" ${playing?`onanimationend="if(event.animationName==='careFeedApproach')completeCareFeed(${fx.token})"`:''}><div class="care-creature-body"><span class="care-ground-shadow"></span><div class="care-creature-avatar">${careResident(i,o,fx)}</div></div></div>${playing?`<div id="care-feed-animation" aria-hidden="true"><div class="care-meal">${foodIcon(food)}</div><span class="care-heart care-heart-one">♥</span><span class="care-heart care-heart-two">♥</span><span class="care-heart care-heart-three">♥</span><span class="care-feed-gain">+${fx.gain} bond</span></div>`:''}<span class="care-enclosure-tag">${{woodland:'Woodland Grove',spirit:'Spirit Hollow',lagoon:'Moonlit Lagoon',temple:'Sunfall Canyon'}[key]}</span></div>`;
 }
 function foodCard(v,food){
  const qty=foodQuantity(food.id),reason=feedEligibility(v,food),label=!foodFits(v.i,food)?'Wrong type':!qty?'Not found':fedToday(v.o)>=FOOD_DAILY_LIMIT?'Full today':bondOf(v.o)>=BOND_MAX?'Max bond':reason?'Unavailable':'Feed';
