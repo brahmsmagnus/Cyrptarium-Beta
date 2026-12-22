@@ -514,10 +514,10 @@ function individualDetails(o,i){return `<div class="lineage-meta"><span class="v
 P.reserve=P.reserve||{};P.relics=P.relics||[];P.serial=P.serial||0;
 function individual(o){blood(o);if(!o.uid)o.uid=++P.serial;if(!o.nick)o.nick='';if(!o.genes)o.genes=[95+Math.floor(Math.random()*11),95+Math.floor(Math.random()*11)];return o}
 Object.values(P.owned).forEach(individual);Object.values(P.reserve).flat().forEach(individual);
-function addIndividual(i,o){settleHabitatIncome();if(isFabled(i))o.m=0;individual(o);if(!o.extraGenes)o.extraGenes=geneRoll();if(!P.owned[i])P.owned[i]=o;else (P.reserve[i]||(P.reserve[i]=[])).push(o);return o}
+function addIndividual(i,o){settleHabitatIncome();if(isFabled(i))o.m=0;individual(o);if(!o.extraGenes)o.extraGenes=geneRoll();if(habitatMembers(habitatHome(i)).length>=HABITAT_LIMIT)o.lodging=P.owned[i]?'reserve':'bench';if(!P.owned[i])P.owned[i]=o;else (P.reserve[i]||(P.reserve[i]=[])).push(o);return o}
 function roster(){return Object.entries(P.owned).flatMap(([i,o])=>[{i:+i,o},...(P.reserve[i]||[]).map(o=>({i:+i,o}))])}
-function swapActiveIndividual(i,uid){const a=P.reserve[i]||[],k=a.findIndex(o=>o.uid===uid),old=P.owned[i];if(k<0||!old)return false;P.owned[i]=a[k];a[k]=old;return true}
-function activate(i,uid){if(phase==='fight'||P.pending)return;if(swapActiveIndividual(i,uid)){playCreatureCry(i);changed()}}
+function swapActiveIndividual(i,uid){const a=P.reserve[i]||[],k=a.findIndex(o=>o.uid===uid),old=P.owned[i];if(k<0||!old||a[k].duty)return false;if(a[k].lodging) a[k].lodging="bench";if(old.lodging==="bench")old.lodging="reserve";P.owned[i]=a[k];a[k]=old;return true}
+function activate(i,uid){if(phase==='fight'||P.pending||P.reserve[i]?.find(o=>o.uid===uid)?.lodging==='reserve')return;if(swapActiveIndividual(i,uid)){playCreatureCry(i);changed()}}
 function renameCreature(uid){let r=roster().find(r=>r.o.uid===uid);if(!r)return;let n=prompt('Creature nickname',r.o.nick||D[r.i].name);if(n!==null){r.o.nick=n.slice(0,24);render()}}
 const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -553,7 +553,7 @@ function confirmRelease(uid){
  // Preserve names in existing family trees without keeping the released specimen playable.
  if(roster().some(v=>v.o.uid!==uid&&ancestorIds(v.o).includes(uid))||P.eggs.some(e=>ancestorIds(e).includes(uid))){(P.releasedLineage??={})[uid]={i,nick:o.nick||''}}
  if(active){
-  if(backup){P.owned[i]=backup;P.reserve[i]=P.reserve[i].filter(v=>v.uid!==backup.uid)}
+  if(backup){if(!deployable(backup))P.team=P.team.filter(f=>f.i!==i);P.owned[i]=backup;P.reserve[i]=P.reserve[i].filter(v=>v.uid!==backup.uid)}
   else{delete P.owned[i];P.team=P.team.filter(f=>f.i!==i);if(!(P.releasedSpecies||[]).includes(i))(P.releasedSpecies??=[]).push(i)}
  }else P.reserve[i]=P.reserve[i].filter(v=>v.uid!==uid);
  if(P.reserve[i]&&!P.reserve[i].length)delete P.reserve[i];
@@ -815,14 +815,14 @@ function bloodPanel(){
  return `<section id="nursery-section" class="panel nursery bloodline-nursery ${habitatMotionReduced()?'nursery-motion-paused':'nursery-motion-full'}"><div class="nursery-hero"><div><h2>Bloodlines nursery</h2><small>${P.eggs.length}/3 eggs incubating</small></div></div><p class="hint">Pair two original species to discover a hybrid, or two of the same species to preserve its bloodline. Genes, passives and variants can be inherited.</p><div class="parent-select"><label>Parent A<select id="parentA" onchange="chooseParent(0,+this.value)">${rosterOptions(r,parentAChoice)}</select></label><label>Parent B<select id="parentB" onchange="chooseParent(1,+this.value)">${rosterOptions(r,parentBChoice)}</select></label></div><div class="parent-grid">${parentCard(x)}${parentCard(y)}</div><div class="compatibility ${c.ok?'compatible':'incompatible'}"><b>${c.ok?c.score+'% compatibility':'Incompatible'}</b><small>${c.reason}${c.ok?' · '+c.mutation+'% mutation chance':''}</small></div>${c.ok?offspringPreview(c.offspring)+eggPreviewPanel(c.offspring):c.offspring!=null?offspringPreview(c.offspring):''}${c.ok&&isHybrid(c.offspring)&&!hybridNameKnown(c.offspring)?btn('Mix pair · Reveal name','mixParents()'):''}<div class="nursery-price"><details class="egg-incubation-guide"><summary>Egg incubation by rarity</summary><div>${EGG_INCUBATIONS.map((time,tier)=>`<span style="--egg-rarity:${colors[tier]}"><b>${eggTierName(tier)}</b><small>${eggDurationLabel(time)}</small></span>`).join('')}</div><small>Rare variants and anomalies can raise egg rarity. Previously laid eggs keep their original timers.</small></details><small>Balance: ✦ ${shardWallet()}${P.eggs.length>=3?' · Incubator full':''}</small>${c.ok&&(P.money<price.essence||shardWallet()<price.shards)?'<small class="currency-warning">Not enough '+(P.money<price.essence?'Essence':'Soulshards')+'.</small>':''}<small>${shardInfo()}</small></div>${btn('Breed · ◈'+price.essence+' + ✦'+price.shards,`breed(${parentAChoice},${parentBChoice})`,!c.ok||blocked).replace('<button ','<button class="primary nursery-breed-button" ')}<div class="nursery-incubator-heading"><h3>Incubator</h3><span>${P.eggs.length}/3</span></div>${nurseryPreviewControls()}${eggPanel()}${hatchRevealPanel()}</section>`
 }
 // Unique illustrated six-stage habitat maps. Levels, residents and bank data are unchanged.
-const HABITAT_MAX=5,HABITAT_COST=[0,100,180,320,520,800],HABITAT_PAGE_SIZE=30;
+const HABITAT_MAX=5,HABITAT_COST=[0,100,180,320,520,800],HABITAT_LIMIT=6;
 const HABITAT_SCENES=[
- {key:'woodland',color:'#b8e98b',stages:['Hollow-log den','Mossburrow cave','Woodland archways','Heartroot dwelling','Heartroot Temple'],wild:'Ancient oak clearing',effect:'fireflies',pools:[[80,73],[13,84]],lanes:[[17,29,41,53,66,79],[19,30,42,53,67,78],[21,31,43,48,66,75],[23,33,45,56,65,73],[24,35,45,54,62,68]],ys:[43,51,59,67,77]},
- {key:'spirit',color:'#c4a8ff',stages:['Spirit well','Cursed willow','Veil gate','Haunted mausoleum','Temple of the Veil'],wild:'Forsaken hollow',effect:'wisps',pools:[[81,12],[73,19]],lanes:[[17,29,41,55,67,80],[18,31,43,55,68,81],[20,32,44,56,67,79],[19,31,43,56,67,80],[19,31,43,56,68,80]],ys:[43,53,63,73,83]},
- {key:'lagoon',color:'#8cecf1',stages:['Coral grotto','Pearl cavern','Tidal arch','Submerged sanctuary','Moonwater Temple'],wild:'Untouched tidal lagoon',effect:'bubbles',pools:[[25,61],[66,72],[83,85]],lanes:[[15,28,40,54,68,81],[15,28,41,54,68,82],[16,29,42,56,69,82],[17,30,43,56,69,82],[17,30,43,56,70,82]],ys:[44,54,64,74,84]},
- {key:'temple',color:'#f1ca81',stages:['Restored altar','Sunstone obelisk','Mythic courtyard','Celestial observatory','Astral Ritual Temple'],wild:'Forgotten ruins',effect:'embers',pools:[[20,50],[83,47]],lanes:[[32,40,48,59,70,77],[31,40,49,58,68,76],[19,31,44,56,68,81],[25,35,45,56,67,78],[29,37,45,55,65,73]],ys:[44,54,64,74,84]}
+ {key:'woodland',color:'#b8e98b',stages:['Hollow-log den','Mossburrow cave','Woodland archways','Heartroot dwelling','Heartroot Temple'],wild:'Ancient oak clearing',effect:'fireflies',pools:[[80,73],[13,84]]},
+ {key:'spirit',color:'#c4a8ff',stages:['Spirit well','Cursed willow','Veil gate','Haunted mausoleum','Temple of the Veil'],wild:'Forsaken hollow',effect:'wisps',pools:[[81,12],[73,19]]},
+ {key:'lagoon',color:'#8cecf1',stages:['Coral grotto','Pearl cavern','Tidal arch','Submerged sanctuary','Moonwater Temple'],wild:'Untouched tidal lagoon',effect:'bubbles',pools:[[25,61],[66,72],[83,85]]},
+ {key:'temple',color:'#f1ca81',stages:['Restored altar','Sunstone obelisk','Mythic courtyard','Celestial observatory','Astral Ritual Temple'],wild:'Forgotten ruins',effect:'embers',pools:[[20,50],[83,47]]}
 ];
-let habitatOpen=null,habitatPage=0,habitatSelected=null,habitatMotionMode='auto';
+let habitatOpen=null,habitatSelected=null,habitatMotionMode='auto';
 try{const value=localStorage.getItem('cryptarium-beta-habitat-motion');if(['auto','full','paused'].includes(value))habitatMotionMode=value}catch{}
 const habitatMotionReduced=()=>habitatMotionMode==='paused'||(habitatMotionMode==='auto'&&reducedMotion.matches);
 function habitatMotionClass(){return habitatMotionReduced()?'habitat-static':'habitat-full'}
@@ -832,10 +832,102 @@ function toggleHabitatMotion(){return setHabitatMotion(habitatMotionReduced()?'f
 const validHabitat=j=>Number.isInteger(j)&&j>=0&&j<habitats.length;
 const habitatBuilt=j=>validHabitat(j)&&Number.isFinite(P.habitats?.[j]);
 function habitatLevel(j){return habitatBuilt(j)?Math.max(1,Math.min(HABITAT_MAX,Math.floor(P.habitatMeta?.[j]?.level||1))):0}
-// A specimen lives in exactly one habitat, including reserves and dual-origin hybrids.
+// The primary origin determines which habitat can host an individual.
 function habitatHome(i){const d=D[i];return habitats.findIndex(h=>h[1].includes(d?.origin))}
-function habitatMembers(j){return roster().filter(({i})=>habitatHome(i)===j)}
-const HABITAT_CAPACITY=[0,30,80,160,280,450],HABITAT_RESIDENTS=[0,3,5,8,12,16],HABITAT_HOURLY=[0,4,5,6,7,8];
+// Housing belongs to the individual. A roaming resident may still fight.
+const STATIONS={train:{name:'Training yard',cost:220,gain:12,unit:'XP'},rest:{name:'Dream bower',cost:160,gain:1,unit:'bond'}};
+const HOUR_MS=3600000;
+function habitatMembers(j){return roster().filter(({i,o})=>habitatHome(i)===j&&!o.lodging).slice(0,HABITAT_LIMIT)}
+function deployable(o){return !!o&&!o.duty&&o.lodging!=='reserve'}
+function migrateHomes(){
+ if(P.homesVersion)return;
+ const counts=habitats.map(()=>0);
+ for(const {i,o} of roster().sort((a,b)=>a.o.uid-b.o.uid)){
+  const j=habitatHome(i);
+  if(++counts[j]>HABITAT_LIMIT)o.lodging=P.owned[i]===o?'bench':'reserve';
+ }
+ // Bank elapsed time at the previous productivity limits before enforcing six beds.
+ const now=Date.now();
+ counts.forEach((n,j)=>{
+  const level=habitatLevel(j);
+  if(n<=HABITAT_LIMIT||!level)return;
+  const earned=Math.max(0,now-P.habitats[j])/HOUR_MS*Math.min(n,[0,3,5,8,12,16][level])*HABITAT_HOURLY[level];
+  const bank=Math.min(habitatCapacity(j),(P.habitatMeta?.[j]?.bank||0)+earned);
+  (P.habitatMeta??={})[j]={level,bank};P.habitats[j]=Math.max(now,P.habitats[j]);
+ });
+ P.homesVersion=1;
+}
+function settleDuties(now=Date.now()){
+ let earned=false;
+ for(const {o} of roster()){
+  const duty=o.duty,station=STATIONS[duty?.kind];
+  if(!station||!Number.isFinite(duty.since))continue;
+  const hours=Math.floor((now-duty.since)/HOUR_MS);
+  if(hours<=0)continue;
+  if(duty.kind==='train')gainIndividualXP(o,hours*station.gain);
+  else gainBond(o,hours*station.gain);
+  duty.since+=hours*HOUR_MS;earned=true;
+ }
+ return earned;
+}
+function buildStation(j,kind){
+ if(!formationEditable()||!habitatBuilt(j)||!Object.hasOwn(STATIONS,kind)||P.facilities?.[j]?.[kind]||P.money<STATIONS[kind].cost)return false;
+ P.money-=STATIONS[kind].cost;
+ ((P.facilities??={})[j]??={})[kind]=true;
+ render();return true;
+}
+function sendResident(uid,to){
+ if(!formationEditable())return false;
+ const v=roster().find(v=>v.o.uid===uid);
+ if(!v||!['home','bench','reserve','train','rest'].includes(to))return false;
+ const {i,o}=v,j=habitatHome(i),members=habitatMembers(j);
+ const station=STATIONS[to],home=to==='home'||!!station;
+ if(home&&o.lodging&&members.length>=HABITAT_LIMIT)return false;
+ if(station&&(!P.facilities?.[j]?.[to]||members.some(r=>r.o.duty?.kind===to)))return false;
+ const now=Date.now();
+ settleDuties(now);settleHabitat(j,now);
+ if(P.owned[i]===o||to==='bench')P.team=P.team.filter(f=>f.i!==i);
+ delete o.duty;
+ if(home)delete o.lodging;else o.lodging=to;
+ if(station)o.duty={kind:to,since:now};
+ if(to==='bench'&&P.owned[i]!==o){
+  swapActiveIndividual(i,uid);
+ }
+ habitatSelected=home?uid:null;formationPicked=false;
+ changed();return true;
+}
+function housingControls(i,o){
+ const j=habitatHome(i),full=habitatMembers(j).length>=HABITAT_LIMIT;
+ const active=P.owned[i]===o,field=active&&P.team.some(f=>f.i===i);
+ const label=o.duty?STATIONS[o.duty.kind].name:o.lodging==='reserve'?'Reserve':o.lodging?(field?'Formation':'Bench'):habitats[j][0];
+ return `<div class="home-transfer"><small>${label}${field&&!o.lodging?' · Deployed':''}</small>
+ <select aria-label="Move ${safe(o.nick||D[i].name)}" onchange="sendResident(${o.uid},this.value)" ${formationEditable()?'':'disabled'}>
+ <option value="" disabled selected>Move to…</option>
+ <option value="home" ${o.lodging&&full||!o.lodging&&!o.duty&&!field?'disabled':''}>Habitat${o.lodging&&full?' · Full':''}</option>
+ <option value="bench" ${active&&o.lodging==='bench'&&!field?'disabled':''}>Bench${!active&&P.team.some(f=>f.i===i)?' · Recall active':''}</option>
+ <option value="reserve" ${o.lodging==='reserve'?'disabled':''}>Reserve</option></select></div>`;
+}
+function habitatFacilities(j,members){
+ const vacant=HABITAT_LIMIT-members.length;
+ const available=roster().filter(v=>habitatHome(v.i)===j&&v.o.lodging);
+ const locked=!formationEditable();
+ return `<section class="panel homestead"><h3>Residents · ${members.length} / 6</h3>
+ ${vacant&&available.length?`<select aria-label="Move into habitat" onchange="sendResident(+this.value,'home')" ${locked?'disabled':''}><option disabled selected>Move in a creature…</option>${rosterOptions(available,null)}</select>`:''}
+ <div class="home-slots">${!members.length?`<small>Move a ${habitats[j][1].join(', ')} creature here.</small>`:''}${members.map(({i,o})=>`<div><button onclick="selectHabitatCreature(${o.uid})">${safe(o.nick||D[i].name)} #${o.uid}</button>${housingControls(i,o)}</div>`).join('')}</div>
+ <h3>Habitat upgrades</h3><small>One resident per station. Training and sleeping creatures leave formation. Only full hours earn rewards, including offline.</small>
+ <div class="home-stations">${Object.entries(STATIONS).map(([kind,s])=>{
+  const occupant=members.find(v=>v.o.duty?.kind===kind),free=members.filter(v=>!v.o.duty);
+  const ready=P.facilities?.[j]?.[kind];
+  return `<div><b>${s.name}</b><small>+${s.gain} ${s.unit} / hour</small>${!ready?btn(habitatBuilt(j)?'Build · ◈'+s.cost:'Build habitat first',"buildStation("+j+",'"+kind+"')",locked||!habitatBuilt(j)||P.money<s.cost):occupant?`<strong>${safe(occupant.o.nick||D[occupant.i].name)} #${occupant.o.uid}</strong><small data-duty="${occupant.o.uid}">${dutyStatus(occupant.o)}</small>${btn('Return to roam',"sendResident("+occupant.o.uid+",'home')",locked)}`:`<select aria-label="${s.name}" onchange="sendResident(+this.value,'${kind}')" ${locked||!free.length?'disabled':''}><option disabled selected>${free.length?'Assign resident…':'No free resident'}</option>${rosterOptions(free,null)}</select>`}</div>`;
+ }).join('')}</div></section>`;
+}
+function dutyStatus(o){
+ if(o.duty.kind==='rest'&&bondOf(o)>=BOND_MAX)return 'Maximum bond';
+ const next=Math.max(1,Math.ceil((o.duty.since+HOUR_MS-Date.now())/60000));
+ return (o.duty.kind==='train'?'Lv.'+o.l+' · '+o.x+'/'+o.l*100+' XP':'Bond '+bondOf(o)+'/'+BOND_MAX)+' · Next in '+next+'m';
+}
+
+const HABITAT_CAPACITY=[0,30,80,160,280,450],HABITAT_RESIDENTS=[0,3,5,6,6,6],HABITAT_HOURLY=[0,4,5,6,7,8];
 function habitatRateAt(j,l){return Math.min(HABITAT_RESIDENTS[l],habitatMembers(j).length)*HABITAT_HOURLY[l]}
 function habitatRate(j){return habitatRateAt(j,habitatLevel(j))}
 function habitatCapacity(j){return HABITAT_CAPACITY[habitatLevel(j)]}
@@ -902,12 +994,11 @@ function setHabitatPreviewLevel(j,level){
  render();return true;
 }
 function habitatAction(j){return habitatBuilt(j)?`<button class="primary habitat-collect" data-habitat-collect="${j}" onclick="habitat(${j})" ${income(j)?'':'disabled'}>Collect ◈${income(j)}</button>`:`<button class="primary" onclick="habitat(${j})" ${P.money<HABITAT_COST[1]?'disabled':''}>Build · ◈${HABITAT_COST[1]}</button>`}
-function habitatOverview(){return `<div class="section-heading"><div><h2 id="habitat-section">Living habitats</h2><small>${roster().length} residents across four habitats</small></div></div><div class="habitat-grid living-habitats">${habitats.map((h,j)=>{const members=habitatMembers(j),level=habitatLevel(j);return `<section class="habitat-card living-habitat" style="${habitatStyle(j,true)}"><button type="button" class="habitat-enter" onclick="openHabitat(${j})" aria-label="Enter ${h[0]}"><div class="habitat-cover"><span class="habitat-level">${level?'LEVEL '+level:'UNBUILT'}</span><div><small>${habitatStage(j)}</small><h3>${h[0]}</h3></div><span class="habitat-enter-label">Explore ›</span></div></button><div class="habitat-body"><div class="habitat-summary-line"><span>${members.length} resident${members.length===1?'':'s'}</span><strong>◈${habitatRate(j)}/hr</strong></div><small>${h[1].join(' · ')} · Storage ◈${habitatCapacity(j)}</small><div class="habitat-residents">${members.slice(0,5).map(({i,o})=>portrait(i,o)).join('')}${members.length>5?`<small>+${members.length-5}</small>`:''}${!members.length?'<small>No residents yet</small>':''}</div>${habitatAction(j)}</div></section>`}).join('')}</div>`}
-function openHabitat(j){if(!validHabitat(j))return;habitatOpen=j;habitatPage=0;habitatSelected=null;render();window.scrollTo?.({top:0,behavior:'instant'})}
+function habitatOverview(){return `<div class="section-heading"><div><h2 id="habitat-section">Living habitats</h2><small>Six residents per habitat · Tap to manage</small></div></div><div class="habitat-grid living-habitats">${habitats.map((h,j)=>{const members=habitatMembers(j),level=habitatLevel(j);return `<section class="habitat-card living-habitat" style="${habitatStyle(j,true)}"><button type="button" class="habitat-enter" onclick="openHabitat(${j})" aria-label="Enter ${h[0]}"><div class="habitat-cover"><span class="habitat-level">${level?'LEVEL '+level:'UNBUILT'}</span><div><small>${habitatStage(j)}</small><h3>${h[0]}</h3></div><span class="habitat-enter-label">Explore ›</span></div></button><div class="habitat-body"><div class="habitat-summary-line"><span>${members.length} / 6 residents</span><strong>◈${habitatRate(j)}/hr</strong></div><small>${h[1].join(' · ')} · Storage ◈${habitatCapacity(j)}</small><div class="habitat-residents">${members.slice(0,5).map(({i,o})=>portrait(i,o)).join('')}${members.length>5?`<small>+${members.length-5}</small>`:''}${!members.length?'<small>No residents yet</small>':''}</div>${habitatAction(j)}</div></section>`}).join('')}</div>`}
+function openHabitat(j){if(!validHabitat(j))return;habitatOpen=j;habitatSelected=null;render();window.scrollTo?.({top:0,behavior:'instant'})}
 function closeHabitat(){habitatOpen=null;habitatSelected=null;render();jumpSection('habitat-section')}
-function setHabitatPage(p){if(habitatOpen===null)return;const members=habitatMembers(habitatOpen);habitatPage=Math.max(0,Math.min(Math.ceil(members.length/HABITAT_PAGE_SIZE)-1,Math.floor(p)));habitatSelected=null;render()}
-function selectHabitatCreature(uid){if(habitatOpen===null)return;const members=habitatMembers(habitatOpen),index=members.findIndex(v=>v.o.uid===uid);if(index<0)return;playCreatureCry(members[index].i);habitatSelected=uid;const page=Math.floor(index/HABITAT_PAGE_SIZE);if(page!==habitatPage){habitatPage=page;render();return}const el=$('habitat-creature-detail');if(el)el.innerHTML=habitatCreatureDetail(members[index]);document.querySelectorAll?.('.habitat-walker').forEach(el=>el.setAttribute?.('aria-pressed',String(+el.dataset.uid===uid)));const select=$('habitat-resident-select');if(select)select.value=String(uid)}
-function habitatCreatureDetail(v){if(!v)return '<p class="hint">Tap a roaming creature to inspect it.</p>';const {i,o}=v,d=D[i];return `<div class="habitat-specimen">${portrait(i,o)}<div><h3>${safe(o.nick||d.name)}</h3><small>${d.name} · Lv.${o.l}${isFabled(i)?'':' · Evolution '+evolutionRoman(o)} · ${variantLabel(o)}</small>${codexSymbols(d,o)}${bondHtml(o)}</div></div>`}
+function selectHabitatCreature(uid){if(habitatOpen===null)return;const members=habitatMembers(habitatOpen),index=members.findIndex(v=>v.o.uid===uid);if(index<0)return;playCreatureCry(members[index].i);habitatSelected=uid;const el=$('habitat-creature-detail');if(el)el.innerHTML=habitatCreatureDetail(members[index]);document.querySelectorAll?.('.habitat-walker').forEach(el=>el.setAttribute?.('aria-pressed',String(+el.dataset.uid===uid)));if(el?.getBoundingClientRect&&el.getBoundingClientRect().bottom>window.innerHeight)el.scrollIntoView({block:'nearest',behavior:habitatMotionReduced()?'instant':'smooth'})}
+function habitatCreatureDetail(v){if(!v)return '<p class="hint">Tap a creature to inspect it.</p>';const {i,o}=v,d=D[i];return `<div class="habitat-specimen">${portrait(i,o)}<div><h3>${safe(o.nick||d.name)}</h3><small>${d.name} · Lv.${o.l}${isFabled(i)?'':' · Evolution '+evolutionRoman(o)} · ${variantLabel(o)}</small>${codexSymbols(d,o)}${bondHtml(o)}</div></div>`}
 // Decorative motion is themed and independent of the battle animation setting. All motion is transform/opacity only.
 function habitatDecor(j){
  const scene=HABITAT_SCENES[j],level=habitatLevel(j),count=scene.effect==='wisps'?8:scene.effect==='bubbles'?12:10;
@@ -929,22 +1020,201 @@ function habitatDecor(j){
  return `<div class="habitat-illumination" aria-hidden="true">${illumination}${level>=1?`<i class="habitat-building-light ${level===5?'habitat-ritual-light':''}"></i>`:''}${level===5?'<i class="habitat-ritual-shimmer"></i>':''}</div><div class="habitat-weather habitat-weather-${scene.effect}" aria-hidden="true">${atmosphere}${particles}${ripples}</div>`;
 }
 // Safe, preassigned habitat walking lanes; sparse populations spread across the map, packed ones use all 30 slots.
-function habitatPlacement(j,k,count,uid){
- const scene=HABITAT_SCENES[j],slot=Math.min(29,Math.floor((k+.5)*30/Math.max(1,count))),row=Math.floor(slot/6),col=slot%6;
- // Deterministic sub-slot offsets keep a full habitat organic rather than a rigid parade grid.
- const x=Math.max(12,Math.min(88,scene.lanes[row][col]+(((uid*17+slot*7+j*3)%9)-4)*.62)),y=Math.max(40,Math.min(86,scene.ys[row]+(((uid*13+slot*11+j*5)%11)-5)*.58));
- const spacious=count<=6,dx=(spacious?6.2:count<=18?4.3:2.9)+(uid%3)*.45,dy=(spacious?3:2)+(uid%4)*.27;
- return {x,y,dx:Math.min(dx,x-9,91-x)*(uid%2?1:-1),dy:Math.min(dy,y-37,90-y),depth:.82+(y-40)*.004,row};
+// Paths are in map percentages, measured at the feet. Ground lanes skirt
+// ponds, cliff edges and the structures shared by all six restoration stages.
+const WILD_TRAILS=[
+ [[13,53],[23,49],[37,49],[47,53],[43,59],[36,64],[41,68],[54,69],[62,65],[70,62],[80,61]],
+ [[15,61],[30,62],[40,58],[49,53],[60,51],[72,53],[83,56],[72,53],[60,51],[49,53],[40,58],[46,63],[56,68]],
+ [[13,68],[8,61],[13,56],[23,54],[33,51],[43,47],[49,44]],
+ [[17,59],[26,56],[37,57],[48,60],[59,60],[70,59],[81,62],[70,59],[58,60],[50,65],[43,70]]
+];
+const TIDE_TRAIL=[[28,61],[39,59],[56,55],[64,55],[62,61],[63,65],[57,67],[48,69]];
+const WILD_PROPS=[
+ [[22,56,1],[52,61,0],[74,68,1],[12,72,0],[88,52,1]],
+ [[26,68,1],[55,58,0],[77,60,1],[15,47,0],[66,70,0]],
+ [[19,59,1],[42,67,0],[70,61,1],[86,68,0],[32,44,0]],
+ [[23,63,1],[40,64,0],[73,66,1],[86,55,0],[14,71,0]]
+];
+function wildPose(j,i,k,seconds){
+ const motion=spriteMotion(i),flying=motion==='winged'||motion==='floating';
+ const route=j===2&&(motion==='swimming'||flying)?TIDE_TRAIL:WILD_TRAILS[j];
+ const length=route.length-1,period=length+1.5;
+ const phase=(seconds*(.43+.018*k)+k*period/6)%(2*period);
+ const back=phase>=period,t=phase%period;
+ const at=Math.min(t,length),from=Math.min(Math.floor(at),length-1);
+ const a=route[back?length-from:from],b=route[back?length-from-1:from+1];
+ return {x:a[0]+(b[0]-a[0])*(at-from),y:a[1]+(b[1]-a[1])*(at-from)+(k%3-1)*1.1,
+  lift:flying?5+1.3*Math.sin(seconds*2+k):0,left:b[0]<a[0],state:t>=length?'idle':'walk'};
 }
-function habitatWalker(v,k,count,j=habitatOpen??0){
- const {i,o}=v,p=habitatPlacement(j,k,count,o.uid),duration=10+(o.uid%8)*1.17,delay=-(o.uid%19)*.73,size=8.3*(isFabled(i)?1:evolutionScale(o))*p.depth,direction=p.dx>0?1:-1;
- return `<button type="button" class="habitat-walker" data-uid="${o.uid}" aria-label="Inspect ${safe(o.nick||D[i].name)} #${o.uid}" aria-pressed="${habitatSelected===o.uid}" onclick="selectHabitatCreature(${o.uid})" style="--x:${p.x}%;--y:${p.y}%;--duration:${duration.toFixed(2)}s;--delay:${delay.toFixed(2)}s;--dx:${p.dx.toFixed(2)}cqw;--dy:${p.dy.toFixed(2)}cqw;--direction:${direction};--resident-size:${size.toFixed(2)}cqw;z-index:${p.row+3}"><span class="habitat-walker-shadow"></span><span class="habitat-avatar ${spriteMotion(i)}">${portrait(i,o)}</span><span class="habitat-walker-name">${safe(o.nick||D[i].name)} <b>${evolutionRoman(o)}</b></span></button>`;
+function habitatWalker({i,o}){
+ return `<button type="button" class="habitat-walker" data-uid="${o.uid}" aria-label="Inspect ${safe(o.nick||D[i].name)} #${o.uid}" aria-pressed="${habitatSelected===o.uid}" onclick="selectHabitatCreature(${o.uid})"><span class="habitat-avatar" aria-hidden="true"></span><span class="habitat-walker-name">${safe(o.nick||D[i].name)} <b>${evolutionRoman(o)}</b></span></button>`;
 }
+function wildScene(j,members){
+ // Let the shared section book wait for the same assets the stage uses.
+ const sources=new Set(members.map(({i,o})=>ACTOR_PROFILES[i]?actorAtlas({...o,i},'right').src:sprite(i,o.m).src));
+ return `<wild-stage data-region="${j}">${[...sources].map(src=>`<img hidden alt="" src="${src}">`).join('')}<canvas aria-hidden="true" width="600" height="600"></canvas></wild-stage>`+members.map(habitatWalker).join('');
+}
+// Local pixel geometry. Elevated timber platforms keep even lagoon stations dry.
+function wildScenery(c,j,x,y,kind,t,occupied=false){
+ c.save();c.translate(Math.round(x*6),Math.round(y*6));c.scale(2,2);
+ const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)};
+ const oval=(x,y,w,h,color)=>{
+  for(let dy=-h;dy<=h;dy++){const r=Math.round(w*Math.sqrt(1-dy*dy/(h*h)));rect(x-r,y+dy,2*r+1,1,color)}
+ };
+ const [dark,mid,light,gem]=[
+ ['#182720','#46702e','#a5d44d','#ffc65c'],['#211937','#69439d','#d788fa','#84f5ff'],
+ ['#11253d','#107781','#63e8cf','#ff9578'],['#35213b','#9d512e','#ffad3a','#ffe585']][j];
+ const wood='#663b29',gold='#efbc65',ink='#211629';
+ const spark=(a,b)=>{rect(a-1,b-3,3,7,mid);rect(a-3,b-1,7,3,gem);rect(a,b-2,1,5,'#fffbd8')};
+ if(kind===0||kind===1){
+  oval(2,0,14,4,'#100e216e');
+  if(kind===1&&j===0){
+   for(let a=0;a<4;a++){rect(-6+a*3,-25,3,24,[ink,wood,'#995231','#46212a'][a]);rect(-10+a*5,-4,6,5,wood)}
+   for(const [a,b,r] of [[0,-31,15],[-10,-24,10],[10,-24,10],[0,-20,9]]){
+    oval(a,b,r,8,dark);oval(a-1,b-3,r-1,7,mid);oval(a-3,b-6,r-5,4,light);
+    for(let n=0;n<8;n++)rect(a+(n*7%15)-9,b-6+n%4,2,1,n%2?gold:dark);
+   }
+  }else if(kind===1&&j===3){
+   for(let n=0;n<4;n++){rect(-7,-8*n-9,14,8,ink);rect(-6,-8*n-8,12,7,'#ad7351');rect(-6,-8*n-8,4,7,gold)}
+   for(const h of [-35,-4]){rect(-11,h,22,5,wood);rect(-11,h,22,2,gold)}
+   spark(0,-39+Math.sin(t));
+  }else{
+   for(const [a,h] of [[-7,12],[6,17],[0,kind?31:10]]){
+    for(let n=0;n<h;n++){
+     const w=Math.min(6,1+Math.floor((h-n)*.68));
+     rect(a-w,-n-1,w*2,1,dark);rect(a-w+1,-n-1,w,1,mid);rect(a-w+1,-n-1,1,1,light);
+    }
+    if(kind)spark(a,-h-2+Math.sin(t*2+a)*2);
+   }
+  }
+  for(let n=0;n<13;n++)rect(n*2-12,-(n*7%5),2,3,n%2?mid:light);
+ }else if(kind==='deck'){
+  oval(0,5,40,12,'#130f2399');
+  for(let k=-3;k<=3;k++){rect(k*10-3,4,7,10,ink);rect(k*10-2,4,3,9,wood)}
+  for(let k=0;k<8;k++){
+   const w=35+Math.min(k,7-k)*2,b=k*3-14;
+   rect(-w,b,w*2,4,ink);rect(1-w,b,w*2-2,2,k%2?'#985132':'#84412b');
+   for(let n=0;n<5;n++)rect((n*17+k*7)%62-32,b,5,1,'#bc7740');
+  }
+  rect(-36,10,72,3,wood);rect(-36,10,72,1,gold);
+  for(const a of [-34,34]){
+   rect(a-2,-26,5,21,ink);rect(a-1,-25,2,19,wood);rect(a-4,-29,9,10,ink);
+   rect(a-3,-28,7,7,mid);rect(a-2,-27,5,5,gem);rect(a,-26,1,3,'#fffdda');
+   rect(a-6,-30,13,2,gold);rect(a-3,-32,7,2,wood);
+  }
+ }else if(kind==='bed'){
+  oval(0,0,22,7,dark);oval(0,-2,21,6,mid);oval(0,-3,18,5,light);
+  for(let n=0;n<10;n++)rect(n*4-19,1+n%2,3,2,gem);
+  // Moon-shaped canopy and embroidered drapes.
+  for(let k=-1;k<=1;k+=2){
+   rect(k*26-2,-31,4,27,wood);
+   for(let n=0;n<22;n++){const a=k*(22+Math.round(3*Math.sin(n/9)));rect(a-4,n-32,9,2,mid);rect(a,n-32,2,2,light)}
+  }
+  for(let n=0;n<10;n++){const w=5+n*3;rect(-w,n-42,w*2,2,n%3?dark:mid)}
+  rect(-33,-32,66,2,gold);oval(0,-38,6,6,gem);oval(2,-40,5,5,dark);
+ }else if(kind==='dummy'){
+  const q=t%2.4,hit=occupied&&q>=.44&&q<.79,impact=hit?(1-(q-.44)/.35):0;
+  oval(0,0,10,3,ink);c.rotate(impact*.38);
+  rect(-3,-29,6,29,ink);rect(-2,-28,3,27,wood);
+  rect(-14,-22,28,4,ink);rect(-13,-21,26,2,gold);
+  oval(0,-17,10,9,ink);oval(0,-18,9,8,hit?'#fff6bb':'#b33e35');
+  oval(0,-18,6,6,gold);oval(0,-18,4,4,'#7f2930');oval(0,-18,2,2,gem);
+  rect(-6,-35,12,10,ink);rect(-5,-34,10,8,gold);rect(-4,-31,2,2,ink);rect(1,-31,2,2,ink);
+  rect(-8,-36,16,3,wood);rect(-5,-39,10,3,mid);
+  if(hit)for(let n=0;n<7;n++)rect(-8+Math.cos(n*2)*(20-14*impact),-17+Math.sin(n*2)*(20-14*impact),3,3,n%2?gem:'#fff3ad');
+ }else if(kind==='sleep'){
+  for(let n=0;n<3;n++){
+   const q=(t+n*.56)%4;if(q>1.9)continue;
+   const a=Math.round(q*5),b=-Math.round(q*10);
+   rect(a,b,6,1,'#fff7de');rect(a,b+5,6,1,'#fff7de');
+   for(let k=1;k<5;k++)rect(a+5-k,b+k,1,1,'#fff7de');
+  }
+ }
+ c.restore();
+}
+function wildActor(c,v,p,t){
+ const {u}=v,train=p.state==='attack',rest=p.state==='death';
+ const q=rest?Math.min(.99,t/1.1):train?Math.min(.99,(t%2.4)/.96):(t/(p.state==='walk'?.88:1.85))%1;
+ const size=Math.round((52+p.y*.23)*evolutionScale(u)*(isFabled(u.i)?1.35:1));
+ c.save();c.translate(Math.round(p.x*6),Math.round(p.y*6));
+ c.fillStyle='#130d2580';c.beginPath();c.ellipse(0,-1,size*.31,size*.068,0,0,Math.PI*2);c.fill();
+ c.translate(0,-Math.round(p.lift*6));
+ if(p.left)c.scale(-1,1);
+ if(train)c.translate(Math.round(Math.sin(q*Math.PI)*11),0);
+ const frame=actorFrameFor(p.state,q,u);
+ if(!ACTOR_PROFILES[u.i]||!actorFrameImage(c,u,{direction:'right',frame},size,0)){
+  const im=sprite(u.i,u.m);
+  if(im.complete&&im.naturalWidth){
+   const art=variantCanvas(im,u,spritePath(u.i,u.m));
+   if(rest){c.scale(1,1-q*.52);c.rotate(q*.18)}
+   if(train)c.rotate(.33*Math.sin(q*Math.PI));
+   if(p.state==='walk'){c.rotate(Math.sin(q*6.28)*.06);c.translate(0,-Math.abs(Math.sin(q*6.28))*3)}
+   if(p.state==='idle')c.scale(1,1+.025*Math.sin(q*6.28));
+   c.drawImage(art,-size/2,-size,size,size);
+  }
+ }
+ c.restore();
+}
+function drawWild(c,j,actors,t,still){
+ c.clearRect(0,0,600,600);c.imageSmoothingEnabled=false;
+ const layers=[];
+ const prop=(x,y,kind,z=y,occupied=false)=>layers.push({z,paint:()=>wildScenery(c,j,x,y,kind,t,occupied)});
+ for(const [x,y,kind] of WILD_PROPS[j])prop(x,y,kind);
+ const sites=P.facilities?.[j]||{};
+ if(sites.train){prop(28,83,'deck',77);prop(33,83,'dummy',84,!still&&actors.some(v=>v.u.duty?.kind==='train'))}
+ if(sites.rest){prop(72,83,'deck',77);prop(72,83,'bed',79)}
+ for(const [k,v] of actors.entries()){
+  const kind=v.u.duty?.kind;
+  const p=kind?{x:kind==='train'?22:72,y:83,lift:0,state:kind==='train'?'attack':'death'}:wildPose(j,v.u.i,k,t);
+  if(still&&kind!=='rest')p.state='idle';
+  if(kind==='rest'&&!still)prop(74,76,'sleep',90);
+  layers.push({z:p.y+(p.lift?10:0),paint:()=>wildActor(c,v,p,still?2:t)});
+  if(v.button){
+   v.button.style.transform='translate(-50%,-70%) translate('+p.x+'cqw,'+(p.y-p.lift)+'cqw)';
+   v.button.style.zIndex=String(Math.round(p.y));
+  }
+ }
+ layers.sort((a,b)=>a.z-b.z).forEach(layer=>layer.paint());
+}
+if(typeof window.customElements!=="undefined")customElements.define('wild-stage',class extends HTMLElement{
+ connectedCallback(){
+  const j=+this.dataset.region;
+  let last=-100,t=0,paused=false,ready=false;
+  const tick=now=>{
+   if(!this.isConnected)return;
+   this.frame=requestAnimationFrame(tick);
+   const still=habitatMotionReduced();
+   if(document.hidden||now-last<49||still&&paused&&ready)return;
+   const canvas=this.querySelector('canvas');if(!canvas)return;
+   if(!this.actors)this.actors=habitatMembers(j).map(({i,o})=>({u:{...o,i},button:this.parentElement.querySelector('[data-uid="'+o.uid+'"]')}));
+   if(!still&&!paused)t+=Math.min(80,now-last)/1000;
+   last=now;paused=still;
+   drawWild(canvas.getContext('2d'),j,this.actors,still?0:t,still);
+   ready=this.actors.every(({u})=>ACTOR_PROFILES[u.i]?actorAtlas(u,'right').complete:sprite(u.i,u.m).complete);
+  };
+  this.frame=requestAnimationFrame(tick);
+ }
+ disconnectedCallback(){cancelAnimationFrame(this.frame)}
+});
 function habitatMapPanel(j){
- const h=habitats[j],level=habitatLevel(j),members=habitatMembers(j),max=Math.max(0,Math.ceil(members.length/HABITAT_PAGE_SIZE)-1);habitatPage=Math.max(0,Math.min(habitatPage,max));const page=members.slice(habitatPage*HABITAT_PAGE_SIZE,(habitatPage+1)*HABITAT_PAGE_SIZE),selected=members.find(v=>v.o.uid===habitatSelected),cost=HABITAT_COST[level+1];
- return `<section class="habitat-detail" style="${habitatStyle(j)}"><div class="section-heading"><div><button class="habitat-back" onclick="closeHabitat()">‹ All habitats</button><h2>${h[0]}</h2><small>${habitatStage(j)} · ${level?'Level '+level+' / '+HABITAT_MAX:'Unbuilt'} · ${members.length} residents</small></div></div><div class="habitat-toolbar"><small>Tap a roaming creature to inspect it</small></div>${habitatPreviewControls(j,level)}<div id="habitat-map" class="habitat-map habitat-map-v16 habitat-map-v030 habitat-${HABITAT_SCENES[j].key} ${habitatMotionClass()}" data-habitat-level="${level}" aria-label="${h[0]} living habitat">${habitatDecor(j)}${page.map((v,k)=>habitatWalker(v,k,page.length,j)).join('')}${!page.length?'<div class="habitat-map-empty">No residents yet</div>':''}<div class="habitat-map-tag">${level?'Level '+level:'Wild territory'} · ${members.length} residents</div></div>${max?`<div class="habitat-page"><button onclick="setHabitatPage(${habitatPage-1})" ${habitatPage===0?'disabled':''}>‹</button><small>Residents ${habitatPage*HABITAT_PAGE_SIZE+1}–${Math.min(members.length,(habitatPage+1)*HABITAT_PAGE_SIZE)} of ${members.length}</small><button onclick="setHabitatPage(${habitatPage+1})" ${habitatPage===max?'disabled':''}>›</button></div>`:''}<div class="panel habitat-management"><div class="habitat-metrics"><div><small>Essence ready</small><b data-habitat-amount="${j}">◈${income(j)}</b></div><div><small>Per hour</small><b>◈${habitatRate(j)}</b></div><div><small>Offline storage cap</small><b>◈${habitatCapacity(j)}</b></div></div><div class="meter"><i data-habitat-meter="${j}" style="width:${habitatCapacity(j)?income(j)/habitatCapacity(j)*100:0}%"></i></div><p class="habitat-storage-note">${level?Math.min(members.length,HABITAT_RESIDENTS[level])+'/'+HABITAT_RESIDENTS[level]+' productive residents.':''} Storage fills online and offline; collect to free it up. Upgrade for greater hourly income and capacity.</p><div class="habitat-controls">${habitatAction(j)}${level&&level<HABITAT_MAX?`<button onclick="upgradeHabitat(${j})" ${P.money<cost?'disabled':''}>Upgrade to Lv.${level+1} · ◈${cost}</button>`:level===HABITAT_MAX?'<span class="habitat-max">Maximum level</span>':''}</div>${habitatNextStage(j,level)}</div><div class="panel habitat-inspector"><h3>Residents</h3>${members.length?`<label>Find a resident<select id="habitat-resident-select" onchange="selectHabitatCreature(+this.value)"><option value="" ${!selected?'selected':''} disabled>Tap a creature or choose one</option>${rosterOptions(members,habitatSelected)}</select></label>`:'<p>Capture ${h[1].join(', ')} creatures to populate this habitat.</p>'}<div id="habitat-creature-detail">${habitatCreatureDetail(selected)}</div></div></section>`;
+ const h=habitats[j],level=habitatLevel(j),members=habitatMembers(j),selected=members.find(v=>v.o.uid===habitatSelected),cost=HABITAT_COST[level+1];
+ return `<section class="habitat-detail" style="${habitatStyle(j)}"><div class="section-heading"><div><button class="habitat-back" onclick="closeHabitat()">‹ All habitats</button><h2>${h[0]}</h2><small>${habitatStage(j)} · ${level?'Level '+level+' / '+HABITAT_MAX:'Unbuilt'} · ${members.length} / 6 residents</small></div></div><div class="habitat-toolbar"><small>Tap a creature to inspect it</small></div>${habitatPreviewControls(j,level)}<div id="habitat-map" class="habitat-map habitat-map-v16 habitat-map-v030 habitat-${HABITAT_SCENES[j].key} ${habitatMotionClass()}" data-habitat-level="${level}" aria-label="${h[0]} living habitat">${habitatDecor(j)}${wildScene(j,members)}${!members.length?'<div class="habitat-map-empty">No residents yet</div>':''}<div class="habitat-map-tag">${level?'Level '+level:'Wild territory'} · ${members.length} / 6 residents</div></div><div id="habitat-creature-detail">${selected?habitatCreatureDetail(selected):''}</div>${habitatFacilities(j,members)}<div class="panel habitat-management"><div class="habitat-metrics"><div><small>Essence ready</small><b data-habitat-amount="${j}">◈${income(j)}</b></div><div><small>Per hour</small><b>◈${habitatRate(j)}</b></div><div><small>Offline storage cap</small><b>◈${habitatCapacity(j)}</b></div></div><div class="meter"><i data-habitat-meter="${j}" style="width:${habitatCapacity(j)?income(j)/habitatCapacity(j)*100:0}%"></i></div><p class="habitat-storage-note">${level?Math.min(members.length,HABITAT_RESIDENTS[level])+'/'+HABITAT_RESIDENTS[level]+' productive residents.':''} Storage fills online and offline; collect to free it up. Upgrade for greater hourly income and capacity.</p><div class="habitat-controls">${habitatAction(j)}${level&&level<HABITAT_MAX?`<button onclick="upgradeHabitat(${j})" ${P.money<cost?'disabled':''}>Upgrade to Lv.${level+1} · ◈${cost}</button>`:level===HABITAT_MAX?'<span class="habitat-max">Maximum level</span>':''}</div>${habitatNextStage(j,level)}</div></section>`;
 }
 function habitatClock(){
+ if(P.facilities&&settleDuties()){
+  save();
+  if(tab==='Sanctuary'&&habitatOpen!==null&&habitatSelected){
+   const v=habitatMembers(habitatOpen).find(v=>v.o.uid===habitatSelected);
+   if(v)$('habitat-creature-detail').innerHTML=habitatCreatureDetail(v);
+  }
+ }
+ if(tab==='Sanctuary'&&habitatOpen!==null&&document.querySelectorAll){
+  const members=habitatMembers(habitatOpen);
+  for(const el of document.querySelectorAll('[data-duty]')){
+   const o=members.find(v=>v.o.uid===+el.dataset.duty)?.o;
+   if(o?.duty&&el.textContent!==dutyStatus(o))el.textContent=dutyStatus(o);
+  }
+ }
  if(tab!=='Sanctuary'||!document.querySelectorAll)return;
  // A second-by-second no-op textContent/style assignment dirties the DOM, including the
  // adjacent animated scene on some mobile browsers. Only write when a displayed value changes.
@@ -1004,7 +1274,7 @@ function concludeFabledEvent(){
 function leaveFabledEncounter(){if(!fabledEvent()||phase==='fight'||P.pending)return false;if(typeof window.confirm==='function'&&!window.confirm('Leave this extremely rare Fabled encounter? It will not be available again until another event spawns.'))return false;return concludeFabledEvent()}
 function fabledEncounterHeader(){return '<section class="fabled-encounter-banner"><small>FABLED ENCOUNTER · HOLLOW WOODS</small><h2>The Wendigo</h2><strong class="fabled-title">THE ETERNAL HUNGER</strong><p>STALKING DREAD · '+fabledPassive+'</p><div id="fabled-boss-hp" class="fabled-boss-meter"><span>Health</span><div><i></i></div></div>'+(phase==='prep'?'<button class="fabled-leave" onclick="leaveFabledEncounter()">Leave encounter</button>':'')+'</section>'}
 function expedition(){if(phase==='fight'||P.pending||realmActive()||fabledEvent()||fieldEncounter())return;endless=true;replay=true;area=(P.depth-1)%regions.length;phase='prep';delete P.defeatReport;setup();go('Hunt')}
-const $=id=>document.getElementById(id), view=$('view');let tab='Home',phase=P.pending?'win':P.defeatReport?'loss':'prep',selected=0,area=Math.min(5,Math.floor((P.stage-1)/4)),replay=false,units=[],speed=1,timer=null,round=0,logs=[],choice=null,seal=0;const current=()=>Math.min(5,Math.floor((P.stage-1)/4)),cap=()=>Math.min(6,3+Math.floor((P.stage-1)/4)),boss=()=>!!fabledEvent()||realmEncounter()?.kind==='boss'||(!replay&&P.stage%4===0);const power=(o,i)=>1+(o.l-1)*.12+(isFabled(i)?0:o.m*.25);function xp(i,n){let o=P.owned[i];o.x+=n;while(o.x>=o.l*100){o.x-=o.l*100;o.l++}}function log(s){logs.unshift(s);logs=logs.slice(0,5);if(phase!=='fight'&&$('log'))$('log').textContent=logs.join(' · ')}
+const $=id=>document.getElementById(id), view=$('view');let tab='Home',phase=P.pending?'win':P.defeatReport?'loss':'prep',selected=0,area=Math.min(5,Math.floor((P.stage-1)/4)),replay=false,units=[],speed=1,timer=null,round=0,logs=[],choice=null,seal=0;const current=()=>Math.min(5,Math.floor((P.stage-1)/4)),cap=()=>Math.min(6,3+Math.floor((P.stage-1)/4)),boss=()=>!!fabledEvent()||realmEncounter()?.kind==='boss'||(!replay&&P.stage%4===0);const power=(o,i)=>1+(o.l-1)*.12+(isFabled(i)?0:o.m*.25);function xp(i,n){gainIndividualXP(P.owned[i],n)}function gainIndividualXP(o,n){o.x+=n;while(o.x>=o.l*100){o.x-=o.l*100;o.l++}}function log(s){logs.unshift(s);logs=logs.slice(0,5);if(phase!=='fight'&&$('log'))$('log').textContent=logs.join(' · ')}
 let hybridFilter='all',hybridParent=-1,hybridPage=0;
 const HYBRID_PAGE_SIZE=24;
 const inDevelopment=i=>isHybrid(i)&&!hybridArtReady(i);
@@ -1474,14 +1744,14 @@ function fabledPanel(){
 }
 function bestiaryPanel(){return `<div class="section-heading codex-heading"><div><h2>Bestiary</h2><small>${speciesCount()}/${BASE_COUNT} original species discovered</small></div></div><div class="codex-controls"><label>Search<input type="search" autocomplete="off" placeholder="Name, origin, role…" value="${safe(bestiaryQuery)}" oninput="setBestiaryQuery(this.value)"></label><label>Collection<select onchange="setBestiaryOwned(this.value)"><option value="all" ${!bestiaryOwned?'selected':''}>All species</option><option value="owned" ${bestiaryOwned?'selected':''}>Currently owned</option></select></label></div><div id="bestiary-results">${bestiaryResults()}</div>`}
 function rosterResults(){
- const list=roster().filter(({i,o})=>matchesSearch(D[i],rosterQuery,o)&&(rosterFilter==='all'||rosterFilter==='active'&&P.owned[i]===o||rosterFilter==='reserve'&&P.owned[i]!==o||rosterFilter==='hybrids'&&isHybrid(i)||rosterFilter==='variants'&&isRareVariant(o)));
+ const list=roster().filter(({i,o})=>matchesSearch(D[i],rosterQuery,o)&&(rosterFilter==='all'||rosterFilter==='active'&&P.owned[i]===o&&deployable(o)||rosterFilter==='reserve'&&(P.owned[i]!==o||o.lodging==='reserve')||rosterFilter==='hybrids'&&isHybrid(i)||rosterFilter==='variants'&&isRareVariant(o)));
  const max=Math.max(0,Math.ceil(list.length/ROSTER_PAGE_SIZE)-1);rosterPage=Math.min(rosterPage,max);const page=list.slice(rosterPage*ROSTER_PAGE_SIZE,(rosterPage+1)*ROSTER_PAGE_SIZE);
- return `<div class="results-count">${list.length} individuals · Page ${rosterPage+1} of ${max+1}</div><div class="cards blood-roster">${page.map(({i,o})=>`<article ${codexFrame(D[i],o,'individual-card')}>${codexArt(D[i],o,portrait(i,o),P.owned[i]===o?'Active':'Reserve')}<b class="creature-name">${safe(o.nick||D[i].name)}</b>${isFabled(i)?'<strong class="fabled-title">'+D[i].title+'</strong>':''}<small>${D[i].name} #${o.uid} · Lv.${o.l}</small>${codexSymbols(D[i],o)}<p class="creature-subline">${personalities[o.trait][0]}</p><details class="creature-details"><summary>Bloodline &amp; bond</summary>${individualDetails(o,i)}${unitStatsHtml(D[i],o)}</details>${relicSlot(i,o)}<div class="card-actions">${btn('Nickname','renameCreature('+o.uid+')')}${btn(P.owned[i]===o?'Active':'Activate','activate('+i+','+o.uid+')',P.owned[i]===o||phase==='fight'||!!P.pending)}${releaseButton(i,o)}</div></article>`).join('')||'<p class="empty-state">No matching individuals.</p>'}</div><div class="hybrid-pager">${btn('Previous','setRosterPage('+(rosterPage-1)+')',rosterPage===0)}${btn('Next','setRosterPage('+(rosterPage+1)+')',rosterPage>=max)}</div>`
+ return `<div class="results-count">${list.length} individuals · Page ${rosterPage+1} of ${max+1}</div><div class="cards blood-roster">${page.map(({i,o})=>`<article ${codexFrame(D[i],o,'individual-card')}>${codexArt(D[i],o,portrait(i,o),o.duty?STATIONS[o.duty.kind].name:P.owned[i]===o&&deployable(o)?'Active':'Reserve')}<b class="creature-name">${safe(o.nick||D[i].name)}</b>${isFabled(i)?'<strong class="fabled-title">'+D[i].title+'</strong>':''}<small>${D[i].name} #${o.uid} · Lv.${o.l}</small>${codexSymbols(D[i],o)}<p class="creature-subline">${personalities[o.trait][0]}</p><details class="creature-details"><summary>Bloodline &amp; bond</summary>${individualDetails(o,i)}${unitStatsHtml(D[i],o)}</details>${relicSlot(i,o)}${housingControls(i,o)}<div class="card-actions">${btn('Nickname','renameCreature('+o.uid+')')}${deployable(o)?btn(P.owned[i]===o?'Active':'Activate','activate('+i+','+o.uid+')',P.owned[i]===o||phase==='fight'||!!P.pending):''}${releaseButton(i,o)}</div></article>`).join('')||'<p class="empty-state">No matching individuals.</p>'}</div><div class="hybrid-pager">${btn('Previous','setRosterPage('+(rosterPage-1)+')',rosterPage===0)}${btn('Next','setRosterPage('+(rosterPage+1)+')',rosterPage>=max)}</div>`
 }
 function setRosterQuery(q){rosterQuery=String(q).slice(0,80);rosterPage=0;if(tab==='Collection')$('roster-results').innerHTML=rosterResults()}
 function setRosterFilter(f){if(!['all','active','reserve','hybrids','variants'].includes(f))return;rosterFilter=f;rosterPage=0;if(tab==='Collection')$('roster-results').innerHTML=rosterResults()}
 function setRosterPage(p){rosterPage=Math.max(0,p);if(tab==='Collection')$('roster-results').innerHTML=rosterResults();jumpSection('roster-results')}
-function rosterPanel(){return `<div class="section-heading codex-heading"><div><h2>Collection</h2><small>${roster().length} individuals · ${Object.keys(P.owned).length} active species</small></div></div><p class="hint">Select an active individual for each species. Reserves keep their own levels and bloodlines.${roster().length<=1?' At least one creature must stay in your collection.':phase==='fight'||P.pending?' Release is locked until combat and capture are resolved.':''}</p><div class="codex-controls"><label>Search<input type="search" autocomplete="off" placeholder="Name, nickname or variant…" value="${safe(rosterQuery)}" oninput="setRosterQuery(this.value)"></label><label>Filter<select onchange="setRosterFilter(this.value)">${[['all','All individuals'],['active','Active'],['reserve','Reserves'],['hybrids','Hybrids'],['variants','Variants']].map(([v,n])=>`<option value="${v}" ${v===rosterFilter?'selected':''}>${n}</option>`).join('')}</select></label></div><p class="release-notice" role="status" ${releaseNotice?'':'hidden'}>${safe(releaseNotice)}</p><div id="roster-results">${rosterResults()}</div>${releaseDialog()}`}
+function rosterPanel(){return `<div class="section-heading codex-heading"><div><h2>Collection</h2><small>${roster().length} individuals · ${Object.values(P.owned).filter(deployable).length} active species</small></div></div><p class="hint">Choose one active individual per species. Roaming residents can fight. Training, resting and reserve creatures must return to the bench first.${roster().length<=1?' At least one creature must stay in your collection.':phase==='fight'||P.pending?' Release is locked until combat and capture are resolved.':''}</p><div class="codex-controls"><label>Search<input type="search" autocomplete="off" placeholder="Name, nickname or variant…" value="${safe(rosterQuery)}" oninput="setRosterQuery(this.value)"></label><label>Filter<select onchange="setRosterFilter(this.value)">${[['all','All individuals'],['active','Active'],['reserve','Reserves'],['hybrids','Hybrids'],['variants','Variants']].map(([v,n])=>`<option value="${v}" ${v===rosterFilter?'selected':''}>${n}</option>`).join('')}</select></label></div><p class="release-notice" role="status" ${releaseNotice?'':'hidden'}>${safe(releaseNotice)}</p><div id="roster-results">${rosterResults()}</div>${releaseDialog()}`}
 function showSpeciesVariants(i){rosterFilter='variants';rosterQuery=D[i].name;rosterPage=0;go('Collection')}
 function ownedSpeciesCard(d){
  const o=P.owned[d.id],stats=combatStats(d.id,o),reserveVariants=(P.reserve[d.id]||[]).filter(isRareVariant).length;
@@ -1500,7 +1770,7 @@ function fitsFootprint(u,r,c,others,minRow=0){
  return pair.every(p=>Number.isInteger(p.r)&&Number.isInteger(p.c)&&p.r>=minRow&&p.r<8&&p.c>=0&&p.c<7&&!others.some(v=>occupies(v,p.r,p.c)));
 }
 function validFormation(list=P.team){
- return teamSlots(list)<=cap()&&new Set(list.map(f=>f.i)).size===list.length&&list.every((f,i)=>P.owned[f.i]&&fitsFootprint(f,f.r,f.c,list.filter((_,j)=>j!==i),4));
+ return teamSlots(list)<=cap()&&new Set(list.map(f=>f.i)).size===list.length&&list.every((f,i)=>deployable(P.owned[f.i])&&fitsFootprint(f,f.r,f.c,list.filter((_,j)=>j!==i),4));
 }
 function formationReject(message){formationMessage=message;const el=$('formation-instruction');if(el)el.textContent=message;return false}
 const formationName=i=>P.owned[i]?.nick||D[i]?.name||'Creature';
@@ -1517,13 +1787,13 @@ function formationQuickAction(){if(!formationEditable()||!formationPicked)return
 function formationStatus(){return `<div class="formation-instructions"><span id="formation-instruction" role="status" aria-live="polite">${safe(formationInstruction())}</span><div class="formation-status-actions"><button id="formation-quick" type="button" ${formationQuickVisible()?'':'hidden'} onclick="formationQuickAction()">${formationQuickLabel()}</button><button id="formation-clear" type="button" ${formationPicked?'':'hidden'} onclick="clearFormationPick()">Cancel</button></div></div>`}
 function formationCard(i,onField){
  const o=P.owned[i],d=D[i],picked=formationPicked&&selected===i,full=teamSlots()+slotCost(i)>cap(),name=safe(formationName(i));
- return `<article class="formation-card ${isFabled(i)?'fabled-formation-card ':''}${picked?'is-picked':''}" style="--unit-rarity:${colors[d.rarity]}"><button type="button" class="formation-pick" id="formation-pick-${i}" aria-label="Select ${name}" aria-pressed="${picked}" onclick="selectUnit(${i},true)"><span class="formation-portrait">${cardBackdrop(d)}${portrait(i,o)}</span><span class="formation-name">${name}</span><small>Lv.${o.l} · ${d.role}</small>${isFabled(i)?'<span class="fabled-slot-label">Fabled · 2 slots</span>':''}${isRareVariant(o)?`<span class="formation-variant" style="--variant-color:${variantAccent(o)}">✦ ${variantLabel(o)}</span>`:''}</button>${relicSlot(i,o,true)}<button type="button" id="formation-action-${i}" class="formation-action ${onField?'send-bench':'send-field'}" aria-label="${onField?'Bench':full?'Choose replacement for':'Deploy'} ${name}" onclick="${onField?'removeDeployed':'quickDeploy'}(${i})">${onField?'↙ Bench':full?'Choose slot':'＋ Deploy'}</button></article>`
+ return `<article class="formation-card ${isFabled(i)?'fabled-formation-card ':''}${picked?'is-picked':''}" style="--unit-rarity:${colors[d.rarity]}"><button type="button" class="formation-pick" id="formation-pick-${i}" aria-label="Select ${name}" aria-pressed="${picked}" onclick="selectUnit(${i},true)"><span class="formation-portrait">${cardBackdrop(d)}${portrait(i,o)}</span><span class="formation-name">${name}</span><small>Lv.${o.l} · ${d.role}</small>${isFabled(i)?'<span class="fabled-slot-label">Fabled · 2 slots</span>':''}${isRareVariant(o)?`<span class="formation-variant" style="--variant-color:${variantAccent(o)}">✦ ${variantLabel(o)}</span>`:''}</button>${relicSlot(i,o,true)}<button type="button" id="formation-action-${i}" class="formation-action ${onField?'send-bench':'send-field'}" aria-label="${onField?'Bench':full?'Choose replacement for':'Deploy'} ${name}" onclick="${onField?'removeDeployed':'quickDeploy'}(${i})">${onField?'↙ Bench':full?'Choose slot':'＋ Deploy'}</button>${housingControls(i,o)}</article>`
 }
 function deployedCards(){
  return P.team.map(f=>formationCard(f.i,true)).join('')+Array.from({length:Math.max(0,cap()-teamSlots())},()=>'<div class="formation-empty"><span aria-hidden="true">＋</span><small>Empty slot</small></div>').join('')
 }
 function benchResults(){
- const bench=Object.keys(P.owned).map(Number).filter(i=>!formationMember(i)&&matchesSearch(D[i],benchQuery,P.owned[i])).sort((a,b)=>P.owned[b].l-P.owned[a].l||D[b].rarity-D[a].rarity||a-b);
+ const bench=Object.keys(P.owned).map(Number).filter(i=>deployable(P.owned[i])&&!formationMember(i)&&matchesSearch(D[i],benchQuery,P.owned[i])).sort((a,b)=>P.owned[b].l-P.owned[a].l||D[b].rarity-D[a].rarity||a-b);
  const max=Math.max(0,Math.ceil(bench.length/BENCH_PAGE_SIZE)-1);benchPage=Math.min(benchPage,max);
  const page=bench.slice(benchPage*BENCH_PAGE_SIZE,(benchPage+1)*BENCH_PAGE_SIZE);
  return `<div class="bench-grid">${page.map(i=>formationCard(i,false)).join('')||'<p class="bench-empty">'+(benchQuery?'No matching creatures.':'All available creatures are deployed.')+'</p>'}</div>${max?'<div class="bench-pager">'+btn('Previous','setBenchPage('+(benchPage-1)+')',benchPage===0)+'<span>'+(benchPage+1)+' / '+(max+1)+'</span>'+btn('Next','setBenchPage('+(benchPage+1)+')',benchPage>=max)+'</div>':''}`
@@ -1557,7 +1827,7 @@ function removeDeployed(i){
  P.team=P.team.filter(f=>f.i!==i);formationCommit(formationName(i)+' sent to the bench.');
 }
 function quickDeploy(i){
- if(!formationEditable()||!P.owned[i]||formationMember(i))return;
+ if(!formationEditable()||!deployable(P.owned[i])||formationMember(i))return;
  if(teamSlots()+slotCost(i)>cap()){selectUnit(i,true);return}
  const row=D[i].range>1?7:4;
  const choices=cells.filter(p=>p.r>=4&&fitsFootprint({i},p.r,p.c,P.team,4)).sort((a,b)=>Math.abs(a.r-row)-Math.abs(b.r-row)||Math.abs(a.c-3)-Math.abs(b.c-3)||a.c-b.c);
@@ -1583,12 +1853,12 @@ function cellAt(x,y){const p=cells.reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hy
 function hexDist(a,b){let r=a.r-b.r,q=a.c-Math.floor(a.r/2)-b.c+Math.floor(b.r/2);return(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2}
 function dist(a,b){if(!isFabled(a.i)&&!isFabled(b.i))return hexDist(a,b);let min=Infinity;for(const p of footprint(a))for(const q of footprint(b))min=Math.min(min,hexDist(p,q));return min}function explore(i){if(phase==='fight'||P.pending||fabledEvent()||realmActive()||fieldEncounter()||P.stage<i*4+1)return;endless=false;area=i;replay=i!==current();phase='prep';delete P.defeatReport;setup();go('Hunt')}
 function selectUnit(i,showBoard=false){
- if(!formationEditable()||!Number.isInteger(i)||!P.owned[i])return;
+ if(!formationEditable()||!Number.isInteger(i)||!deployable(P.owned[i]))return;
  selected=i;formationPicked=true;formationMessage='';playCreatureCry(i);refreshFormation();
  if(showBoard){const el=$('board'),box=el?.getBoundingClientRect?.();if(box&&typeof window.innerHeight==='number'&&(box.bottom>window.innerHeight||box.top<0))el.scrollIntoView?.({block:'center',behavior:'instant'})}
 }
 function moveFormationTo(r,c){
- if(!formationEditable()||!formationPicked||!P.owned[selected]||!Number.isInteger(r)||!Number.isInteger(c)||r<4||r>7||c<0||c>6)return false;
+ if(!formationEditable()||!formationPicked||!deployable(P.owned[selected])||!Number.isInteger(r)||!Number.isInteger(c)||r<4||r>7||c<0||c>6)return false;
  const old=formationMember(selected),occ=formationAt(r,c),name=formationName(selected);
  if(old&&occ===old){clearFormationPick();return false}
  if(occ){r=occ.r;c=occ.c}
@@ -2912,7 +3182,7 @@ function tick(){if(phase!=='fight')return;round++;const at=performance.now(),int
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
 
-function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length)return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();if(huntWide)view.scrollTop=0}
+function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length||P.team.some(f=>!deployable(P.owned[f.i])))return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();if(huntWide)view.scrollTop=0}
 function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits,u.visualHealth])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio;if(u.visualDeathDuration!=null)u.visualDeathDuration*=ratio;for(const turn of u.visualTurns||[])turn.at=now+(turn.at-now)*ratio;for(const v of Object.values(u.conditions))if(v.visibleAt>now)v.visibleAt=now+(v.visibleAt-now)*ratio}stopBattleSounds();for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
 function faster(){const previous=speed;speed=speed%3+1;if(phase==='fight'){retimeVisuals(previous,speed);clearInterval(timer);timer=setInterval(tick,650/speed);const b=$('battle-speed');if(b)b.textContent=speed+'×';updateCombatHud()}else render()}
 function reset(){if(P.pending||phase==='fight')return;phase='prep';delete P.defeatReport;round=0;logs=[];setup();render()}
@@ -3203,6 +3473,7 @@ function release(){if(P.pending&&!P.pending.result){P.pending.chosen=choice;P.pe
 function next(){if(!P.pending?.result)return;view.scrollTop=0;if(P.pending.fabled&&fabledEvent()){concludeFabledEvent();return}if(!P.pending.replay)P.stage++;const pending=P.pending;const realmDone=applyRealmRewards(pending),fieldDone=!!fieldEncounter()&&pending.fieldId===fieldEncounter().id;if(fieldDone)fieldState().active=null;P.pending=null;endless=false;area=realmActive()?.region??current();replay=!!realmActive();phase='prep';delete P.defeatReport;round=0;logs=[];choice=null;seal=0;save();setup();if(realmDone||fieldDone)go('World');else render()}
 
 migrateEconomy();
+migrateHomes();settleDuties();
 // v0.24: Fabled have a single permanent form. Refund old paid evolutions once,
 // without touching levels, bonds, relics, favorite selection, or achievement claims.
 function normalizeFabledForms(){
