@@ -1747,10 +1747,190 @@ function profilePicker(){
  if(profileSection==='favorite')return '<section class="panel profile-picker"><h3>Choose your companion</h3><p>Choose any owned individual, including reserves. Its appearance follows its evolution and variant.</p><label class="profile-filter">Search creatures<input type="search" autocomplete="off" placeholder="Name, nickname or variant…" value="'+safe(profileFavoriteQuery)+'" oninput="searchProfileFavorite(this.value)"></label><div id="profile-results">'+profileFavoriteResults()+'</div></section>';
  return '<section class="panel profile-picker"><h3>Creature portraits</h3><p>Collect a species to unlock its portrait permanently. Hatch hybrids to reveal their portraits.</p><div class="profile-portrait-controls"><label class="profile-filter">Search<input type="search" autocomplete="off" placeholder="Creature name…" value="'+safe(profilePortraitQuery)+'" oninput="searchProfilePortraits(this.value)"></label><label class="profile-filter">Show<select onchange="filterProfilePortraits(this.value)">'+[['unlocked','Unlocked'],['originals','Originals'],['hybrids','Hybrids'],['fabled','Fabled'],['all','All portraits']].filter(([v])=>v!=='fabled'||fabledCount()>0).map(([v,n])=>'<option value="'+v+'" '+(profilePortraitFilter===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="profile-results">'+profilePortraitResults()+'</div></section>';
 }
+// Profile motion is transient. Only the selected body and scene belong in the save.
+const modelDirections={idle:'Idle',down:'Front',left:'Left',right:'Right',up:'Back'};
+function modelPreview(dir,control){
+ if(!Object.hasOwn(modelDirections,dir))return;
+ const panel=control.closest('#character-creator');
+ panel.dataset.pose=dir;
+ panel.querySelector('profile-motion')?.setAttribute('pose',dir);
+ for(const button of panel.querySelectorAll('[data-pose-button]'))button.setAttribute('aria-pressed',String(button===control));
+}
+function modelFrame(ctx,img,female,dir,phase,still=false){
+ const side=dir==='left'||dir==='right',back=dir==='up',front=!side&&!back;
+ const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
+ const base=front?1026:830,scale=front ? 0.25:.287;
+ const t=phase*2*Math.PI,walk=!still&&dir!=='idle';
+ const bob=still?0:walk?6*Math.sin(t*2):0,breath=still||walk?0:Math.sin(t)*.009;
+ const hip=front?600:458;
+ ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+ ctx.save();
+ ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);
+ ctx.translate(80,234);
+ ctx.scale(dir==='left'?-scale:scale,scale);
+ ctx.translate(-mid,-base);
+ // Crop in sheet coordinates. No resampling of the underlying assets on disk.
+ const piece=(x,y,w,h)=>ctx.drawImage(img,x,y,w,h,x,y,w,h);
+ if(!walk&&!side){
+  ctx.translate(mid,hip);ctx.scale(1+breath*.6,1+breath);ctx.translate(-mid,-hip);
+  piece(mid-210,0,420,hip);
+  ctx.restore();ctx.save();
+  ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);ctx.translate(80,234);ctx.scale(scale,scale);ctx.translate(-mid,-base);
+  piece(mid-210,hip,420,base-hip+5);
+ }else if(!side){
+  const waist=front?female?570:565:404;
+  const split=front?female?620:640:female?477:500;
+  const sway=8*Math.cos(t);
+  ctx.save();ctx.translate(sway,bob);piece(mid-210,0,420,waist);ctx.restore();
+  // Isolate hands from the hip before foreshortening each leg.
+  const radius=front?(female?105:117):94;
+  for(const sign of [-1,1]){
+   const angle=t+(sign<0?Math.PI:0),lift=Math.max(0,Math.sin(angle));
+   const y=base-43*lift-13*(1+(back?1:-1)*Math.cos(angle));
+   const knee=front?790:618,shift=sign*lift*9;
+   ctx.save();
+   ctx.translate(sway,bob);
+   const arm=sign<0?mid-210:mid+radius;
+   ctx.translate(mid+sign*radius,waist);ctx.scale(1,1+.12*Math.cos(angle));ctx.translate(-mid-sign*radius,-waist);
+   piece(arm,waist-1,210-radius,split-waist+60);
+   ctx.restore();
+   for(const [a,b,xa,xb,ya,yb] of [[waist,knee,sway,shift,waist+bob,knee-24*lift],[knee,base,shift,0,knee-24*lift,y]]){
+    ctx.save();
+    ctx.transform(1,0,(xb-xa)/(b-a),(yb-ya)/(b-a),xa-a*(xb-xa)/(b-a),ya-a*(yb-ya)/(b-a));
+    const width=a===knee?145:radius;
+    piece(sign<0?mid-width:mid,a-1,width+1,b-a+6);
+    ctx.restore();
+   }
+  }
+ }else{
+  const ox=female?887:0,sy=female?16:0;
+  ctx.translate(ox,0);
+  const sprite=(x,y,w,h)=>ctx.drawImage(img,x+ox,y,w,h,x,y,w,h);
+  const poly=points=>{ctx.beginPath();points.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath()};
+  function leg(far){
+   const u=(phase+(far ? 0.5:0))%1;
+   const stride=walk?(u<.5?1-4*u:Math.cos(2*Math.PI*u)):0;
+   const lift=walk&&u>.5?-Math.sin(2*Math.PI*u):0;
+   const foot=base-62*lift,ankle=114*stride;
+   const knee=ankle*.5+lift*80+12,ky=610-34*lift+bob;
+   ctx.save();
+   if(far)ctx.filter='brightness(.68)';
+   // Two connected transforms with an identical knee anchor.
+   for(const [a,b,xa,xb,ya,yb] of [[467,610,0,knee,467+bob,ky],[610,830,knee,ankle,ky,foot]]){
+    ctx.save();const shear=(xb-xa)/(b-a),height=(yb-ya)/(b-a);
+    ctx.transform(1,0,shear,height,xa-a*shear,ya-a*height);
+    if(a===467){
+     sprite(135,467,155,144);
+     // Remove the resting hand on the original thigh.
+     ctx.fillStyle=female?'#ffb581':'#f6ad70';ctx.fillRect(188,478,63,51);
+     ctx.fillStyle='#1b2141';ctx.fillRect(184,466,68,female?11:33);
+    }else sprite(130,609,165,227);
+    ctx.restore();
+   }
+   ctx.restore();
+  }
+  function arm(far){
+   const angle=walk?(far?-1:1)*Math.cos(t)*.43:0;
+   ctx.save();ctx.translate(201,241+sy+bob);ctx.rotate(angle);ctx.translate(-201,-241-sy);
+   if(far)ctx.filter='brightness(.72)';
+   const contour=female?[[166,254],[182,233],[211,232],[226,253],[222,322],[216,351],[233,413],[233,453],[254,482],[251,521],[216,531],[199,504],[202,448],[178,373],[171,325]]:[[157,244],[174,214],[206,207],[231,229],[234,264],[229,320],[218,350],[230,451],[248,475],[248,514],[220,525],[188,515],[190,452],[165,370]];
+   poly(contour);ctx.clip();sprite(148,200,112,335);ctx.restore();
+  }
+  arm(true);leg(true);leg(false);
+  ctx.save();ctx.translate(0,bob);
+  sprite(132,25,165,445);
+  // Continue the flank and waistband behind the moving arm.
+  poly([[165,267+sy],[210,267+sy],[228,315],[224,354],[236,420],[176,420],[163,385]]);
+  const shade=ctx.createLinearGradient(165,0,226,0);
+  shade.addColorStop(0,'#9e5136');shade.addColorStop(.6,female?'#ffc08b':'#f2a463');shade.addColorStop(1,'#c47547');
+  ctx.fillStyle=shade;ctx.fill();
+  if(female){ctx.fillStyle='#161a37';ctx.fillRect(163,285,64,40)}
+  ctx.fillStyle='#181b37';ctx.fillRect(176,407,65,65);
+  ctx.restore();arm(false);
+ }
+ ctx.restore();
+}
+if(typeof window.customElements!=='undefined')customElements.define('profile-motion',class extends HTMLElement{
+ static get observedAttributes(){return ['pose']}
+ attributeChangedCallback(){if(this.isConnected&&this.ctx)this.start()}
+ connectedCallback(){
+  const canvas=document.createElement('canvas');
+  canvas.width=320;canvas.height=480;
+  this.replaceChildren(canvas);this.ctx=canvas.getContext('2d');
+  this.observer=new IntersectionObserver(entries=>{this.visible=entries[0].isIntersecting;this.start()});
+  this.observer.observe(this);
+ }
+ disconnectedCallback(){this.visible=false;this.observer?.disconnect();cancelAnimationFrame(this.tick)}
+ start(){
+  cancelAnimationFrame(this.tick);
+  if(!this.visible||!this.isConnected)return;
+  const dir=this.getAttribute('pose'),female=this.dataset.model==='female';
+  const img=dir==='idle'||dir==='down'?this.parentElement.querySelector('img'):this.turn;
+  if(!img){
+   this.turn=new Image();this.turn.onload=()=>this.start();
+   this.turn.src='assets/profile/turnaround.png';return;
+  }
+  if(!img.complete||!img.naturalWidth){
+   if(img!==this.turn&&!img.complete)img.addEventListener('load',()=>this.start(),{once:true});
+   return;
+  }
+  const stopped=habitatMotionReduced(),period=dir==='idle'?3400:960,begin=performance.now();
+  let last=-100;
+  const run=now=>{
+   if(!this.visible||!this.isConnected)return;
+   if(now-last>=32){
+    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped);
+    this.classList.add('ready');last=now;
+   }
+   if(!stopped)this.tick=requestAnimationFrame(run);
+  };
+  run(begin);
+ }
+});
+
+const characterScenes=[
+ ['woodland','Woodland Grove',0],['spirit','Spirit Hollow',3],
+ ['lagoon','Moonlit Lagoon',10],['temple','Sunfall Canyon',25]
+];
+function characterSelection(){
+ const choice=P.profile?.character;
+ return {model:choice?.model==='female'?'female':'male',
+  scene:characterScenes.find(([key,,wins])=>key===choice?.scene&&P.wins>=wins)||characterScenes[0]};
+}
+function chooseCharacter(key,value,control){
+ const {model,scene}=characterSelection();
+ if(key==='model'&&!['male','female'].includes(value))return false;
+ if(key==='scene'&&!characterScenes.some(([id,,wins])=>value===id&&P.wins>=wins))return false;
+ if(key!=='model'&&key!=='scene')return false;
+ P.profile={...P.profile,character:{model,scene:scene[0],[key]:value}};
+ save();
+ const panel=$('character-creator');
+ if(panel){
+  panel.innerHTML=characterControls(panel.dataset?.pose);
+  if(control)panel.querySelector?.('[data-option="'+value+'"]')?.focus({preventScroll:true});
+ }
+ return true;
+}
+function characterControls(pose='idle'){
+ if(!Object.hasOwn(modelDirections,pose))pose='idle';
+ const {model,scene}=characterSelection();
+ const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
+ return `<div class="character-stage" style="background-image:url('${image(scene[0])}')">
+ <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
+ <profile-motion data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
+ <span class="character-caption">${scene[1]}</span></div>
+ <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
+ <div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
+ <h4>Backgrounds</h4>
+ <div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${image(id)}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
+}
+function characterMenu(){
+ return '<details class="panel character-menu"><summary>Character Creator</summary><div id="character-creator">'+characterControls()+'</div></details>';
+}
 function profilePanel(){
  if(profileSettingsOpen)return keeperSettingsPanel();
  const p=keeperProfile(),titleCount=profileTitles().filter(t=>t.unlocked).length;
- return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><button type="button" class="profile-settings-entry" onclick="openProfileSettings()">'+uiIcon('settings','⚙','settings-gear')+'<span class="settings-entry-copy"><b>Settings</b><small>Audio and animations</small></span><span aria-hidden="true">›</span></button><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div><form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div><p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
+ return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><button type="button" class="profile-settings-entry" onclick="openProfileSettings()">'+uiIcon('settings','⚙','settings-gear')+'<span class="settings-entry-copy"><b>Settings</b><small>Audio and animations</small></span><span aria-hidden="true">›</span></button><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div><form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div>'+characterMenu()+'<p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
 }
 function openProfileSection(section){if(!['portraits','titles','favorite'].includes(section))return;profileSettingsOpen=false;profileSection=section;profileNotice='';if(tab!=='Profile'){go('Profile');return}render();jumpSection('profile-picker')}
 function refreshProfileResults(){if(tab==='Profile'&&!profileSettingsOpen)$('profile-results').innerHTML=profileSection==='titles'?profileTitleResults():profileSection==='favorite'?profileFavoriteResults():profilePortraitResults()}

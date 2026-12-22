@@ -776,6 +776,28 @@ button.primary:not(:disabled):hover,button.gold:not(:disabled):hover,.capture-pl
 @media(min-width:710px){.profile-overview{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:stretch}.profile-portrait-grid{grid-template-columns:repeat(auto-fill,minmax(107px,1fr))}.profile-favorite-list{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-title-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.masthead-profile{gap:4px}.masthead .version{font-size:9px;padding:4px 5px}.masthead .brand h1{font-size:clamp(17px,5vw,21px);letter-spacing:.025em}.profile-overview>.panel{padding:10px}.identity-banner .keeper-portrait{width:80px;flex-basis:80px}.identity-banner{gap:10px}.profile-portrait-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.profile-portrait-option{padding:6px 3px;min-height:109px}.profile-title-row{gap:6px;grid-template-columns:28px minmax(0,1fr) auto;padding:8px 6px}.title-sigil{font-size:17px}.keeper-favorite-card{gap:7px}.favorite-info .codex-symbols{gap:3px}}
 @media(prefers-reduced-motion:reduce){.profile-header-button,.profile-home-banner,.profile-portrait-option,.profile-favorite-option{transition:none!important}}
+.character-menu{margin:12px 0}
+.character-menu summary{cursor:pointer;line-height:44px;color:#ffda90;font-size:18px}
+.character-stage{height:256px;position:relative;display:grid;place-items:center;background:center/cover no-repeat;border-radius:8px;box-shadow:inset 0 0 32px #130e29a0}
+.character-stage:before{content:"";position:absolute;bottom:10px;width:88px;height:12px;border-radius:50%;background:#140d2266}
+.character-caption{position:absolute;left:6px;top:6px;padding:4px 6px;background:#150e23cd;color:#ffe4a8;border-radius:4px;font-size:11px}
+/* Display a 480 × 960 window on the original sheet. Both feet share the same baseline. */
+.character-crop{position:relative;display:block;width:120px;height:240px;overflow:hidden}
+.character-crop img{position:absolute;top:-22.5px;left:-33.5px;width:332.5px;max-width:none;height:295.5px;image-rendering:pixelated}
+.character-crop.female img{left:-179px}
+.character-pair,.character-scenes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.character-menu button{min-height:44px;min-width:0}
+.character-menu button[aria-pressed=true]{border-color:#f6c16e;color:#ffe7af;background:#472d5b}
+.character-menu h4{margin:16px 0 0}
+.character-scenes button{padding:5px 5px 9px;display:grid;gap:5px;align-content:start;font-size:14px}
+.character-scenes img{display:block;width:100%;aspect-ratio:3.2;object-fit:cover;border-radius:4px}
+.character-scenes button:disabled{opacity:.78;filter:saturate(.45)}
+@media(min-width:700px){.character-scenes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.character-stage profile-motion{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:160px;height:240px;pointer-events:none}
+.character-stage profile-motion canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.character-stage:has(profile-motion.ready) .character-crop{opacity:0}
+.model-directions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
+.character-menu .model-directions button{padding:2px;font-size:13px}
 
 /* Fabled collectible: antique silver and rose-gold frame, cold mist and a living portrait.
    All movement is transform/opacity on four small transparent texture layers. */
