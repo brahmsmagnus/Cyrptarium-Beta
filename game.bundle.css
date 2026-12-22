@@ -781,8 +781,8 @@ button.primary:not(:disabled):hover,button.gold:not(:disabled):hover,.capture-pl
 #keeper-studio button[aria-pressed=true]{background:#693a81;color:#ffe6a6}
 #keeper-studio summary{cursor:pointer;color:#ffda94;padding:15px 0 4px}
 .keeper-land{height:220px;background:center/cover no-repeat;position:relative;display:grid;place-items:center;border-radius:9px;box-shadow:inset 0 0 24px #180d27aa;overflow:hidden}
-.keeper-land:before{content:'';position:absolute;bottom:27px;width:76px;height:11px;background:#14102280;border-radius:50%}
-.keeper-land keeper-actor{height:168px;width:112px;position:relative;filter:drop-shadow(0 3px 1px #10092255)}
+.keeper-land:before{content:'';position:absolute;bottom:18px;width:74px;height:11px;background:#14102280;border-radius:50%}
+.keeper-land keeper-actor{height:192px;width:128px;position:relative;filter:drop-shadow(0 3px 1px #10092255)}
 .keeper-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
 .keeper-choices label{display:grid;gap:4px;color:#e7caaa;font-size:13px;min-width:0}
 .keeper-choices label:last-child{grid-column:1/-1}
