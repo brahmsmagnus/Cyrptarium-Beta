@@ -85,7 +85,7 @@ console.log('PASS: legacy save exact roundtrip, starter + all species portrait g
 }
 {
  const frame=session().run('keeperFrame');
- const rgba=new Uint8ClampedArray(56*84*4);
+ const rgba=new Uint8ClampedArray(112*168*4);
  for(let i=0;i<24;i++){
   const look={body:i%2,head:i%7,hair:i%12,beard:i%6,color:i%6,skin:i%5,shirt:i%10,pants:i%7,shoes:i%7};
   for(const dir of ['left','up','right','down','idle']){
@@ -95,7 +95,12 @@ console.log('PASS: legacy save exact roundtrip, starter + all species portrait g
     assert.equal(pixels.length,56*84);
     assert.match(pixels,/^\.{56}.*\.{56}$/);
     poses.add(pixels);
-    if(n===0)frame(look,dir,0,rgba);
+    if(n===0){
+     rgba.fill(0);frame(look,dir,0,rgba);
+     const rendered=new Uint32Array(rgba.buffer);
+     assert(new Set(rendered).size>65,"shaded material palette");
+     assert(!rendered.slice(0,112).some(Boolean)&&!rendered.slice(-112).some(Boolean),"render bounds");
+    }
     if(dir==='left')assert.equal(frame(look,'right',n/24),pixels.match(/.{56}/g).map(r=>[...r].reverse().join('')).join(''));
    }
    assert(poses.size>=(dir==='idle'?3:6),dir+' needs distinct poses');
