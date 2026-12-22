@@ -1769,7 +1769,7 @@ function keeperLook(){
 }
 function keeperFrame(k,direction='idle',phase=0,rgba){
  const rear=direction==='up';
- const palette={x:'211629',w:'fff5ce',g:'ffc868',b:'86472e',e:'3da89d',r:'b93749',R:'fc7152'};
+ const palette={x:'170f22',w:'e5d9c1',g:'ffc868',b:'86472e',e:'3da89d',r:'b93749',R:'fc7152'};
  function colors(keys,list){list.split(' ').forEach((c,i)=>palette[keys[i]]=c)}
  colors('dsl',['a75039 ef9960 ffce8a','bf7663 f4b699 ffe1bc','813f30 bf7045 efac6d','592b31 93503c c77c52','391f29 653632 975841'][k.skin]);
  colors('hij',['482336 87402b c6793c','221e34 393353 635779','75223a c54523 ff9334','625d82 b2b2d3 fff9ec','a45529 e89535 ffe084','401f57 843e97 e580d8'][k.color]);
@@ -1779,7 +1779,7 @@ function keeperFrame(k,direction='idle',phase=0,rgba){
  // Pixel masks use a fixed ground line. Right reuses the mirrored left profile.
  palette.m='c0b6bd';
  const side=direction==='left'||direction==='right',walking=direction!=='idle',f=k.body===1;
- const grid=Array(56*84).fill('.'),round=Math.round;
+ const grid=Array(56*84).fill('.'),round=Math.round,details=[];
  const span=(y,a,b,c)=>{
   const row=round(y)*56;
   for(let x=round(a);x<=round(b);x++)grid[row+(direction==='right'?55-x:x)]=c;
@@ -1840,6 +1840,15 @@ function keeperFrame(k,direction='idle',phase=0,rgba){
    span(ay+i,l,heel,'x');
    if(i<6)span(ay+i,l+1,heel-1,i===5?sole:i===1?'z':shadow?'u':'v');
   }
+  if(!shadow){
+   details.push([ankle*2-3,ay*2+3,'ww..ww/.uuuu./.wwww./u....u','uvz']);
+   if(!short){
+    details.push([knee*2-5,ky*2-6,'........pp/......ppp./..tttppp../.pppppp.../..qqqqq...','pqt']);
+    details.push([ankle*2-4,ay*2-8,'.....ppp/..ttpp../.ppp..../...ppp..','pqt']);
+   }
+  }
+  if(!shadow&&high)stamp(ankle-2,ay-2,'LLggL/BuLvu/LLggL');
+  if(!shadow&&!short)stamp(knee-2,ky-1,'pttqp/tqqqp/qpqpp/.ppp');
   if(!rear)span(bottom-2,toe+1,toe+3,'z');
   if(k.shoes===4||k.shoes===6)span(ay-2,ankle-1,ankle+2,k.shoes===4?'g':'z');
  }
@@ -1860,8 +1869,18 @@ function keeperFrame(k,direction='idle',phase=0,rgba){
   }
   oval(x,y, f?3:4,3,'x');oval(x,y+1,f?2:3,3,shadow?'a':'b');
   span(y-1,x-1,x+1,'c');
+  if(!shadow&&k.shirt!==4){
+   stamp(x-3,y-2,'..ggg./.gcccb/gcbbbaa/bbbbbba/.aaaba./..aga');
+   stamp(x-1,y,'gGg/gVg/.g');
+  }
+  if(!shadow)stamp(hand-2,hy-5,'LLLLL/BgLgB/BLLLB/ggggg');
   oval(hand,hy+1,2,3,'x');oval(hand,hy+1,1,2,shadow?'s':'l');
-  span(hy-2,hand-2,hand+2,k.shirt===4?'r':'m');
+  span(hy-2,hand-2,hand+2,k.shirt===4?'r':'L');
+  box(hand-1,hy-1,3,3,shadow?'s':'l');
+  if(!shadow){
+   stamp(hand-2,hy,'xllls/xslls/xslls/.dsd');
+   if(!shortSleeve)details.push([elbow*2-5,ey*2-3,'.....aaaaa/...aaaabb./..cccbbaaa/.baaaaa.../....cc....','abc']);
+  }
  }
  function torso(){
   const y=shoulder-3;
@@ -1887,6 +1906,21 @@ function keeperFrame(k,direction='idle',phase=0,rgba){
     if(!side)for(const d of [-1,1])span(y+19+i,cx+d*7-2,cx+d*7+2,'b');
    }
   }
+  if(!side){
+   stamp(cx-8,y+17,'BBBBBBBBBBBBBBBBB/LLLLLLgGGGgLLLLLL/BgBBgBgLVLgBgBBgB/BBBBBBgggggBBBBBB');
+   if(!rear)stamp(cx+4,y+18,'BBBBB/LgggL/LLgLL/BLLLB/.BBB');
+   if(jacket){
+    for(let n=3;n<=16;n++){
+     if(!rear){
+      span(y+n,cx-5,cx-5,n%3?'L':'g');
+      span(y+n,cx+5,cx+5,n%3?'L':'g');
+      const strap=cx+5-round((n-3)*.76);
+      span(y+n,strap-1,strap+1,'B');span(y+n,strap,strap,'L');
+     }
+    }
+    if(!rear)stamp(cx-1,y+7,'.gGg./gAVAg/GLMLG/gAVAg/.gGg');
+   }
+  }else stamp(cx-6,y+17,'BBBBBBBBBBBB/LLgLLLLLLLLL/BBBBBBBBBBBB');
   if(side){
    if(k.shirt===2)stamp(cx-7,y+1,'rrrrrr/RRrrr/rrr/rr');
    if(k.shirt===5)stamp(cx+4,y,'aaaa/bbbaa/bbba/aba/aa');
@@ -1962,7 +1996,7 @@ function keeperFrame(k,direction='idle',phase=0,rgba){
   }
   if(style!==4){
    for(let i=-10;i<=(rear?6:side?5:1);i++){
-    const r=i< -7?15+i:i>2?11-i:9;
+    const r=i< -6?round(Math.sqrt(110-i*i)):i>2?11-i:9;
     let l=x-r,end=x+r;
     if(style===9){l=x-2;end=x+2;if(i> -4&&!rear)break}
     if(!rear&&i>=-5){
@@ -1977,7 +2011,7 @@ function keeperFrame(k,direction='idle',phase=0,rgba){
     if(i===-7)span(y+i,l+1,l+3,'j');
     if(i> -6&&style!==9)span(y+i,end-2,end-1,'h');
    }
-   if(!rear&&(style===0||style===6))stamp(x-10,y-7,'...jjiiiii/..ijiiiih/.iiiiihh/xiiihh/xhhh');
+   if(!rear&&(style===0||style===6))stamp(x-10,y-8,'....ijjjiiii/...ijjiiiii/..ijiiihhi/.iiiihh.h/xiiihh/xihh/.h');
    if(!rear&&style===2)stamp(x-7,y-6,'hhihihihihihih');
    if(style===7)for(let i=-7;i<=7;i+=4){oval(x+i,y-6,3,3,'h');oval(x+i,y-7,2,2,'i');span(y-8,x+i-1,x+i,'j')}
    if(style===9)stamp(x-4,y-11,'..x..x/.xiixiix/xijijijix/xiiiiiiix');
@@ -1999,11 +2033,114 @@ function keeperFrame(k,direction='idle',phase=0,rgba){
  head();
  if(rear)locks();
  if(!rgba)return grid.join('');
- const ink={};
- for(const [key,value] of Object.entries(palette)){
-  const rgb=parseInt(value,16);ink[key]=[rgb>>16,(rgb>>8)&255,rgb&255,255];
+ // Build the final 112 × 168 sprite in local coordinates. Keep the gait in
+ // the original joint space, then resolve edges, embroidery and light at 2x.
+ rgba.fill(0);
+ const pixels=Array(112*168).fill('.');
+ const put=(x,y,key)=>{if(x>=0&&x<112&&y>=0&&y<168)pixels[y*112+x]=key};
+ for(let i=0;i<grid.length;i++){
+  const key=grid[i],x=(i%56)*2,y=Math.floor(i/56)*2;
+  const n=grid[i-56],s=grid[i+56],w=grid[i-1],e=grid[i+1];
+  const corner=(a,b)=>n!==s&&w!==e&&a===b&&a?a:key;
+  put(x,y,corner(n,w));put(x+1,y,corner(n,e));
+  put(x,y+1,corner(s,w));put(x+1,y+1,corner(s,e));
  }
- grid.forEach((key,i)=>{if(key!=='.')rgba.set(ink[key],4*i)});
+ const flip=direction==='right';
+ const fine=(x,y,c)=>put(flip?111-x:x,y,c);
+ function motif(x,y,pattern){
+  pattern.split('/').forEach((row,j)=>[...row].forEach((c,i)=>{if(c!=='.')fine(x+i,y+j,c)}));
+ }
+ if(!rear&&!side){
+  const top=(shoulder-3)*2;
+  if(jacket){
+   for(let n=0;n<12;n++){
+    const a=cx*2-7+n,b=top+13+n;
+    details.push([a,b,'mmm/mm./w..','wm']);
+   }
+  }
+  if(k.shirt!==2){
+   motif(cx*2-8,top,'xxdddsssssssssxxx/ahxxddsssssssxxha/baahxxddsssxxhaab/cbaaahxxdxxhaaabc/..cbaaahxhaaabc../....cbbaaabbc..../.......gGg.......');
+  }
+ }
+ for(const [x,y,art,mask] of details){
+  art.split('/').forEach((row,j)=>[...row].forEach((c,i)=>{
+   const old=pixels[(y+j)*112+(flip?111-x-i:x+i)];
+   if(c!=='.'&&mask.includes(old))fine(x+i,y+j,c);
+  }));
+ }
+ const X=hx*2,Y=hy*2;
+ if(!rear){
+  for(const offset of side?[-10]:[-8,8]){
+   const x=X+offset;
+   for(let j=-5;j<=4;j++)for(let i=-3;i<=3;i++)fine(x+i,Y+j,j===-5?'s':'l');
+   const lash=phase>.91&&phase<.97;
+   motif(x-3,Y-5,offset<0?'hhhhh../....hh.':'..hhhhh/.hh....');
+   motif(x-3,Y-2,lash?'......./......./......./xxxxxx.':'..hhh../.xxxxx./xwWExw./.wEexw./..eeex./..sss..');
+  }
+  if(!side)motif(X-2,Y+3,'..s../..s../.sdl./..ll.');
+  if(!k.beard){
+   if(side)motif(X-15,Y+9,'slll/rrdl/llsl');
+   else motif(X-4,Y+9,'lllllllll/ldllllldl/llsdddsll/lllslslll');
+  }
+ }
+ // Directional strands, rooted at the crown. Clip all strokes to hair.
+ if(style!==4){
+  for(let j=-22;j<38;j++)for(let i=-31;i<=31;i++){
+   const x=X+i,y=Y+j;
+   const key=pixels[y*112+(flip?111-x:x)];
+   if(!'hij'.includes(key)||!key)continue;
+   const strand=i+Math.round(3*Math.sin((j+i*.21)*.22)+j*(rear ? .08 : .43));
+   const band=(strand+100)%7;
+   if(band===0&&j<6&&key!=='h')fine(x,y,'h');
+   if(band===2&&j< -4+(strand%4)&&j>-16+(strand%3)&&key!=='h')fine(x,y,'j');
+   if(band===3&&j>-15&&j<-12&&i<9)fine(x,y,'J');
+  }
+ }
+ if(style!==4&&style!==9&&!rear){
+  if(style!==2&&style!==7){
+   motif(X-14,Y-14,'......iiijjjiii/....iiijjiiiih/..iijjiiiihhh/.iijiiiihhhi/ijiiihhhh.h/iiihhh...h/iihh/hh');
+   if(!side)motif(X+6,Y-12,'iiijji/.iiijii/..iiijii/...hiijii/....hiiih/.....hiih/......hih/.......hh/........h');
+  }
+  if(side)motif(X+3,Y+5,'gGg/gVg/.g');
+ }
+ // Light falls from above left. Ramps vary with material and distance
+ // to the seam, avoiding screen-space noise on moving limbs.
+ Object.assign(palette,{W:'fffefa',E:'62b6a7',J:palette.j,G:'fff3a9',B:'583343',L:'aa653b',V:'b393ff',A:'684597',M:'f6eaff'});
+ const groups=['dsl','hijJ','abc','pqt','uvz','BLgG','AVM','rR','wm'];
+ const family={},ink={};
+ for(const group of groups)for(const c of group)family[c]=group;
+ for(const [key,value] of Object.entries(palette)){
+  const rgb=parseInt(value,16);ink[key]=[rgb>>16,(rgb>>8)&255,rgb&255];
+ }
+ const same=(a,b)=>a===b||family[a]&&family[a]===family[b];
+ for(let i=0;i<pixels.length;i++){
+  const c=pixels[i];if(c==='.')continue;
+  const color=ink[c],j=4*i;
+  const left=pixels[i-1],top=pixels[i-112],bottom=pixels[i+112],right=pixels[i+1];
+  let light=0;
+  if(c!=='x'){
+   if(!same(c,top))light+=22;
+   if(!same(c,left))light+=14;
+   if(!same(c,right))light-=21;
+   if(!same(c,bottom))light-=27;
+   if(!same(c,pixels[i+2]))light-=10;
+   if(!same(c,pixels[i+224]))light-=8;
+   if(same(c,pixels[i-1])&&!same(c,pixels[i-2]))light+=13;
+   if(c==='J'||c==='G')light+=47;
+   if(c==='i'||c==='j')light-=Math.max(0,Math.floor(i/112)-Y+9)*1.2;
+   if('abcqpvt'.includes(c)){
+    const row=Math.floor(i/112),col=i%112;
+    const weave=(col+row)%3===0?4:-3;
+    light+=weave+Math.round(9*Math.sin(.52*col+.18*row));
+   }
+  }
+  if('dsl'.includes(c))light*=.55;
+  const shadow=light<0?Math.max(.42,1+light/108):1;
+  rgba[j]=color[0]*shadow+Math.max(0,light);
+  rgba[j+1]=color[1]*shadow+Math.max(0,light)*.91;
+  rgba[j+2]=color[2]*(shadow*.8+.2)+Math.max(0,light)*.8;
+  rgba[j+3]=255;
+ }
 
 }
 function keeperArt(k,direction='idle'){
@@ -2012,7 +2149,7 @@ function keeperArt(k,direction='idle'){
 if(typeof window.customElements!=='undefined')customElements.define('keeper-actor',class extends HTMLElement{
  connectedCallback(){
   const canvas=document.createElement('canvas');
-  canvas.width=56;canvas.height=84;this.replaceChildren(canvas);
+  canvas.width=112;canvas.height=168;this.replaceChildren(canvas);
   const ctx=canvas.getContext('2d'),look=keeperLook(),dir=this.dataset.direction;
   const count=dir==='idle'?60:24,period=dir==='idle'?3600:960;
   const cache=[],start=performance.now(),paused=habitatMotionReduced();
@@ -2021,7 +2158,7 @@ if(typeof window.customElements!=='undefined')customElements.define('keeper-acto
    const index=paused?0:Math.floor(Math.max(0,now-start)%period/period*count);
    if(index!==last&&!document.hidden){
     if(!cache[index]){
-     const frame=ctx.createImageData(56,84);
+     const frame=ctx.createImageData(112,168);
      keeperFrame(look,dir,index/count,frame.data);
      cache[index]=frame;
     }
