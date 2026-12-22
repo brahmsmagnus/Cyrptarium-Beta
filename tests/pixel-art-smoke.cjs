@@ -42,9 +42,9 @@ for(const p of paths){
 }
 assert.equal(hashes.size,paths.length);assert(total<24000000,'keep refreshed art under 24 MB');
 const s=session(null,true),r=s.run,seed=JSON.parse(s.saved.get('cryptarium-beta-standalone'));
-for(const p of paths)assert.equal(r('pixelArtUrl('+JSON.stringify(p)+')'),p+'?v='+(/^assets\/(habitats|arenas)\//.test(p)||p==='assets/fabled/wendigo-arena.webp'?'035hd':p.includes('nursery/eggs/')?'036rune':'034pixel'));
+for(const p of paths)assert.equal(r('pixelArtUrl('+JSON.stringify(p)+')'),p+'?v='+(p.startsWith('assets/habitats/')?'057totem':/^assets\/(habitats|arenas)\//.test(p)||p==='assets/fabled/wendigo-arena.webp'?'035hd':p.includes('nursery/eggs/')?'036rune':'034pixel'));
 for(const p of ['assets/living/00.webp','assets/evolved/00-1.webp','assets/biomes/00.webp','assets/brand/cryptarium-emblem.webp','assets/fabled/card-mist.webp','assets/hybrids/39-0.webp'])assert.equal(r('pixelArtUrl('+JSON.stringify(p)+')'),p);
-for(const [preview,re] of [['shop',/shop\/caravan\.webp\?v=034pixel/],['care',/care\/enclosures\/(woodland|spirit|lagoon|temple)\.webp\?v=034pixel/],['habitats',/habitats\/\w+-\d\.webp\?v=035hd/],['nursery',/nursery\/eggs\/\w+\.webp\?v=036rune/]]){
+for(const [preview,re] of [['shop',/shop\/caravan\.webp\?v=034pixel/],['care',/care\/enclosures\/(woodland|spirit|lagoon|temple)\.webp\?v=034pixel/],['habitats',/habitats\/\w+-\d\.webp\?v=057totem/],['nursery',/nursery\/eggs\/\w+\.webp\?v=036rune/]]){
  const p=session(seed,true,null,preview);
  assert.match(p.elements.view.innerHTML,re,preview);
  assert.deepEqual(JSON.parse(p.saved.get('cryptarium-beta-standalone')),seed,preview+' must not change real save');
