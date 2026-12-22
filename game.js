@@ -1747,6 +1747,171 @@ function profilePicker(){
  if(profileSection==='favorite')return '<section class="panel profile-picker"><h3>Choose your companion</h3><p>Choose any owned individual, including reserves. Its appearance follows its evolution and variant.</p><label class="profile-filter">Search creatures<input type="search" autocomplete="off" placeholder="Name, nickname or variant…" value="'+safe(profileFavoriteQuery)+'" oninput="searchProfileFavorite(this.value)"></label><div id="profile-results">'+profileFavoriteResults()+'</div></section>';
  return '<section class="panel profile-picker"><h3>Creature portraits</h3><p>Collect a species to unlock its portrait permanently. Hatch hybrids to reveal their portraits.</p><div class="profile-portrait-controls"><label class="profile-filter">Search<input type="search" autocomplete="off" placeholder="Creature name…" value="'+safe(profilePortraitQuery)+'" oninput="searchProfilePortraits(this.value)"></label><label class="profile-filter">Show<select onchange="filterProfilePortraits(this.value)">'+[['unlocked','Unlocked'],['originals','Originals'],['hybrids','Hybrids'],['fabled','Fabled'],['all','All portraits']].filter(([v])=>v!=='fabled'||fabledCount()>0).map(([v,n])=>'<option value="'+v+'" '+(profilePortraitFilter===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="profile-results">'+profilePortraitResults()+'</div></section>';
 }
+// Profile motion is transient. Only the selected body and scene belong in the save.
+const modelDirections={idle:'Idle',down:'Front',left:'Left',right:'Right',up:'Back'};
+function modelPreview(dir,control){
+ if(!Object.hasOwn(modelDirections,dir))return;
+ const panel=control.closest('#character-creator');
+ panel.dataset.pose=dir;
+ panel.querySelector('profile-motion')?.setAttribute('pose',dir);
+ for(const button of panel.querySelectorAll('[data-pose-button]'))button.setAttribute('aria-pressed',String(button===control));
+}
+function modelFrame(ctx,img,female,dir,phase,still=false){
+ const side=dir==='left'||dir==='right',back=dir==='up',front=!side&&!back;
+ const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
+ const base=front?1026:830,scale=front ? 0.25:.287;
+ const t=phase*2*Math.PI,walk=!still&&dir!=='idle';
+ const bob=still?0:walk?6*Math.sin(t*2):0,breath=still||walk?0:Math.sin(t)*.009;
+ const hip=front?600:458;
+ ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
+ ctx.save();
+ ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);
+ ctx.translate(80,234);
+ ctx.scale(dir==='left'?-scale:scale,scale);
+ ctx.translate(-mid,-base);
+ // Crop in sheet coordinates. No resampling of the underlying assets on disk.
+ const piece=(x,y,w,h)=>ctx.drawImage(img,x,y,w,h,x,y,w,h);
+ if(!walk&&!side){
+  ctx.translate(mid,hip);ctx.scale(1+breath*.6,1+breath);ctx.translate(-mid,-hip);
+  piece(mid-210,0,420,hip);
+  ctx.restore();ctx.save();
+  ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);ctx.translate(80,234);ctx.scale(scale,scale);ctx.translate(-mid,-base);
+  piece(mid-210,hip,420,base-hip+5);
+ }else if(!side){
+  const waist=front?female?570:565:404;
+  const split=front?female?620:640:female?477:500;
+  const sway=8*Math.cos(t);
+  ctx.save();ctx.translate(sway,bob);piece(mid-210,0,420,waist);ctx.restore();
+  // Isolate hands from the hip before foreshortening each leg.
+  const radius=front?(female?105:117):94;
+  for(const sign of [-1,1]){
+   const angle=t+(sign<0?Math.PI:0),lift=Math.max(0,Math.sin(angle));
+   const y=base-43*lift-13*(1+(back?1:-1)*Math.cos(angle));
+   const knee=front?790:618,shift=sign*lift*9;
+   ctx.save();
+   ctx.translate(sway,bob);
+   const arm=sign<0?mid-210:mid+radius;
+   ctx.translate(mid+sign*radius,waist);ctx.scale(1,1+.12*Math.cos(angle));ctx.translate(-mid-sign*radius,-waist);
+   piece(arm,waist-1,210-radius,split-waist+60);
+   ctx.restore();
+   for(const [a,b,xa,xb,ya,yb] of [[waist,knee,sway,shift,waist+bob,knee-24*lift],[knee,base,shift,0,knee-24*lift,y]]){
+    ctx.save();
+    ctx.transform(1,0,(xb-xa)/(b-a),(yb-ya)/(b-a),xa-a*(xb-xa)/(b-a),ya-a*(yb-ya)/(b-a));
+    const width=a===knee?145:radius;
+    piece(sign<0?mid-width:mid,a-1,width+1,b-a+6);
+    ctx.restore();
+   }
+  }
+ }else{
+  const ox=female?887:0,sy=female?16:0;
+  ctx.translate(ox,0);
+  const sprite=(x,y,w,h)=>ctx.drawImage(img,x+ox,y,w,h,x,y,w,h);
+  const poly=points=>{ctx.beginPath();points.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath()};
+  const paint=(color,points)=>{poly(points);ctx.fillStyle=color;ctx.fill()};
+  function leg(far){
+   const u=(phase+(far ? 0.5:0))%1;
+   const stride=walk?(u<.5?1-4*u:Math.cos(2*Math.PI*u)):0;
+   const lift=walk&&u>.5?-Math.sin(2*Math.PI*u):0;
+   const foot=base-62*lift,ankle=114*stride;
+   const knee=ankle*.5+lift*80+12,ky=610-34*lift+bob;
+   ctx.save();
+   if(far)ctx.filter='brightness(.68)';
+   // Two connected transforms with an identical knee anchor.
+   for(const [a,b,xa,xb,ya,yb] of [[467,610,0,knee,467+bob,ky],[610,830,knee,ankle,ky,foot]]){
+    ctx.save();const shear=(xb-xa)/(b-a),height=(yb-ya)/(b-a);
+    ctx.transform(1,0,shear,height,xa-a*shear,ya-a*height);
+    if(a===467){
+     sprite(135,467,155,144);
+     // Remove the resting hand on the original thigh.
+     ctx.fillStyle=female?'#ffb581':'#f6ad70';ctx.fillRect(188,478,63,51);
+     ctx.fillStyle='#1b2141';ctx.fillRect(184,466,68,female?11:33);
+    }else sprite(130,609,165,227);
+    ctx.restore();
+   }
+   ctx.restore();
+  }
+  function arm(far){
+   const angle=walk?(far?-1:1)*Math.cos(t)*.43:0;
+   ctx.save();ctx.translate(201,241+sy+bob);ctx.rotate(angle);ctx.translate(-201,-241-sy);
+   if(far){
+    // A shaded, outlined arm stays matte even where canvas filters are unavailable.
+    const edge=female?[[169,249],[218,248],[221,334],[217,354],[232,408],[232,454],[251,481],[251,519],[238,531],[211,530],[198,517],[198,468],[180,395],[170,343]]:
+     [[158,237],[225,232],[228,323],[216,348],[229,393],[229,454],[248,475],[248,512],[234,523],[202,523],[187,510],[187,456],[163,368]];
+    paint('#221016',edge);
+    poly(edge);ctx.clip();
+    paint('#a95c39',[[168,258],[214,259],[209,352],[222,398],[222,455],[241,478],[241,507],[232,517],[206,517],[195,505],[194,457],[169,360]]);
+    paint('#d38450',[[183,354],[208,357],[220,404],[220,460],[239,481],[237,502],[225,502],[222,491],[206,490],[207,455],[188,391]]);
+    for(const x of [207,219,231])paint('#6e3429',[[x,498],[x+4,498],[x+6,519],[x,519]]);
+    poly(edge);ctx.lineWidth=10;ctx.strokeStyle="#221016";ctx.stroke();
+    ctx.restore();return;
+   }
+
+   const contour=female?[[166,254],[182,233],[211,232],[226,253],[222,322],[216,351],[233,413],[233,453],[254,482],[251,521],[216,531],[199,504],[202,448],[178,373],[171,325]]:[[157,244],[174,214],[206,207],[231,229],[234,264],[229,320],[218,350],[230,451],[248,475],[248,514],[220,525],[188,515],[190,452],[165,370]];
+   poly(contour);ctx.clip();sprite(148,200,112,335);ctx.restore();
+  }
+  arm(true);leg(true);leg(false);
+  ctx.save();ctx.translate(0,bob);
+  // Replace the baked-in arm with a continuous back contour. Leave the
+  // chest, abdomen and hip silhouette from the turnaround visible.
+  ctx.save();
+  poly([[132,25],[297,25],[297,470],[236,470],[236,378],[229,356],[237,289],[226,225+sy],[132,225+sy]]);
+  ctx.clip();sprite(132,25,165,445);ctx.restore();
+  const top=225+sy;
+  paint('#170e16',[[156,top-1],[236,top-1],[240,283],[232,352],[243,421],[242,470],[163,470],[155,450],[155,422],[170,391],[170,355],[148,277],[148,top+12]]);
+  paint('#c87848',[[161,top-2],[230,top-2],[240,285],[233,355],[243,419],[170,409],[177,384],[177,351],[155,272],[155,top+12]]);
+  paint(female?'#f3a56e':'#ee9c62',[[174,top],[231,top],[239,286],[231,355],[242,419],[201,411],[190,386],[192,349],[174,301]]);
+  paint('#ad5938',[[158,267],[187,277],[207,271],[189,296],[175,292],[178,321]]);
+  paint('#ffb77b',[[202,345],[226,331],[233,334],[229,360],[236,396],[219,389],[218,366]]);
+  if(female){
+   paint('#11142c',[[154,top-1],[236,top-1],[244,324],[169,324],[154,277]]);
+   paint('#242949',[[160,top],[233,top],[239,310],[174,309],[160,275]]);
+  }
+  const belt=female?392:382;
+  paint('#11142c',[[172,belt],[242,belt+15],[242,470],[166,470],[160,449],[160,425]]);
+  paint('#222849',[[174,belt+9],[241,belt+23],[241,470],[170,470],[163,449],[163,427]]);
+  paint('#191e3c',[[169,belt+18],[179,belt+36],[181,452],[194,470],[167,470],[161,444],[161,429]]);
+  ctx.restore();arm(false);
+ }
+ ctx.restore();
+}
+if(typeof window.customElements!=='undefined')customElements.define('profile-motion',class extends HTMLElement{
+ static get observedAttributes(){return ['pose']}
+ attributeChangedCallback(){if(this.isConnected&&this.ctx)this.start()}
+ connectedCallback(){
+  const canvas=document.createElement('canvas');
+  canvas.width=320;canvas.height=480;
+  this.replaceChildren(canvas);this.ctx=canvas.getContext('2d');
+  this.observer=new IntersectionObserver(entries=>{this.visible=entries[0].isIntersecting;this.start()});
+  this.observer.observe(this);
+ }
+ disconnectedCallback(){this.visible=false;this.observer?.disconnect();cancelAnimationFrame(this.tick)}
+ start(){
+  cancelAnimationFrame(this.tick);
+  if(!this.visible||!this.isConnected)return;
+  const dir=this.getAttribute('pose'),female=this.dataset.model==='female';
+  const img=dir==='idle'||dir==='down'?this.parentElement.querySelector('img'):this.turn;
+  if(!img){
+   this.turn=new Image();this.turn.onload=()=>this.start();
+   this.turn.src='assets/profile/turnaround.png';return;
+  }
+  if(!img.complete||!img.naturalWidth){
+   if(img!==this.turn&&!img.complete)img.addEventListener('load',()=>this.start(),{once:true});
+   return;
+  }
+  const stopped=habitatMotionReduced(),period=dir==='idle'?3400:960,begin=performance.now();
+  let last=-100;
+  const run=now=>{
+   if(!this.visible||!this.isConnected)return;
+   if(now-last>=32){
+    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped);
+    this.classList.add('ready');last=now;
+   }
+   if(!stopped)this.tick=requestAnimationFrame(run);
+  };
+  run(begin);
+ }
+});
+
 const characterScenes=[
  ['woodland','Woodland Grove',0],['spirit','Spirit Hollow',3],
  ['lagoon','Moonlit Lagoon',10],['temple','Sunfall Canyon',25]
@@ -1765,17 +1930,20 @@ function chooseCharacter(key,value,control){
  save();
  const panel=$('character-creator');
  if(panel){
-  panel.innerHTML=characterControls();
+  panel.innerHTML=characterControls(panel.dataset?.pose);
   if(control)panel.querySelector?.('[data-option="'+value+'"]')?.focus({preventScroll:true});
  }
  return true;
 }
-function characterControls(){
+function characterControls(pose='idle'){
+ if(!Object.hasOwn(modelDirections,pose))pose='idle';
  const {model,scene}=characterSelection();
  const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
  return `<div class="character-stage" style="background-image:url('${image(scene[0])}')">
  <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
+ <profile-motion data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
+ <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
  <div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
  <h4>Backgrounds</h4>
  <div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${image(id)}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;

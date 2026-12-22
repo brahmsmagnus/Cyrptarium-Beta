@@ -34,12 +34,12 @@ run('let released=P.owned[4].uid;go("Collection");requestRelease(released);confi
 run('setFavoriteCreature(P.owned[0].uid);setFavoriteCreature(null)');assert.equal(run('keeperProfile().favorite'),null);
 run('P.profile={name:"",avatar:999,title:"invalid",favoriteUid:999};go("Profile")');assert.equal(run('keeperProfile().name'),'Keeper');assert.equal(run('keeperProfile().avatar'),null);assert.equal(run('keeperProfile().titleId'),run('PROFILE_DEFAULT_TITLE'));assert.equal(run('keeperProfile().favorite'),null);
 run('openProfileSection("portraits");filterProfilePortraits("all");searchProfilePortraits("");setProfilePage("portraits",1000)');assert.equal(run("profilePortraitPage"),25);assert.match(s.elements["profile-results"].innerHTML,/26 \/ 26/);
-assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=071models/);
+assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=072motion/);
 console.log('PASS: legacy save exact roundtrip, starter + all species portrait gates, failed/successful capture, mix/egg/hatch secrecy, 33 milestone titles and independent Essence reward, name validation/escaping, favorite UID/variant/evolution/swap/reload, release retention and stale slot safety.');
 const identity={name:'Brahms',avatar:0,favoriteUid:original.owned[0].uid};
 const previous=session({...original,profile:{...identity,look:{body:1,hair:4,scene:1}}});
 previous.run("go('Profile');save()");
-assert.doesNotMatch(previous.elements.view.innerHTML,/Player sprite|Customize character|Movement preview/);
+assert.doesNotMatch(previous.elements.view.innerHTML,/Player sprite|Customize character/);
 const migrated=JSON.parse(previous.saved.get('cryptarium-beta-standalone'));
 assert.deepEqual(migrated.profile,identity);
 assert.deepEqual(migrated.owned,original.owned);
@@ -64,4 +64,25 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert.equal(reload.run("characterSelection().scene[0]"),'temple');
  assert.equal(reload.run("P.wins=0;characterSelection().scene[0]"),'woodland');
  console.log('PASS: two models, four background gates and persistence');
+}
+{
+ const test=session(),draw=test.run('modelFrame');
+ const calls=[],ctx=new Proxy({canvas:{width:320,height:480}},{
+  get:(target,key)=>target[key]||((...args)=>calls.push([key,...args]))
+ });
+ function frame(female,dir,phase,still){
+  calls.length=0;
+  draw(ctx,{},female,dir,phase,still);
+  assert.equal(calls.filter(x=>x[0]==='save').length,calls.filter(x=>x[0]==='restore').length);
+  assert(calls.some(x=>x[0]==='drawImage'));
+  return JSON.stringify(calls);
+ }
+ for(const female of [true,false])for(const dir of ['idle','left','right','up','down']){
+  const html=test.run("characterControls('"+dir+"')");
+  assert(html.includes('pose="'+dir+'"'));
+  assert.equal(html.match(/data-pose-button/g).length,5);
+  assert.notEqual(frame(female,dir,0,false),frame(female,dir,.25,false));
+  assert.equal(frame(female,dir,0,true),frame(female,dir,.25,true));
+ }
+ console.log('PASS: both models move in five previews and respect paused motion');
 }
