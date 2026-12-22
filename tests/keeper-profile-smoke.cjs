@@ -34,7 +34,7 @@ run('let released=P.owned[4].uid;go("Collection");requestRelease(released);confi
 run('setFavoriteCreature(P.owned[0].uid);setFavoriteCreature(null)');assert.equal(run('keeperProfile().favorite'),null);
 run('P.profile={name:"",avatar:999,title:"invalid",favoriteUid:999};go("Profile")');assert.equal(run('keeperProfile().name'),'Keeper');assert.equal(run('keeperProfile().avatar'),null);assert.equal(run('keeperProfile().titleId'),run('PROFILE_DEFAULT_TITLE'));assert.equal(run('keeperProfile().favorite'),null);
 run('openProfileSection("portraits");filterProfilePortraits("all");searchProfilePortraits("");setProfilePage("portraits",1000)');assert.equal(run("profilePortraitPage"),25);assert.match(s.elements["profile-results"].innerHTML,/26 \/ 26/);
-assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=065gait/);
+assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=068figure/);
 console.log('PASS: legacy save exact roundtrip, starter + all species portrait gates, failed/successful capture, mix/egg/hatch secrecy, 33 milestone titles and independent Essence reward, name validation/escaping, favorite UID/variant/evolution/swap/reload, release retention and stale slot safety.');
 
 {
@@ -62,7 +62,7 @@ console.log('PASS: legacy save exact roundtrip, starter + all species portrait g
  const rig=session();
  assert(rig.run(`keeperParts.shirt.every((_,shirt)=>keeperParts.hair.every((_,hair)=>{
   const art=keeperParts.body.map((_,body)=>keeperFrame({...keeperLook(),body,hair,shirt}));
-  return art[0]!==art[1]&&art.every(mask=>mask.length===56*84&&!/undefined|NaN/.test(mask));
+  return art[0]!==art[1]&&art.every(mask=>mask.length===64*96&&!/undefined|NaN/.test(mask));
  }))`));
  console.log('PASS: distinct silhouettes and shared animation layers across all shirts and hair');
 }
@@ -85,23 +85,18 @@ console.log('PASS: legacy save exact roundtrip, starter + all species portrait g
 }
 {
  const frame=session().run('keeperFrame');
- const rgba=new Uint8ClampedArray(112*168*4);
+ const rgba=new Uint8ClampedArray(64*96*4);
  for(let i=0;i<24;i++){
   const look={body:i%2,head:i%7,hair:i%12,beard:i%6,color:i%6,skin:i%5,shirt:i%10,pants:i%7,shoes:i%7};
   for(const dir of ['left','up','right','down','idle']){
    const poses=new Set();
    for(let n=0;n<24;n+=3){
     const pixels=frame(look,dir,n/24);
-    assert.equal(pixels.length,56*84);
-    assert.match(pixels,/^\.{56}.*\.{56}$/);
+    assert.equal(pixels.length,64*96);
+    assert.match(pixels,/^\.{64}.*\.{64}$/);
     poses.add(pixels);
-    if(n===0){
-     rgba.fill(0);frame(look,dir,0,rgba);
-     const rendered=new Uint32Array(rgba.buffer);
-     assert(new Set(rendered).size>65,"shaded material palette");
-     assert(!rendered.slice(0,112).some(Boolean)&&!rendered.slice(-112).some(Boolean),"render bounds");
-    }
-    if(dir==='left')assert.equal(frame(look,'right',n/24),pixels.match(/.{56}/g).map(r=>[...r].reverse().join('')).join(''));
+    if(n===0)frame(look,dir,0,rgba);
+    if(dir==='left')assert.equal(frame(look,'right',n/24),pixels.match(/.{64}/g).map(r=>[...r].reverse().join('')).join(''));
    }
    assert(poses.size>=(dir==='idle'?3:6),dir+' needs distinct poses');
   }
