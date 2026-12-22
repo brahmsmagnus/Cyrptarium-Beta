@@ -6,6 +6,7 @@ for(let j=0;j<4;j++){
  run('openHabitat('+j+')');
  const html=s.elements.view.innerHTML;
  assert.match(html,/valley-atlas.webp/);
+ assert(html.includes(run("TRAINING_GROUNDS["+j+"]")));assert.match(html,/training-grounds.webp/);
  assert.match(html,/Return to roam/);
  assert.equal(run('habitatLevel('+j+')'),5);
  assert(run('habitatStage('+j+').endsWith("Totem")'));

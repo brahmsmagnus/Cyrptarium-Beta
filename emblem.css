@@ -78,8 +78,8 @@ button.primary:not(:disabled):hover,button.gold:not(:disabled):hover,.capture-pl
 .home-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 18px}
 .menu-collection{--menu-art:url('assets/card-scenes/00.webp?v=034pixel')}
 .menu-hybrids{--menu-art:url('assets/card-scenes/lineage-3.webp?v=034pixel')}
-.menu-nursery{--menu-art:url('assets/habitats/previews/spirit-2.webp?v=057totem')}
-.menu-achievements{--menu-art:url('assets/habitats/previews/temple-4.webp?v=057totem')}
+.menu-nursery{--menu-art:url('assets/habitats/previews/spirit-2.webp?v=058yards')}
+.menu-achievements{--menu-art:url('assets/habitats/previews/temple-4.webp?v=058yards')}
 .home-links button.home-link{
  position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto 1fr;align-items:end;justify-items:start;
  gap:7px 4px;min-height:119px;padding:12px 12px 11px;text-align:left;border-radius:11px;border:1px solid #8f6d57;
