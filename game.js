@@ -4,7 +4,7 @@
 const PIXEL_ART_VERSION='034pixel',ENVIRONMENT_ART_VERSION='035hd',INTERFACE_ART_VERSION='036rune';
 function pixelArtUrl(path){
  if(/^assets\/(nursery\/eggs|ui)\//.test(path))return path+'?v='+INTERFACE_ART_VERSION;
- if(path.startsWith('assets/habitats/'))return path+'?v=057totem';
+ if(path.startsWith('assets/habitats/'))return path+'?v=058yards';
  if(/^assets\/arenas\//.test(path)||path==='assets/fabled/wendigo-arena.webp')return path+'?v='+ENVIRONMENT_ART_VERSION;
  const refreshed=/^assets\/(habitats|care|shop|nursery|relics|card-scenes|arenas|arena-props)\//.test(path)||/^assets\/fabled\/wendigo(?:-arena)?\.webp$/.test(path)||/^assets\/hybrids\/(?:36|37|38)-[012]\.webp$/.test(path);
  return refreshed?path+'?v='+PIXEL_ART_VERSION:path;
@@ -835,6 +835,7 @@ function habitatLevel(j){return habitatBuilt(j)?Math.max(1,Math.min(HABITAT_MAX,
 // The primary origin determines which habitat can host an individual.
 function habitatHome(i){const d=D[i];return habitats.findIndex(h=>h[1].includes(d?.origin))}
 // Housing belongs to the individual. A roaming resident may still fight.
+const TRAINING_GROUNDS=['Antler Sparring Ring','Moonveil Rune Court','Trident Wharf','Sunfire Arena'];
 const STATIONS={train:{name:'Training yard',cost:220,gain:12,unit:'XP'},rest:{name:'Dream bower',cost:160,gain:1,unit:'bond'}};
 const HOUR_MS=3600000;
 function habitatMembers(j){return roster().filter(({i,o})=>habitatHome(i)===j&&!o.lodging).slice(0,HABITAT_LIMIT)}
@@ -917,8 +918,8 @@ function habitatFacilities(j,members){
  <h3>Habitat upgrades</h3><small>One resident per station. Training and sleeping creatures leave formation. Only full hours earn rewards, including offline.</small>
  <div class="home-stations">${Object.entries(STATIONS).map(([kind,s])=>{
   const occupant=members.find(v=>v.o.duty?.kind===kind),free=members.filter(v=>!v.o.duty);
-  const ready=P.facilities?.[j]?.[kind];
-  return `<div><b>${s.name}</b><small>+${s.gain} ${s.unit} / hour</small>${!ready?btn(habitatBuilt(j)?'Build · ◈'+s.cost:'Build habitat first',"buildStation("+j+",'"+kind+"')",locked||!habitatBuilt(j)||P.money<s.cost):occupant?`<strong>${safe(occupant.o.nick||D[occupant.i].name)} #${occupant.o.uid}</strong><small data-duty="${occupant.o.uid}">${dutyStatus(occupant.o)}</small>${btn('Return to roam',"sendResident("+occupant.o.uid+",'home')",locked)}`:`<select aria-label="${s.name}" onchange="sendResident(+this.value,'${kind}')" ${locked||!free.length?'disabled':''}><option disabled selected>${free.length?'Assign resident…':'No free resident'}</option>${rosterOptions(free,null)}</select>`}</div>`;
+  const ready=P.facilities?.[j]?.[kind],title=kind==='train'?TRAINING_GROUNDS[j]:s.name;
+  return `<div><b>${title}</b><small>+${s.gain} ${s.unit} / hour</small>${!ready?btn(habitatBuilt(j)?'Build · ◈'+s.cost:'Build habitat first',"buildStation("+j+",'"+kind+"')",locked||!habitatBuilt(j)||P.money<s.cost):occupant?`<strong>${safe(occupant.o.nick||D[occupant.i].name)} #${occupant.o.uid}</strong><small data-duty="${occupant.o.uid}">${dutyStatus(occupant.o)}</small>${btn('Return to roam',"sendResident("+occupant.o.uid+",'home')",locked)}`:`<select aria-label="${title}" onchange="sendResident(+this.value,'${kind}')" ${locked||!free.length?'disabled':''}><option disabled selected>${free.length?'Assign resident…':'No free resident'}</option>${rosterOptions(free,null)}</select>`}</div>`;
  }).join('')}</div></section>`;
 }
 function dutyStatus(o){
@@ -1052,11 +1053,20 @@ function wildScene(j,members){
  // Let the shared section book wait for the same assets the stage uses.
  const sources=new Set(members.map(({i,o})=>ACTOR_PROFILES[i]?actorAtlas({...o,i},'right').src:sprite(i,o.m).src));
  sources.add(valleyArt().src);
- return `<wild-stage data-region="${j}">${[...sources].map(src=>`<img hidden alt="" src="${src}">`).join('')}<canvas aria-hidden="true" width="600" height="600"></canvas></wild-stage>`+members.map(habitatWalker).join('');
+ if(P.facilities?.[j]?.train)sources.add(trainingArt().src);
+ return `<wild-stage data-region="${j}">${[...sources].map(src=>`<img hidden alt="" src="${src}">`).join('')}<canvas aria-hidden="true" width="1200" height="1200"></canvas></wild-stage>`+members.map(habitatWalker).join('');
 }
 // The foreground uses the same sprite rectangles and foot anchors as the
 // baked outskirts. Keep the interactive art out of the static level maps.
-let valleySheet;
+let valleySheet,trainingSheet;
+function trainingArt(){
+ if(!trainingSheet){trainingSheet=new Image();trainingSheet.src=pixelArtUrl('assets/habitats/training-grounds.webp')}
+ return trainingSheet;
+}
+// Logical scene coordinates stay at 600; artwork is sampled on the device grid.
+function valleyResolution(width,dpr=1){
+ return Math.min(1920,Math.max(1200,Math.ceil(width*dpr/2)*2));
+}
 function valleyArt(){
  if(!valleySheet){valleySheet=new Image();valleySheet.src=pixelArtUrl('assets/habitats/valley-atlas.webp')}
  return valleySheet;
@@ -1082,34 +1092,69 @@ function wildScenery(c,j,x,y,kind,t,occupied=false){
  ['#11253d','#107781','#63e8cf','#ff9578'],['#35213b','#9d512e','#ffad3a','#ffe585']][j];
  const wood='#663b29',gold='#efbc65',ink='#211629';
  if(kind==='yard'){
-  // An open exercise ring follows the packed earth. Keep the entrance clear.
-  oval(0,1,51,24,dark+'77');oval(0,0,48,22,light+'99');oval(0,0,45,20,mid+'66');
-  for(let n=0;n<35;n++){
-   const a=n*Math.PI*2/35;
-   rect(47*Math.cos(a)-2,21*Math.sin(a)-1,4,2,n%2?light:'#fff3be');
-  }
-  for(const s of [-1,1]){
-   for(let n=0;n<3;n++){
-    const a=s*(43-n*9),b=-7-5*n;
-    if(n<2){rect(a-(s>0?10:0),b-11,11,4,ink);rect(a-(s>0?10:0),b-11,11,1,gold)}
-    rect(a-3,b-15,6,17,ink);rect(a-2,b-14,4,14,wood);rect(a-2,b-15,4,3,gold);
+  const sheet=trainingArt();
+  if(sheet.complete&&sheet.naturalWidth){
+   const half=sheet.naturalWidth/2;
+   // The floor center is below the art midpoint. Align feet to its front third.
+   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+   c.drawImage(sheet,(j%2)*half+2,Math.floor(j/2)*half+2,half-4,half-4,-60,-71,120,100);
+   if(j===3){
+    for(const side of [-1,1]){
+     const h=Math.round(2*Math.sin(t*8+side));
+     rect(side*42-1,-37+h,3,5-h,'#ffeb88');rect(side*42,-40+h,1,4,'#ff973b');
+    }
    }
-   const a=s*39;
-   rect(a-1,-44,3,35,ink);rect(a,-44,1,34,gold);
-   rect(a-6,-42,13,2,wood);
-   for(let n=0;n<16;n++){const w=Math.min(5,16-n);rect(a-w,-40+n,2*w+1,1,ink);rect(a-w+1,-40+n,2*w-1,1,mid)}
-   rect(a-1,-38,3,8,gem);rect(a-3,-36,7,3,gem);
+   if(j===1)for(const side of [-1,1]){
+    const b=Math.round(2*Math.sin(t*3+side));
+    rect(side*37,-29+b,1,5,gem);rect(side*37-2,-27+b,5,1,gem);
+   }
+  }else{
+   oval(0,0,50,23,dark);oval(0,0,47,21,mid);oval(0,0,45,19,light);
   }
  }else if(kind==='dummy'){
   const q=t%2.4,hit=occupied&&q>=.44&&q<.79,impact=hit?(1-(q-.44)/.35):0;
-  oval(0,0,10,3,ink);c.rotate(impact*.38);
-  rect(-3,-29,6,29,ink);rect(-2,-28,3,27,wood);
-  rect(-14,-22,28,4,ink);rect(-13,-21,26,2,gold);
-  oval(0,-17,10,9,ink);oval(0,-18,9,8,hit?'#fff6bb':'#b33e35');
-  oval(0,-18,6,6,gold);oval(0,-18,4,4,'#7f2930');oval(0,-18,2,2,gem);
-  rect(-6,-35,12,10,ink);rect(-5,-34,10,8,gold);rect(-4,-31,2,2,ink);rect(1,-31,2,2,ink);
-  rect(-8,-36,16,3,wood);rect(-5,-39,10,3,mid);
-  if(hit)for(let n=0;n<7;n++)rect(-8+Math.cos(n*2)*(20-14*impact),-17+Math.sin(n*2)*(20-14*impact),3,3,n%2?gem:'#fff3ad');
+  // Half-unit pixels keep fittings legible at the new canvas resolution.
+  c.scale(.5,.5);
+  const steel=['#bd7436','#8e77c6','#2e9c9c','#cb5430'][j],shine=['#ffe69f','#c7fafa','#fff2ce','#ffcf59'][j];
+  oval(0,1,21,5,'#160d2980');
+  for(const side of [-1,1]){
+   c.save();c.scale(side,1);
+   for(let k=0;k<10;k++){rect(k,-12+k,7,5,ink);rect(k,-11+k,5,2,wood)}
+   rect(7,-4,9,3,ink);rect(7,-5,8,2,steel);c.restore();
+  }
+  c.rotate(impact*.33);
+  rect(-5,-58,10,57,ink);rect(-3,-57,6,54,wood);rect(-3,-49,2,44,steel);
+  for(const y of [-14,-10,-6])rect(-4,y,8,2,gold);
+  rect(-28,-41,56,7,ink);rect(-27,-40,54,3,wood);rect(-25,-40,50,1,gold);
+  for(const x of [-25,-22,21,24])rect(x,-41,2,6,shine);
+  // Bound straw, a floating crystal, a shell helmet and a sun crest.
+  oval(0,-55,12,11,ink);oval(0,-56,10,9,steel);oval(-1,-57,9,7,mid);
+  if(j===0){
+   for(let x=-9;x<=9;x+=3)rect(x,-61,2,13,(x<3?'#dca357':'#996334'));
+   rect(-14,-62,28,4,ink);rect(-13,-61,26,2,gold);
+   for(const side of [-1,1]){
+    for(let n=0;n<7;n++)rect(side*(7+n)-1,-65-n,3,4,gold);
+    rect(side*9-1,-72,2,7,shine);
+   }
+  }else if(j===1){
+   for(let n=-10;n<=10;n++){const w=11-Math.abs(n);rect(-w,-58+n,w*2,1,light);rect(-w,-58+n,w,1,mid)}
+   oval(0,-70,6,6,gem);oval(2,-72,5,5,dark);
+  }else if(j===2){
+   for(let n=-2;n<=2;n++){oval(n*4,-63+Math.abs(n)*2,4,7,'#964d54');oval(n*4,-64+Math.abs(n)*2,3,6,n%2?gem:shine)}
+   rect(-11,-60,22,3,steel);
+  }else{
+   for(let n=-2;n<=2;n++)for(let k=0;k<6;k++)rect(n*5-2,-62-k,5,1,k<3?gold:shine);
+   rect(-2,-71,4,10,gold);rect(-2,-65,4,4,'#f03722');
+  }
+  rect(-9,-57,18,6,ink);rect(-6,-56,3,3,shine);rect(3,-56,3,3,shine);
+  oval(0,-32,19,18,ink);oval(0,-33,17,16,wood);oval(0,-34,17,15,steel);
+  oval(0,-34,15,13,shine);oval(0,-34,13,11,hit?'#fff8c0':dark);
+  oval(0,-34,10,9,hit?gem:steel);oval(0,-34,7,6,ink);oval(0,-34,5,4,hit?'#fff':shine);
+  for(const a of [-1,1])for(const b of [-1,1])rect(a*11-1,b*9-35,2,2,gold);
+  if(hit)for(let n=0;n<8;n++){
+   const a=n*2.4,x=-16+Math.cos(a)*(36-28*impact),y=-33+Math.sin(a)*(36-28*impact);
+   rect(x-3,y,7,2,gem);rect(x,y-3,2,7,shine);
+  }
  }else if(kind==='sleep'){
   for(let n=0;n<3;n++){
    const q=(t+n*.56)%4;if(q>1.9)continue;
@@ -1124,13 +1169,14 @@ function wildActor(c,v,p,t){
  const {u}=v,train=p.state==='attack',rest=p.state==='death';
  const q=rest?Math.min(.99,t/1.1):train?Math.min(.99,(t%2.4)/.96):(t/(p.state==='walk'?.88:1.85))%1;
  const size=Math.round((29+p.y*.115)*Math.min(1.13,evolutionScale(u))*(isFabled(u.i)?1.22:1));
- c.save();c.translate(Math.round(p.x*6),Math.round(p.y*6));
+ c.save();c.translate(p.x*6,p.y*6);
  c.fillStyle='#130d2580';c.beginPath();c.ellipse(0,-1,size*.31,size*.068,0,0,Math.PI*2);c.fill();
- c.translate(0,-Math.round(p.lift*6));
+ c.translate(0,-p.lift*6);
  if(p.left)c.scale(-1,1);
- if(train)c.translate(Math.round(Math.sin(q*Math.PI)*7),0);
+ if(train)c.translate(Math.sin(q*Math.PI)*7,0);
  const frame=actorFrameFor(p.state,q,u);
- if(!ACTOR_PROFILES[u.i]||!actorFrameImage(c,u,{direction:'right',frame},size,0)){
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ if(!ACTOR_PROFILES[u.i]||!actorFrameImage(c,u,{direction:'right',frame,downsample:true},size,0)){
   const im=sprite(u.i,u.m);
   if(im.complete&&im.naturalWidth){
    const art=variantCanvas(im,u,spritePath(u.i,u.m));
@@ -1144,6 +1190,8 @@ function wildActor(c,v,p,t){
  c.restore();
 }
 function drawWild(c,j,actors,t,still){
+ const scale=(c.canvas?.width||600)/600;
+ c.setTransform(scale,0,0,scale,0,0);
  c.clearRect(0,0,600,600);c.imageSmoothingEnabled=false;
  const layers=[];
  const prop=(x,y,kind,z=y,occupied=false)=>layers.push({z,paint:()=>wildScenery(c,j,x,y,kind,t,occupied)});
@@ -1171,22 +1219,32 @@ function drawWild(c,j,actors,t,still){
 if(typeof window.customElements!=="undefined")customElements.define('wild-stage',class extends HTMLElement{
  connectedCallback(){
   const j=+this.dataset.region;
-  let last=-100,t=0,paused=false,ready=false;
+  let last=-100,t=0,paused=false,ready=false,dirty=true,dpr=0;
+  if(window.ResizeObserver){
+   this.resize=new ResizeObserver(()=>{dirty=true});
+   this.resize.observe(this);
+  }
   const tick=now=>{
    if(!this.isConnected)return;
    this.frame=requestAnimationFrame(tick);
    const still=habitatMotionReduced();
-   if(document.hidden||now-last<49||still&&paused&&ready)return;
+   if(dpr!==window.devicePixelRatio){dpr=window.devicePixelRatio;dirty=true}
+   if(document.hidden||now-last<32||still&&paused&&ready&&!dirty)return;
    const canvas=this.querySelector('canvas');if(!canvas)return;
+   if(dirty||!this.resize){
+    const side=valleyResolution(this.clientWidth,dpr||1);
+    if(canvas.width!==side)canvas.width=canvas.height=side;
+    dirty=false;
+   }
    if(!this.actors)this.actors=habitatMembers(j).map(({i,o})=>({u:{...o,i},button:this.parentElement.querySelector('[data-uid="'+o.uid+'"]')}));
    if(!still&&!paused)t+=Math.min(80,now-last)/1000;
    last=now;paused=still;
    drawWild(canvas.getContext('2d'),j,this.actors,still?0:t,still);
-   ready=valleyArt().complete&&this.actors.every(({u})=>ACTOR_PROFILES[u.i]?actorAtlas(u,'right').complete:sprite(u.i,u.m).complete);
+   ready=valleyArt().complete&&(!P.facilities?.[j]?.train||trainingArt().complete)&&this.actors.every(({u})=>ACTOR_PROFILES[u.i]?actorAtlas(u,'right').complete:sprite(u.i,u.m).complete);
   };
   this.frame=requestAnimationFrame(tick);
  }
- disconnectedCallback(){cancelAnimationFrame(this.frame)}
+ disconnectedCallback(){this.resize?.disconnect();cancelAnimationFrame(this.frame)}
 });
 function habitatMapPanel(j){
  const h=habitats[j],level=habitatLevel(j),members=habitatMembers(j),selected=members.find(v=>v.o.uid===habitatSelected),cost=HABITAT_COST[level+1];
@@ -2578,7 +2636,7 @@ function actorFrameImage(c,u,pose,size,kDepth){
  if(actorVariantAtlases.has(key)){actorVariantAtlases.delete(key);actorVariantAtlases.set(key,art)}
  const band=ACTOR_PROFILES[u.i].views?.[pose.direction]??formIndex(u);
  const frame=pose.frame+(actorPacked(u)?band*8:0);
- c.save();c.imageSmoothingEnabled=false;
+ c.save();c.imageSmoothingEnabled=!!pose.downsample;
  if(art===im)c.filter=spriteFilter(u);
  if(pose.mirror)c.scale(-1,1);
  c.drawImage(art,(frame%4)*ACTOR_TILE,Math.floor(frame/4)*ACTOR_TILE,ACTOR_TILE,ACTOR_TILE,-size/2,-size+3*kDepth,size,size);

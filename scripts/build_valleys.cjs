@@ -18,7 +18,8 @@ function make(j,im){
  const v=VALLEYS[j],p=colors[j],{sin,cos,hypot,abs,round}=Math;
  let seed=8345+j*318;
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- const cv=createCanvas(640,640),c=cv.getContext('2d');
+ const cv=createCanvas(1280,1280),c=cv.getContext('2d');
+ c.scale(2,2);c.imageSmoothingQuality='high';
  const [tx,ty]=v.totem,[ax,ay]=v.train,[bx,by]=v.rest;
  const lines=[v.trail,[[tx,ty],[[58,45],[51,43],[51,39],[64,45]][j]],[[ax,ay],[[23,54],[60,51],[12,65],[37,60]][j]],[[bx,by],[[74,63],[32,64],[86,59],[81,66]][j]],...[
  [[[51,75],[55,85],[55,103]],[[13,43],[9,37],[-1,37]]],
@@ -41,8 +42,8 @@ function make(j,im){
  function oval(x,y,w,h,color){
   for(let n=-h;n<=h;n++){let a=round(w*Math.sqrt(1-n*n/(h*h)));rect(x-a,y+n,2*a+1,1,color)}
  }
- // Two-pixel terrain cells, stepped shorelines, layered banks and rock strata.
- for(let Y=0;Y<640;Y+=2)for(let X=0;X<640;X+=2){
+ // Two-device-pixel terrain cells, stepped shorelines, layered banks and rock strata.
+ for(let Y=0;Y<640;Y++)for(let X=0;X<640;X++){
   let x=X/6.4,y=Y/6.4,s=shore(x,y),r=rnd(),d=distance(x,y)+sin(x*1.67+y)*.14+r*.47;
   const grain=sin(x*.51+y*.29)+sin(x*.29-y*.57)+cos(y*.97+x*.78)*.5+cos(y*2+.2*x)+r*2;
   let a=grain<-.7?1:grain>3?3:2;
@@ -57,12 +58,15 @@ function make(j,im){
     const ridge=s+sin(x*.23+y*.2)*2+cos(x*.7-y*.47);
     const shade=sin(x*3.4)+cos(x*.78)+r*.64;
     const tone=ridge>-3?'#321d34':ridge>-5?'#b95938':ridge>-8?(shade>.5?'#683246':'#4b253d'):ridge>-11?'#341e38':ridge>-13?'#743143':shade>.9?'#542238':'#412037';
-    rect(X,Y,2,2,tone);continue;
+    rect(X,Y,1,1,tone);continue;
    }
   }else if(s<.55)a=j===2?4:0;
   else if(s<1.3)a=j===2?3:4;
-  rect(X,Y,2,2,p[a]);
+  rect(X,Y,1,1,p[a]);
  }
+ // Keep the placement of existing trees independent of terrain sampling.
+ seed=8345+j*318;
+ for(let n=0;n<320*320;n++)rnd();
  for(let k=0;k<8000;k++){
   const x=rnd()*640,y=rnd()*640,a=x/6.4,b=y/6.4,s=shore(a,b);
   if(s<-2){
@@ -121,9 +125,9 @@ function make(j,im){
  const X=round(tx*6.4),Y=round(ty*6.4);
  plaza(X,Y,79,33);
  for(const a of [-1,1])sprite(0,X+a*87,Y-14,85,a<0);
- const base=c.getImageData(0,0,640,640);
+ const base=c.getImageData(0,0,1280,1280);
  return level=>{
-  c.putImageData(base,0,0);
+  c.save();c.resetTransform();c.putImageData(base,0,0);c.restore();
   if(level){
    const accents=['#9fff67','#98deff','#ffeada','#fff38d'],gem=accents[j];
    for(let n=0;n<level;n++){
@@ -160,9 +164,15 @@ function make(j,im){
   for(let l=0;l<=5;l++){
    if(process.argv[2]==='sample'&&l!==5)continue;
    const map=build(l),file=names[j]+'-'+l+'.webp';
-   const hd=createCanvas(1280,1280),ctx=hd.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.drawImage(map,0,0,1280,1280);
-   fs.writeFileSync('assets/habitats/'+file,hd.toBuffer('image/webp',83));
-   fs.writeFileSync('assets/habitats/previews/'+file,map.toBuffer('image/webp',74));
+   const preview=createCanvas(640,640),ctx=preview.getContext('2d');
+   ctx.imageSmoothingQuality='high';ctx.drawImage(map,0,0,640,640);
+   function encode(canvas,quality,budget){
+    let data=canvas.toBuffer('image/webp',quality);
+    while(data.length>budget&&quality>54)data=canvas.toBuffer('image/webp',quality-=3);
+    return data;
+   }
+   fs.writeFileSync('assets/habitats/'+file,encode(map,85,450000));
+   fs.writeFileSync('assets/habitats/previews/'+file,encode(preview,81,149000));
   }
  }
 })();
