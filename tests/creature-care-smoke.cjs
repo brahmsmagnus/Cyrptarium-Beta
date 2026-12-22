@@ -2,20 +2,21 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),crypto=require('node:crypto');
 const {session}=require('./living-smoke.cjs');
 let s=session(),fresh=s.saved.get('cryptarium-beta-standalone'),run=x=>s.run(x),json=x=>JSON.parse(run('JSON.stringify('+x+')'));
-assert.equal(run('FOODS.length'),12);
+assert.equal(run('FOODS.length'),18);
 assert.equal(run('FOOD_DAILY_LIMIT'),2);
 const foods=json('FOODS'),hashes=new Set();
 for(const f of foods){
- assert(f.id&&f.name&&f.desc&&f.types.length&&[1,2].includes(f.rarity));
+ assert(f.id&&f.name&&f.desc&&f.types.length&&[0,1,2,3].includes(f.rarity));
+ const sprite=run(`mealSprite(foodDef("${f.id}"))`);assert.match(sprite,/<path/);if([0,3].includes(f.rarity)){hashes.add(sprite);continue;}
  const b=fs.readFileSync('assets/care/food/'+f.id+'.webp');
  assert.equal(b.toString('ascii',8,12),'WEBP');assert(b.length<50000);
  hashes.add(crypto.createHash('sha256').update(b).digest('hex'));
 }
-assert.equal(hashes.size,12);
+assert.equal(hashes.size,18);
 for(const key of ['woodland','spirit','lagoon','temple']){
  const b=fs.readFileSync('assets/care/enclosures/'+key+'.webp');assert.equal(b.toString('ascii',8,12),'WEBP');assert(b.length<150000);hashes.add(crypto.createHash('sha256').update(b).digest('hex'));
 }
-assert.equal(hashes.size,16);
+assert.equal(hashes.size,22);
 assert(run('D.every(d=>FOODS.some(f=>foodFits(d.id,f)))'),'every original, hybrid and Fabled has valid food');
 assert(run('D.every(d=>FOODS.every(f=>foodFits(d.id,f)===originsOf(d).some(t=>f.types.includes(t))))'));
 const hybrid=run("hybridId(0,8)");assert(run(`foodFits(${hybrid},foodDef('wildberry'))&&foodFits(${hybrid},foodDef('tidal-roe'))&&!foodFits(${hybrid},foodDef('cinderpod'))`));
@@ -96,7 +97,21 @@ assert.match(p.elements.view.innerHTML,/care-feed-notice/);assert.doesNotMatch(p
 p.run("setHabitatMotion('full');feedCreature(careChoice,'wildberry')");
 assert.match(p.elements.view.innerHTML,/id="care-feed-animation"/);
 assert.equal(p.saved.get('cryptarium-beta-standalone'),fresh);assert.equal(p.saved.get('cryptarium-beta-habitat-motion'),'paused');
-assert.match(fs.readFileSync('index.html','utf8'),/care\.css\?v=059care/);
+assert.match(fs.readFileSync('index.html','utf8'),/care\.css\?v=060meals/);
 const css=fs.readFileSync('care.css','utf8');for(const k of ['careWander','careFeedApproach','careEat','careMeal','careHeart','careGain'])assert(css.includes('@keyframes '+k));
 assert.match(css,/habitat-static[^\n]+animation-play-state:paused!important/);
-console.log('PASS: 12 original foods and 4 enclosures, exact origin compatibility (all hybrids and Fabled), per-specimen daily limits, feeding animation/paused mode, loot odds and actual hunt/expedition receipts, loss/reload/idempotence, safe preview and legacy saves.');
+console.log('PASS: 18 foods and 4 enclosures, exact origin compatibility (all hybrids and Fabled), per-specimen daily limits, feeding animation/paused mode, loot odds and actual hunt/expedition receipts, loss/reload/idempotence, safe preview and legacy saves.');
+s=session();
+run("P.owned[0].bond=BOND_MAX;awardFood('elder-heart',8);go('Sanctuary')");
+const beforeMeal=json('combatStats(0,P.owned[0])');
+assert.equal(run("rollFoodDrop([0],{win:true},null,0,.005,0).id"),'elder-heart');
+assert.equal(run("rollFoodDrop([0],{win:true},null,0,.3,0).id"),'moss-cap');
+assert(run("feedCreature(P.owned[0].uid,'elder-heart')"));
+assert.match(s.elements.view.innerHTML,/care-meal"><svg/);
+s=session(JSON.parse(s.saved.get('cryptarium-beta-standalone')));
+assert.equal(run('combatStats(0,P.owned[0]).max'),beforeMeal.max+10);
+assert.equal(run('combatStats(0,P.owned[0]).atk'),beforeMeal.atk+1);
+for(let n=0;n<4;n++)assert(run("P.owned[0].fedOn='yesterday';feedCreature(P.owned[0].uid,'elder-heart')"));
+assert.equal(run("P.owned[0].fedOn='yesterday';feedCreature(P.owned[0].uid,'elder-heart')"),false);
+assert.equal(run("foodQuantity('elder-heart')"),3);
+console.log('PASS: meal sprites, loot, persistent bonuses, max bond and caps');
