@@ -67,9 +67,8 @@
 .care-enclosure.habitat-full.care-feeding .care-creature-avatar{animation-duration:4.8s!important;}
 .care-enclosure.care-feeding .care-creature-avatar .pixel-creature,.care-enclosure.care-feeding .care-creature-avatar .lineage-crest{animation:none!important;}
 #care-feed-animation{position:absolute;inset:0;pointer-events:none;z-index:4;}
-.care-meal{position:absolute;left:74%;top:64%;width:clamp(25px,8%,48px);aspect-ratio:1;transform:translate(-50%,-75%);animation:careMeal 4.8s ease-in-out both;}
+.care-meal{position:absolute;left:74%;top:82%;width:min(8%,96px);aspect-ratio:1;transform:translate(-50%,-75%);animation:careMeal 4.8s ease-in-out both;}
 .care-enclosure.habitat-full .care-meal{animation-duration:4.8s!important;}
-.care-meal .food-icon{width:100%;height:100%;object-fit:contain;border-radius:50%;border:1px solid #d5bf7a89;box-shadow:0 2px 4px #0008;}
 .care-heart{position:absolute;left:67%;top:50%;font-size:clamp(13px,4vw,22px);color:#ffd1e7;text-shadow:0 1px 4px #482239;opacity:0;animation:careHeart 1.25s 3.1s ease-out both;}
 .care-heart-two{left:63%;top:53%;animation-delay:3.24s;font-size:clamp(11px,3vw,17px);}
 .care-heart-three{left:72%;top:48%;animation-delay:3.35s;font-size:clamp(11px,3vw,17px);}
@@ -78,7 +77,6 @@
 .care-enclosure.habitat-full .care-feed-gain{animation-duration:1.4s!important;}
 @keyframes careFeedApproach{0%{transform:translate3d(var(--care-feed-start-x,66%),var(--care-feed-start-y,64%),0)}58%,100%{transform:translate3d(66%,64%,0)}}
 @keyframes careEat{0%,58%,100%{transform:scaleX(1) rotate(0)}65%,78%,89%{transform:scaleX(1) rotate(3deg) translateY(2%)}71%,84%,95%{transform:scaleX(1) rotate(-1deg)}}
-@keyframes careMeal{0%{opacity:0;transform:translate(-50%,-115%) scale(.8)}8%,67%{opacity:1;transform:translate(-50%,-75%) scale(1)}88%,100%{opacity:0;transform:translate(-50%,-75%) scale(.3)}}
 @keyframes careHeart{0%{opacity:0;transform:translateY(0) scale(.65)}20%{opacity:.9}100%{opacity:0;transform:translateY(-26px) scale(1.05)}}
 @keyframes careGain{0%{opacity:0;transform:translate(-50%,0)}20%,72%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
 .care-enclosure.habitat-static .care-creature-walker,.care-enclosure.habitat-static .care-creature-avatar,.care-enclosure.habitat-static .pixel-creature,.care-enclosure.habitat-static .lineage-crest,.care-enclosure.habitat-static #care-feed-animation *{animation-play-state:paused!important;}
@@ -136,3 +134,18 @@
 #view .care-enclosure:not(.care-feeding).habitat-full :is(.winged,.floating) care-actor.care-ready{animation:careHover 2.6s ease-in-out infinite;animation-duration:2.6s!important}
 @keyframes careHover{0%,100%{transform:translateY(-4%)}50%{transform:translateY(-12%)}}
 #view .care-enclosure .care-enclosure-tag{padding:3px 6px;border-radius:3px;line-height:1.1;background:#160d24cb}
+.meal-sprite{display:block;width:100%;height:auto;aspect-ratio:1}
+.food-icon.meal-sprite{background:radial-gradient(ellipse,#583c59,#20132d 74%);padding:5%}
+.care-meal{transform-origin:50% 90%}
+.care-meal::before{content:"";position:absolute;inset:76% 4% 3%;border-radius:50%;background:#1e13148c}
+.care-meal svg{position:relative}
+@keyframes careMeal{
+ 0%{opacity:0;transform:translate(-50%,-140%)}
+ 7%,59%{opacity:1;transform:translate(-50%,-90%)}
+ 67%{transform:translate(-82%,-128%) rotate(-15deg)}
+ 70%,76%{transform:translate(-82%,-128%) scale(.68)}
+ 80%{opacity:1;transform:translate(-91%,-139%) scale(.42)}
+ 84%,100%{opacity:0;transform:translate(-94%,-145%) scale(.1)}
+}
+.care-food-card.food-rarity-3{border-color:#f8bf51;background:linear-gradient(145deg,#54351d,#1b1226)}
+.food-rarity-3 .care-food-title small,.care-food-card p strong{display:block;color:#ffe38b}
