@@ -34,5 +34,27 @@ run('let released=P.owned[4].uid;go("Collection");requestRelease(released);confi
 run('setFavoriteCreature(P.owned[0].uid);setFavoriteCreature(null)');assert.equal(run('keeperProfile().favorite'),null);
 run('P.profile={name:"",avatar:999,title:"invalid",favoriteUid:999};go("Profile")');assert.equal(run('keeperProfile().name'),'Keeper');assert.equal(run('keeperProfile().avatar'),null);assert.equal(run('keeperProfile().titleId'),run('PROFILE_DEFAULT_TITLE'));assert.equal(run('keeperProfile().favorite'),null);
 run('openProfileSection("portraits");filterProfilePortraits("all");searchProfilePortraits("");setProfilePage("portraits",1000)');assert.equal(run("profilePortraitPage"),25);assert.match(s.elements["profile-results"].innerHTML,/26 \/ 26/);
-assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=030habitats/);
+assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=061keeper/);
 console.log('PASS: legacy save exact roundtrip, starter + all species portrait gates, failed/successful capture, mix/egg/hatch secrecy, 33 milestone titles and independent Essence reward, name validation/escaping, favorite UID/variant/evolution/swap/reload, release retention and stale slot safety.');
+
+{
+ const studio=session(),check=expr=>studio.run(expr);
+ check("go('Profile')");
+ assert.match(studio.elements.view.innerHTML,/Customize character/);
+ assert.equal(check('P.profile'),undefined);
+ assert.equal(check("dressKeeper('scene',1)"),false);
+ assert.equal(check("dressKeeper('hair',999)"),false);
+ assert.equal(check("dressKeeper('__proto__',0)"),false);
+ check('P.wins=25');
+ for(const key of JSON.parse(check('JSON.stringify(Object.keys(keeperParts))'))){
+  const count=check('keeperParts.'+key+'.length');
+  for(let n=0;n<count;n++){
+   assert(check("dressKeeper('"+key+"',"+n+")"));
+   assert.equal(check('keeperLook().'+key),n);
+   assert.doesNotMatch(check('keeperArt(keeperLook())'),/undefined|NaN/);
+  }
+ }
+ const restored=session(JSON.parse(studio.saved.get('cryptarium-beta-standalone')));
+ assert.equal(restored.run('JSON.stringify(keeperLook())'),check('JSON.stringify(keeperLook())'));
+ console.log('PASS: keeper layers, locked scenes, validation and persisted wardrobe');
+}
