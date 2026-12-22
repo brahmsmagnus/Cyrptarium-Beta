@@ -19,6 +19,17 @@ module.exports={session};
 if(require.main===module){
 const getSave=s=>JSON.parse(s.saved.get('cryptarium-beta-standalone'));
 let s=session();let fresh=getSave(s);assert.equal(fresh.money,150);assert.equal(Object.keys(fresh.owned).length,3);
+// Campaign CTA must reflect campaign progress, not merely the presence of a save.
+assert.match(s.elements.view.innerHTML,/Start Campaign/);
+assert.match(s.elements.view.innerHTML,/Campaign · Not started/);
+assert.equal(fresh.campaignStarted,undefined);
+s.run("go('Profile');go('Home')");assert.match(s.elements.view.innerHTML,/Start Campaign/);
+s.run("startCampaign();go('Home')");assert.match(s.elements.view.innerHTML,/Continue Campaign/);
+assert.equal(getSave(s).campaignStarted,true);
+s=session(getSave(s));assert.match(s.elements.view.innerHTML,/Continue Campaign/);
+s=session({...fresh,wins:5});assert.match(s.elements.view.innerHTML,/Start Campaign/);
+s=session({...fresh,stage:2});assert.match(s.elements.view.innerHTML,/Continue Campaign/);
+s=session(fresh);assert.match(s.elements.view.innerHTML,/Start Campaign/);
 const prior={...fresh,money:777,stage:8,wins:7,depth:4,bestDepth:3,reserve:{0:[{l:4,x:15,m:1,e:-1,uid:99,nick:'Old friend',trait:2,genes:[103,101],anomaly:true}]},eggs:[{i:0,ready:Date.now()+60000,trait:1,genes:[100,100],parents:[1,99],mutation:false,anomaly:false}],serial:100};prior.owned[0]={...prior.owned[0],l:5,x:33,nick:'Forest king',anomaly:true};s=session(prior);assert.deepEqual(getSave(s),prior);
 s.run("go('Collection')");assert.match(s.elements.view.innerHTML,/Old friend/);assert.match(s.elements.view.innerHTML,/anomaly/);
 s.run("D.slice(0,BASE_COUNT).forEach(d=>{if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,anomaly:false})});go('Bestiary')");assert.equal((s.elements.view.innerHTML.match(/class="pixel-creature/g)||[]).length,28);
