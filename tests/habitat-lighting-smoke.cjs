@@ -13,7 +13,7 @@ for(let j=0;j<4;j++){
   assert(light&&weather,'separate static and animated layers at every stage');
   assert.doesNotMatch(light,/habitat-(particle|ripple|leaf|veil|caustics|lagoon-shimmer|dust)\b/);
   assert.doesNotMatch(weather,/habitat-(building-light|ritual-light|ritual-shimmer|waterlight|sunshaft|canopy-light|spirit-glow|temple-ray|amber-glow)\b/);
-  assert.match(weather,/habitat-particle/);assert.match(weather,/habitat-ripple/);
+  assert.match(weather,/habitat-particle/);if(j===3)assert.doesNotMatch(weather,/habitat-ripple/);else assert.match(weather,/habitat-ripple/);
   if(level>0)assert.match(light,/habitat-building-light/);
   if(level===5)assert.match(light,/habitat-ritual-shimmer/);
   assert.match(html,/habitat-walker/);

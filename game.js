@@ -4,8 +4,8 @@
 const PIXEL_ART_VERSION='034pixel',ENVIRONMENT_ART_VERSION='035hd',INTERFACE_ART_VERSION='036rune';
 function pixelArtUrl(path){
  if(/^assets\/(nursery\/eggs|ui)\//.test(path))return path+'?v='+INTERFACE_ART_VERSION;
- // Only the backgrounds replaced in v0.35 get a new URL. Other art stays cached.
- if(/^assets\/(habitats|arenas)\//.test(path)||path==='assets/fabled/wendigo-arena.webp')return path+'?v='+ENVIRONMENT_ART_VERSION;
+ if(path.startsWith('assets/habitats/'))return path+'?v=057totem';
+ if(/^assets\/arenas\//.test(path)||path==='assets/fabled/wendigo-arena.webp')return path+'?v='+ENVIRONMENT_ART_VERSION;
  const refreshed=/^assets\/(habitats|care|shop|nursery|relics|card-scenes|arenas|arena-props)\//.test(path)||/^assets\/fabled\/wendigo(?:-arena)?\.webp$/.test(path)||/^assets\/hybrids\/(?:36|37|38)-[012]\.webp$/.test(path);
  return refreshed?path+'?v='+PIXEL_ART_VERSION:path;
 }
@@ -467,7 +467,7 @@ const relicPath=id=>'assets/relics/'+String(id).padStart(2,'0')+'.webp';
 const relicEffect=(u,key)=>relicDef(u?.e)?.effect?.key===key?relicDef(u.e).effect:null;
 const RELIC_STATS={atkPct:'ATK',hpPct:'HP',armor:'Armor',resist:'Resist',speedPct:'Speed',crit:'Crit chance',dodge:'Dodge chance',abilityPct:'Ability power'};
 function relicBonusLabels(id){const item=relicDef(id);return Object.entries(item?.stats||{}).map(([key,value])=>({name:RELIC_STATS[key],value:'+'+Math.round(key.endsWith('Pct')?value*100:value)+(key.endsWith('Pct')||['crit','dodge'].includes(key)?'%':'')}))}
-const habitats=[['Woodland Grove',['Cryptid','Fae']],['Spirit Hollow',['Spectral','Yokai','Anomalous']],['Moonlit Lagoon',['Abyssal']],['Ancient Temple',['Mythic','Celestial','Infernal']]];
+const habitats=[['Woodland Grove',['Cryptid','Fae']],['Spirit Hollow',['Spectral','Yokai','Anomalous']],['Moonlit Lagoon',['Abyssal']],['Sunfall Canyon',['Mythic','Celestial','Infernal']]];
 const today=()=>new Date().toDateString(), fresh=()=>({date:today(),wins:0,captures:0,training:0,claimed:[]});let P={money:150,stage:1,wins:0,owned:{0:{l:1,x:0,m:0,e:-1},1:{l:1,x:0,m:0,e:-1},2:{l:1,x:0,m:0,e:-1}},team:[{i:0,r:4,c:3},{i:1,r:6,c:2},{i:2,r:5,c:4}],pending:null,relics:[],habitats:{},daily:fresh()};try{let p=JSON.parse(localStorage.getItem('cryptarium-beta-standalone'));if(p?.owned&&p.team)P=p}catch{}let storage=true;function save(){if(GAME_PREVIEW)return;try{localStorage.setItem('cryptarium-beta-standalone',JSON.stringify(P))}catch{storage=false}}function daily(){if(P.daily.date!==today())P.daily=fresh()}
 const personalities=[['Bold',1,1.12],['Stalwart',1.15,1],['Swift',.95,1.08],['Calm',1.08,1.04],['Wild',.95,1.18]];
 const rollTrait=()=>Math.floor(Math.random()*personalities.length);
@@ -817,10 +817,10 @@ function bloodPanel(){
 // Unique illustrated six-stage habitat maps. Levels, residents and bank data are unchanged.
 const HABITAT_MAX=5,HABITAT_COST=[0,100,180,320,520,800],HABITAT_LIMIT=6;
 const HABITAT_SCENES=[
- {key:'woodland',color:'#b8e98b',stages:['Hollow-log den','Mossburrow cave','Woodland archways','Heartroot dwelling','Heartroot Temple'],wild:'Ancient oak clearing',effect:'fireflies',pools:[[80,73],[13,84]]},
- {key:'spirit',color:'#c4a8ff',stages:['Spirit well','Cursed willow','Veil gate','Haunted mausoleum','Temple of the Veil'],wild:'Forsaken hollow',effect:'wisps',pools:[[81,12],[73,19]]},
- {key:'lagoon',color:'#8cecf1',stages:['Coral grotto','Pearl cavern','Tidal arch','Submerged sanctuary','Moonwater Temple'],wild:'Untouched tidal lagoon',effect:'bubbles',pools:[[25,61],[66,72],[83,85]]},
- {key:'temple',color:'#f1ca81',stages:['Restored altar','Sunstone obelisk','Mythic courtyard','Celestial observatory','Astral Ritual Temple'],wild:'Forgotten ruins',effect:'embers',pools:[[20,50],[83,47]]}
+ {key:'woodland',color:'#b8e98b',stages:['Acorn carving','Sapling sentinel','Antler guardian','Verdant crown','Heartwood Stag Totem'],wild:'Oakwood crossing',effect:'fireflies',pools:[[34,66],[75,14]]},
+ {key:'spirit',color:'#c4a8ff',stages:['Feather carving','Moonwatch perch','Veil keeper','Starlit wings','Moonveil Owl Totem'],wild:'Violet marsh',effect:'wisps',pools:[[13,24],[83,86]]},
+ {key:'lagoon',color:'#8cecf1',stages:['Shell carving','Tide keeper','Pearl crest','Crown of currents','Tideheart Dragon Totem'],wild:'Pearlstrand',effect:'bubbles',pools:[[45,65],[58,76],[52,90]]},
+ {key:'temple',color:'#f1ca81',stages:['Amber carving','Dawn keeper','Ember mane','Solar crown','Sunfire Lion Totem'],wild:'Amber bluffs',effect:'embers',pools:[]}
 ];
 let habitatOpen=null,habitatSelected=null,habitatMotionMode='auto';
 try{const value=localStorage.getItem('cryptarium-beta-habitat-motion');if(['auto','full','paused'].includes(value))habitatMotionMode=value}catch{}
@@ -984,9 +984,9 @@ function habitatStageSteps(level){return `<div class="habitat-stage-steps" role=
 function habitatNextStage(j,level){
  if(level===HABITAT_MAX)return `<div class="habitat-completed">${habitatStageSteps(level)}<strong>${habitatStage(j)}</strong><small>Fully restored · maximum habitat income and storage</small></div>`;
  const next=level+1;
- return `<div class="habitat-next-stage"><img src="${habitatPreviewArtUrl(j,next)}" loading="lazy" decoding="async" width="112" height="112" alt="${HABITAT_SCENES[j].stages[level]} habitat artwork"><div>${habitatStageSteps(level)}<small>Next restoration · Lv.${next}</small><strong>${HABITAT_SCENES[j].stages[level]}</strong><small>◈${habitatRateAt(j,next)}/hr · ${HABITAT_CAPACITY[next]} storage · ${HABITAT_RESIDENTS[next]} productive residents max</small></div></div>`;
+ return `<div class="habitat-next-stage"><img src="${habitatPreviewArtUrl(j,next)}" loading="lazy" decoding="async" width="112" height="112" alt="${HABITAT_SCENES[j].stages[level]} habitat artwork"><div>${habitatStageSteps(level)}<small>Next totem · Lv.${next}</small><strong>${HABITAT_SCENES[j].stages[level]}</strong><small>◈${habitatRateAt(j,next)}/hr · ${HABITAT_CAPACITY[next]} storage · ${HABITAT_RESIDENTS[next]} productive residents max</small></div></div>`;
 }
-function habitatPreviewControls(j,level){return HABITAT_PREVIEW?`<label class="habitat-preview-control"><span>Preview restoration</span><select aria-label="Preview habitat restoration level" onchange="setHabitatPreviewLevel(${j},+this.value)">${[HABITAT_SCENES[j].wild,...HABITAT_SCENES[j].stages].map((name,l)=>`<option value="${l}" ${l===level?'selected':''}>${l?'Lv. '+l:'Wild'} · ${name}</option>`).join('')}</select></label>`:''}
+function habitatPreviewControls(j,level){return HABITAT_PREVIEW?`<label class="habitat-preview-control"><span>Preview totem</span><select aria-label="Preview habitat restoration level" onchange="setHabitatPreviewLevel(${j},+this.value)">${[HABITAT_SCENES[j].wild,...HABITAT_SCENES[j].stages].map((name,l)=>`<option value="${l}" ${l===level?'selected':''}>${l?'Lv. '+l:'Wild'} · ${name}</option>`).join('')}</select></label>`:''}
 function setHabitatPreviewLevel(j,level){
  if(!HABITAT_PREVIEW||!validHabitat(j)||!Number.isInteger(level)||level<0||level>HABITAT_MAX)return false;
  if(level){(P.habitats??={})[j]=Date.now();(P.habitatMeta??={})[j]={level,bank:0}}
@@ -1002,7 +1002,7 @@ function habitatCreatureDetail(v){if(!v)return '<p class="hint">Tap a creature t
 // Decorative motion is themed and independent of the battle animation setting. All motion is transform/opacity only.
 function habitatDecor(j){
  const scene=HABITAT_SCENES[j],level=habitatLevel(j),count=scene.effect==='wisps'?8:scene.effect==='bubbles'?12:10;
- const particles=Array.from({length:count},(_,k)=>{const x=scene.effect==='bubbles'?29+(k*23)%62:9+(k*31+17*j)%83,y=scene.effect==='bubbles'?39+(k*17)%50:scene.effect==='embers'?14+(k*19)%57:11+(k*19+13*j)%79,size=2.5+(k%4)*.65,duration=7+(k%5)*1.7;return `<i class="habitat-particle" style="--px:${x}%;--py:${y}%;--size:${size}px;--flight:${duration}s;--drift:${k%2?4:-4}cqw;--lag:${-k*1.37}s"></i>`}).join('');
+ const particles=Array.from({length:count},(_,k)=>{const x=scene.effect==='bubbles'?40+(k*23)%22:9+(k*31+17*j)%83,y=scene.effect==='bubbles'?63+(k*17)%28:scene.effect==='embers'?14+(k*19)%57:11+(k*19+13*j)%79,size=2.5+(k%4)*.65,duration=7+(k%5)*1.7;return `<i class="habitat-particle" style="--px:${x}%;--py:${y}%;--size:${size}px;--flight:${duration}s;--drift:${k%2?4:-4}cqw;--lag:${-k*1.37}s"></i>`}).join('');
  // Static illumination is separate from moving atmosphere: never animate an entire scene's brightness.
  const illumination={
   woodland:'<i class="habitat-sunshaft"></i><i class="habitat-sunshaft shaft-second"></i><i class="habitat-canopy-light"></i>',
@@ -1019,25 +1019,24 @@ function habitatDecor(j){
  const ripples=scene.pools.map(([x,y],k)=>`<i class="habitat-ripple" style="--px:${x}%;--py:${y}%;--lag:${-k*2.1}s"></i>`).join('');
  return `<div class="habitat-illumination" aria-hidden="true">${illumination}${level>=1?`<i class="habitat-building-light ${level===5?'habitat-ritual-light':''}"></i>`:''}${level===5?'<i class="habitat-ritual-shimmer"></i>':''}</div><div class="habitat-weather habitat-weather-${scene.effect}" aria-hidden="true">${atmosphere}${particles}${ripples}</div>`;
 }
-// Safe, preassigned habitat walking lanes; sparse populations spread across the map, packed ones use all 30 slots.
-// Paths are in map percentages, measured at the feet. Ground lanes skirt
-// ponds, cliff edges and the structures shared by all six restoration stages.
-const WILD_TRAILS=[
- [[13,53],[23,49],[37,49],[47,53],[43,59],[36,64],[41,68],[54,69],[62,65],[70,62],[80,61]],
- [[15,61],[30,62],[40,58],[49,53],[60,51],[72,53],[83,56],[72,53],[60,51],[49,53],[40,58],[46,63],[56,68]],
- [[13,68],[8,61],[13,56],[23,54],[33,51],[43,47],[49,44]],
- [[17,59],[26,56],[37,57],[48,60],[59,60],[70,59],[81,62],[70,59],[58,60],[50,65],[43,70]]
+// Percent coordinates are shared with the terrain compiler. Trees and rocks
+// stay separate from the ground so actors can pass on either side of them.
+const VALLEYS=[
+ {totem:[58,31],train:[19,73],rest:[79,81],trail:[[13,43],[20,47],[23,54],[30,54],[37,54],[43,54],[51,49],[58,45],[66,48],[75,51],[81,57],[74,63],[64,64],[57,69],[51,75]],props:[[16,55,0,12],[49,55,1,8],[67,54,0,13],[84,64,0,13],[66,70,1,8],[45,72,0,12],[10,62,1,8]]},
+ {totem:[43,33],train:[73,68],rest:[25,83],trail:[[15,49],[23,46],[31,48],[38,53],[45,48],[51,43],[60,41],[69,46],[79,43],[69,46],[60,51],[54,58],[49,65],[40,69],[32,64],[24,61]],props:[[18,55,0,14],[35,57,1,7],[53,48,0,12],[72,52,0,12],[55,66,1,8],[40,76,0,14],[82,56,1,7]]},
+ {totem:[52,29],train:[20,75],rest:[81,71],trail:[[12,65],[18,58],[21,51],[28,45],[35,41],[43,40],[51,39],[60,39],[68,43],[76,46],[82,52],[86,59]],props:[[12,54,0,14],[28,51,1,8],[40,46,0,13],[64,46,1,7],[75,53,0,14],[91,61,1,7]]},
+ {totem:[62,32],train:[29,74],rest:[80,53],trail:[[14,55],[21,49],[29,45],[37,43],[43,47],[50,52],[57,49],[64,45],[57,49],[52,56],[50,63],[56,70],[65,73],[73,70],[81,66]],props:[[21,56,1,10],[36,49,0,13],[54,43,1,9],[44,61,1,9],[56,76,0,13],[74,76,1,10],[87,69,0,12]]}
 ];
-const TIDE_TRAIL=[[28,61],[39,59],[56,55],[64,55],[62,61],[63,65],[57,67],[48,69]];
-const WILD_PROPS=[
- [[22,56,1],[52,61,0],[74,68,1],[12,72,0],[88,52,1]],
- [[26,68,1],[55,58,0],[77,60,1],[15,47,0],[66,70,0]],
- [[19,59,1],[42,67,0],[70,61,1],[86,68,0],[32,44,0]],
- [[23,63,1],[40,64,0],[73,66,1],[86,55,0],[14,71,0]]
+const TIDE_TRAIL=[[35,65],[40,58],[47,54],[54,55],[61,59],[66,65],[61,72],[54,78],[47,82]];
+const VALLEY_RECTS=[
+ [[0,0,307,307],[320,76,295,232],[672,0,229,310],[946,25,298,282]],
+ [[0,313,310,300],[331,346,279,266],[654,312,259,300],[944,313,310,301]],
+ [[0,621,306,309],[325,679,288,246],[670,622,235,310],[934,620,320,311]],
+ [[0,936,320,313],[332,944,277,303],[675,936,220,312],[940,936,314,310]]
 ];
 function wildPose(j,i,k,seconds){
  const motion=spriteMotion(i),flying=motion==='winged'||motion==='floating';
- const route=j===2&&(motion==='swimming'||flying)?TIDE_TRAIL:WILD_TRAILS[j];
+ const route=j===2&&(motion==='swimming'||flying)?TIDE_TRAIL:VALLEYS[j].trail;
  const length=route.length-1,period=length+1.5;
  const phase=(seconds*(.43+.018*k)+k*period/6)%(2*period);
  const back=phase>=period,t=phase%period;
@@ -1052,66 +1051,55 @@ function habitatWalker({i,o}){
 function wildScene(j,members){
  // Let the shared section book wait for the same assets the stage uses.
  const sources=new Set(members.map(({i,o})=>ACTOR_PROFILES[i]?actorAtlas({...o,i},'right').src:sprite(i,o.m).src));
+ sources.add(valleyArt().src);
  return `<wild-stage data-region="${j}">${[...sources].map(src=>`<img hidden alt="" src="${src}">`).join('')}<canvas aria-hidden="true" width="600" height="600"></canvas></wild-stage>`+members.map(habitatWalker).join('');
 }
-// Local pixel geometry. Elevated timber platforms keep even lagoon stations dry.
+// The foreground uses the same sprite rectangles and foot anchors as the
+// baked outskirts. Keep the interactive art out of the static level maps.
+let valleySheet;
+function valleyArt(){
+ if(!valleySheet){valleySheet=new Image();valleySheet.src=pixelArtUrl('assets/habitats/valley-atlas.webp')}
+ return valleySheet;
+}
+function valleyObject(c,j,type,x,y,height){
+ const sheet=valleyArt();
+ if(!sheet.complete||!sheet.naturalWidth)return;
+ const [sx,sy,w,h]=VALLEY_RECTS[j][type],scale=sheet.naturalWidth/1254;
+ const H=Math.round(height*6),W=Math.round(H*w/h);
+ c.save();c.translate(Math.round(x*6),Math.round(y*6));
+ c.fillStyle='#110c2866';c.beginPath();c.ellipse(1,0,W*.4,H*.067,0,0,Math.PI*2);c.fill();
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';
+ c.drawImage(sheet,sx*scale,sy*scale,w*scale,h*scale,-Math.round(W/2),-H,W,H);c.restore();
+}
 function wildScenery(c,j,x,y,kind,t,occupied=false){
- c.save();c.translate(Math.round(x*6),Math.round(y*6));c.scale(2,2);
+ c.save();c.translate(Math.round(x*6),Math.round(y*6));
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)};
  const oval=(x,y,w,h,color)=>{
   for(let dy=-h;dy<=h;dy++){const r=Math.round(w*Math.sqrt(1-dy*dy/(h*h)));rect(x-r,y+dy,2*r+1,1,color)}
  };
  const [dark,mid,light,gem]=[
- ['#182720','#46702e','#a5d44d','#ffc65c'],['#211937','#69439d','#d788fa','#84f5ff'],
+ ['#183826','#497435','#a5d44d','#ffc65c'],['#211937','#69439d','#d788fa','#84f5ff'],
  ['#11253d','#107781','#63e8cf','#ff9578'],['#35213b','#9d512e','#ffad3a','#ffe585']][j];
  const wood='#663b29',gold='#efbc65',ink='#211629';
- const spark=(a,b)=>{rect(a-1,b-3,3,7,mid);rect(a-3,b-1,7,3,gem);rect(a,b-2,1,5,'#fffbd8')};
- if(kind===0||kind===1){
-  oval(2,0,14,4,'#100e216e');
-  if(kind===1&&j===0){
-   for(let a=0;a<4;a++){rect(-6+a*3,-25,3,24,[ink,wood,'#995231','#46212a'][a]);rect(-10+a*5,-4,6,5,wood)}
-   for(const [a,b,r] of [[0,-31,15],[-10,-24,10],[10,-24,10],[0,-20,9]]){
-    oval(a,b,r,8,dark);oval(a-1,b-3,r-1,7,mid);oval(a-3,b-6,r-5,4,light);
-    for(let n=0;n<8;n++)rect(a+(n*7%15)-9,b-6+n%4,2,1,n%2?gold:dark);
+ if(kind==='yard'){
+  // An open exercise ring follows the packed earth. Keep the entrance clear.
+  oval(0,1,51,24,dark+'77');oval(0,0,48,22,light+'99');oval(0,0,45,20,mid+'66');
+  for(let n=0;n<35;n++){
+   const a=n*Math.PI*2/35;
+   rect(47*Math.cos(a)-2,21*Math.sin(a)-1,4,2,n%2?light:'#fff3be');
+  }
+  for(const s of [-1,1]){
+   for(let n=0;n<3;n++){
+    const a=s*(43-n*9),b=-7-5*n;
+    if(n<2){rect(a-(s>0?10:0),b-11,11,4,ink);rect(a-(s>0?10:0),b-11,11,1,gold)}
+    rect(a-3,b-15,6,17,ink);rect(a-2,b-14,4,14,wood);rect(a-2,b-15,4,3,gold);
    }
-  }else if(kind===1&&j===3){
-   for(let n=0;n<4;n++){rect(-7,-8*n-9,14,8,ink);rect(-6,-8*n-8,12,7,'#ad7351');rect(-6,-8*n-8,4,7,gold)}
-   for(const h of [-35,-4]){rect(-11,h,22,5,wood);rect(-11,h,22,2,gold)}
-   spark(0,-39+Math.sin(t));
-  }else{
-   for(const [a,h] of [[-7,12],[6,17],[0,kind?31:10]]){
-    for(let n=0;n<h;n++){
-     const w=Math.min(6,1+Math.floor((h-n)*.68));
-     rect(a-w,-n-1,w*2,1,dark);rect(a-w+1,-n-1,w,1,mid);rect(a-w+1,-n-1,1,1,light);
-    }
-    if(kind)spark(a,-h-2+Math.sin(t*2+a)*2);
-   }
+   const a=s*39;
+   rect(a-1,-44,3,35,ink);rect(a,-44,1,34,gold);
+   rect(a-6,-42,13,2,wood);
+   for(let n=0;n<16;n++){const w=Math.min(5,16-n);rect(a-w,-40+n,2*w+1,1,ink);rect(a-w+1,-40+n,2*w-1,1,mid)}
+   rect(a-1,-38,3,8,gem);rect(a-3,-36,7,3,gem);
   }
-  for(let n=0;n<13;n++)rect(n*2-12,-(n*7%5),2,3,n%2?mid:light);
- }else if(kind==='deck'){
-  oval(0,5,40,12,'#130f2399');
-  for(let k=-3;k<=3;k++){rect(k*10-3,4,7,10,ink);rect(k*10-2,4,3,9,wood)}
-  for(let k=0;k<8;k++){
-   const w=35+Math.min(k,7-k)*2,b=k*3-14;
-   rect(-w,b,w*2,4,ink);rect(1-w,b,w*2-2,2,k%2?'#985132':'#84412b');
-   for(let n=0;n<5;n++)rect((n*17+k*7)%62-32,b,5,1,'#bc7740');
-  }
-  rect(-36,10,72,3,wood);rect(-36,10,72,1,gold);
-  for(const a of [-34,34]){
-   rect(a-2,-26,5,21,ink);rect(a-1,-25,2,19,wood);rect(a-4,-29,9,10,ink);
-   rect(a-3,-28,7,7,mid);rect(a-2,-27,5,5,gem);rect(a,-26,1,3,'#fffdda');
-   rect(a-6,-30,13,2,gold);rect(a-3,-32,7,2,wood);
-  }
- }else if(kind==='bed'){
-  oval(0,0,22,7,dark);oval(0,-2,21,6,mid);oval(0,-3,18,5,light);
-  for(let n=0;n<10;n++)rect(n*4-19,1+n%2,3,2,gem);
-  // Moon-shaped canopy and embroidered drapes.
-  for(let k=-1;k<=1;k+=2){
-   rect(k*26-2,-31,4,27,wood);
-   for(let n=0;n<22;n++){const a=k*(22+Math.round(3*Math.sin(n/9)));rect(a-4,n-32,9,2,mid);rect(a,n-32,2,2,light)}
-  }
-  for(let n=0;n<10;n++){const w=5+n*3;rect(-w,n-42,w*2,2,n%3?dark:mid)}
-  rect(-33,-32,66,2,gold);oval(0,-38,6,6,gem);oval(2,-40,5,5,dark);
  }else if(kind==='dummy'){
   const q=t%2.4,hit=occupied&&q>=.44&&q<.79,impact=hit?(1-(q-.44)/.35):0;
   oval(0,0,10,3,ink);c.rotate(impact*.38);
@@ -1135,12 +1123,12 @@ function wildScenery(c,j,x,y,kind,t,occupied=false){
 function wildActor(c,v,p,t){
  const {u}=v,train=p.state==='attack',rest=p.state==='death';
  const q=rest?Math.min(.99,t/1.1):train?Math.min(.99,(t%2.4)/.96):(t/(p.state==='walk'?.88:1.85))%1;
- const size=Math.round((52+p.y*.23)*evolutionScale(u)*(isFabled(u.i)?1.35:1));
+ const size=Math.round((29+p.y*.115)*Math.min(1.13,evolutionScale(u))*(isFabled(u.i)?1.22:1));
  c.save();c.translate(Math.round(p.x*6),Math.round(p.y*6));
  c.fillStyle='#130d2580';c.beginPath();c.ellipse(0,-1,size*.31,size*.068,0,0,Math.PI*2);c.fill();
  c.translate(0,-Math.round(p.lift*6));
  if(p.left)c.scale(-1,1);
- if(train)c.translate(Math.round(Math.sin(q*Math.PI)*11),0);
+ if(train)c.translate(Math.round(Math.sin(q*Math.PI)*7),0);
  const frame=actorFrameFor(p.state,q,u);
  if(!ACTOR_PROFILES[u.i]||!actorFrameImage(c,u,{direction:'right',frame},size,0)){
   const im=sprite(u.i,u.m);
@@ -1159,15 +1147,19 @@ function drawWild(c,j,actors,t,still){
  c.clearRect(0,0,600,600);c.imageSmoothingEnabled=false;
  const layers=[];
  const prop=(x,y,kind,z=y,occupied=false)=>layers.push({z,paint:()=>wildScenery(c,j,x,y,kind,t,occupied)});
- for(const [x,y,kind] of WILD_PROPS[j])prop(x,y,kind);
+ const {props,train:[ax,ay],rest:[bx,by]}=VALLEYS[j];
+ for(const [x,y,type,height] of props)layers.push({z:y,paint:()=>valleyObject(c,j,type,x,y,height)});
  const sites=P.facilities?.[j]||{};
- if(sites.train){prop(28,83,'deck',77);prop(33,83,'dummy',84,!still&&actors.some(v=>v.u.duty?.kind==='train'))}
- if(sites.rest){prop(72,83,'deck',77);prop(72,83,'bed',79)}
+ if(sites.train){
+  prop(ax,ay,'yard',ay-2);
+  prop(ax+3.1,ay,'dummy',ay+1,!still&&actors.some(v=>v.u.duty?.kind==='train'));
+ }
+ if(sites.rest)layers.push({z:by-2,paint:()=>valleyObject(c,j,3,bx,by+2,14)});
  for(const [k,v] of actors.entries()){
   const kind=v.u.duty?.kind;
-  const p=kind?{x:kind==='train'?22:72,y:83,lift:0,state:kind==='train'?'attack':'death'}:wildPose(j,v.u.i,k,t);
+  const p=kind?{x:kind==='train'?ax-3:bx,y:kind==='train'?ay:by-(j===2?2:0),lift:0,state:kind==='train'?'attack':'death'}:wildPose(j,v.u.i,k,t);
   if(still&&kind!=='rest')p.state='idle';
-  if(kind==='rest'&&!still)prop(74,76,'sleep',90);
+  if(kind==='rest'&&!still)prop(bx+2,by-5,'sleep',95);
   layers.push({z:p.y+(p.lift?10:0),paint:()=>wildActor(c,v,p,still?2:t)});
   if(v.button){
    v.button.style.transform='translate(-50%,-70%) translate('+p.x+'cqw,'+(p.y-p.lift)+'cqw)';
@@ -1190,7 +1182,7 @@ if(typeof window.customElements!=="undefined")customElements.define('wild-stage'
    if(!still&&!paused)t+=Math.min(80,now-last)/1000;
    last=now;paused=still;
    drawWild(canvas.getContext('2d'),j,this.actors,still?0:t,still);
-   ready=this.actors.every(({u})=>ACTOR_PROFILES[u.i]?actorAtlas(u,'right').complete:sprite(u.i,u.m).complete);
+   ready=valleyArt().complete&&this.actors.every(({u})=>ACTOR_PROFILES[u.i]?actorAtlas(u,'right').complete:sprite(u.i,u.m).complete);
   };
   this.frame=requestAnimationFrame(tick);
  }
@@ -1198,7 +1190,7 @@ if(typeof window.customElements!=="undefined")customElements.define('wild-stage'
 });
 function habitatMapPanel(j){
  const h=habitats[j],level=habitatLevel(j),members=habitatMembers(j),selected=members.find(v=>v.o.uid===habitatSelected),cost=HABITAT_COST[level+1];
- return `<section class="habitat-detail" style="${habitatStyle(j)}"><div class="section-heading"><div><button class="habitat-back" onclick="closeHabitat()">‹ All habitats</button><h2>${h[0]}</h2><small>${habitatStage(j)} · ${level?'Level '+level+' / '+HABITAT_MAX:'Unbuilt'} · ${members.length} / 6 residents</small></div></div><div class="habitat-toolbar"><small>Tap a creature to inspect it</small></div>${habitatPreviewControls(j,level)}<div id="habitat-map" class="habitat-map habitat-map-v16 habitat-map-v030 habitat-${HABITAT_SCENES[j].key} ${habitatMotionClass()}" data-habitat-level="${level}" aria-label="${h[0]} living habitat">${habitatDecor(j)}${wildScene(j,members)}${!members.length?'<div class="habitat-map-empty">No residents yet</div>':''}<div class="habitat-map-tag">${level?'Level '+level:'Wild territory'} · ${members.length} / 6 residents</div></div><div id="habitat-creature-detail">${selected?habitatCreatureDetail(selected):''}</div>${habitatFacilities(j,members)}<div class="panel habitat-management"><div class="habitat-metrics"><div><small>Essence ready</small><b data-habitat-amount="${j}">◈${income(j)}</b></div><div><small>Per hour</small><b>◈${habitatRate(j)}</b></div><div><small>Offline storage cap</small><b>◈${habitatCapacity(j)}</b></div></div><div class="meter"><i data-habitat-meter="${j}" style="width:${habitatCapacity(j)?income(j)/habitatCapacity(j)*100:0}%"></i></div><p class="habitat-storage-note">${level?Math.min(members.length,HABITAT_RESIDENTS[level])+'/'+HABITAT_RESIDENTS[level]+' productive residents.':''} Storage fills online and offline; collect to free it up. Upgrade for greater hourly income and capacity.</p><div class="habitat-controls">${habitatAction(j)}${level&&level<HABITAT_MAX?`<button onclick="upgradeHabitat(${j})" ${P.money<cost?'disabled':''}>Upgrade to Lv.${level+1} · ◈${cost}</button>`:level===HABITAT_MAX?'<span class="habitat-max">Maximum level</span>':''}</div>${habitatNextStage(j,level)}</div></section>`;
+ return `<section class="habitat-detail" style="${habitatStyle(j)}"><div class="section-heading"><div><button class="habitat-back" onclick="closeHabitat()">‹ All habitats</button><h2>${h[0]}</h2><small>${habitatStage(j)} · ${level?'Level '+level+' / '+HABITAT_MAX:'Unbuilt'} · ${members.length} / 6 residents</small></div></div><div class="habitat-toolbar"><small>Tap a creature to inspect it</small></div>${habitatPreviewControls(j,level)}<div id="habitat-map" class="habitat-map habitat-map-v16 habitat-map-v030 habitat-${HABITAT_SCENES[j].key} ${habitatMotionClass()}" data-habitat-level="${level}" aria-label="${h[0]} living habitat">${habitatDecor(j)}${wildScene(j,members)}${!members.length?'<div class="habitat-map-empty">No residents yet</div>':''}<div class="habitat-map-tag">${level?'Level '+level:'Wild territory'} · ${members.length} / 6 residents</div></div><div id="habitat-creature-detail">${selected?habitatCreatureDetail(selected):''}</div>${habitatFacilities(j,members)}<div class="panel habitat-management"><div class="habitat-metrics"><div><small>Essence ready</small><b data-habitat-amount="${j}">◈${income(j)}</b></div><div><small>Per hour</small><b>◈${habitatRate(j)}</b></div><div><small>Offline storage cap</small><b>◈${habitatCapacity(j)}</b></div></div><div class="meter"><i data-habitat-meter="${j}" style="width:${habitatCapacity(j)?income(j)/habitatCapacity(j)*100:0}%"></i></div><p class="habitat-storage-note">${level?Math.min(members.length,HABITAT_RESIDENTS[level])+'/'+HABITAT_RESIDENTS[level]+' productive residents.':''} Storage fills online and offline; collect to free it up. Upgrade the totem for more essence per hour and storage.</p><div class="habitat-controls">${habitatAction(j)}${level&&level<HABITAT_MAX?`<button onclick="upgradeHabitat(${j})" ${P.money<cost?'disabled':''}>Totem Lv.${level+1} · ◈${cost}</button>`:level===HABITAT_MAX?'<span class="habitat-max">Maximum level</span>':''}</div>${habitatNextStage(j,level)}</div></section>`;
 }
 function habitatClock(){
  if(P.facilities&&settleDuties()){
@@ -3506,6 +3498,19 @@ if(HABITAT_PREVIEW){
  for(let j=0;j<habitats.length;j++){
   const candidates=D.slice(0,BASE_COUNT).filter(d=>habitatHome(d.id)===j).slice(0,6);
   for(const d of candidates)if(!P.owned[d.id])addIndividual(d.id,{l:1,x:0,m:0,e:-1,variant:'natural',anomaly:false});
+  if(/[?&]totems=1(?:&|$)/.test(window.location.search)){
+   (P.habitats??={})[j]=Date.now();
+   (P.habitatMeta??={})[j]={level:HABITAT_MAX,bank:0};
+   (P.facilities??={})[j]={train:true,rest:true};
+   for(const d of candidates){if(habitatMembers(j).length>=HABITAT_LIMIT)break;delete P.owned[d.id].lodging}
+   const members=habitatMembers(j);
+   for(const {o} of members)delete o.duty;
+   for(const [k,kind] of ['train','rest'].entries()){
+    const v=members[k];if(!v)continue;
+    v.o.duty={kind,since:Date.now()};
+    if(v.o===P.owned[v.i])P.team=P.team.filter(f=>f.i!==v.i);
+   }
+  }
  }
 }
 if(CARE_PREVIEW){

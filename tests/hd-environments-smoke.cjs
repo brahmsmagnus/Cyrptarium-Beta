@@ -14,12 +14,12 @@ const hashes=new Set();
 for(let j=0;j<4;j++){for(let l=0;l<6;l++){
  const path=run(`habitatMapPath(${j},${l})`),preview=path.replace('/habitats/','/habitats/previews/');
  for(const b of [read(path,1280,1280,550000),read(preview,640,640,150000)])hashes.add(crypto.createHash('sha256').update(b).digest('hex'));
- assert.equal(run(`habitatArtUrl(${j},${l})`),path+'?v=035hd');
- assert.equal(run(`habitatPreviewArtUrl(${j},${l})`),preview+'?v=035hd');
+ assert.equal(run(`habitatArtUrl(${j},${l})`),path+'?v=057totem');
+ assert.equal(run(`habitatPreviewArtUrl(${j},${l})`),preview+'?v=057totem');
 }}
 assert.equal(hashes.size,48);
-run("go('Sanctuary');closeHabitat()");assert.match(s.elements.view.innerHTML,/habitats\/previews\/woodland-\d\.webp\?v=035hd/);
-run('openHabitat(0)');assert.match(s.elements.view.innerHTML,/habitats\/woodland-\d\.webp\?v=035hd/);assert.match(s.elements.view.innerHTML,/habitats\/previews\/woodland-\d\.webp\?v=035hd/);
+run("go('Sanctuary');closeHabitat()");assert.match(s.elements.view.innerHTML,/habitats\/previews\/woodland-\d\.webp\?v=057totem/);
+run('openHabitat(0)');assert.match(s.elements.view.innerHTML,/habitats\/woodland-\d\.webp\?v=057totem/);assert.match(s.elements.view.innerHTML,/habitats\/previews\/woodland-\d\.webp\?v=057totem/);
 for(let i=0;i<6;i++){const high=run('arenaPath('+i+')');read(high,1440,1139,500000);read(high.replace('/hd-','/'),576,456,110000);}
 read('assets/fabled/wendigo-arena.webp',1440,1139,500000);
 run("go('Hunt');area=0;let hi=arenaImage(0),lo=arenaPreviews.get(0);hi.complete=false;lo.complete=true;lo.naturalWidth=hi.naturalWidth;draw()");
