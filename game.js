@@ -1747,10 +1747,79 @@ function profilePicker(){
  if(profileSection==='favorite')return '<section class="panel profile-picker"><h3>Choose your companion</h3><p>Choose any owned individual, including reserves. Its appearance follows its evolution and variant.</p><label class="profile-filter">Search creatures<input type="search" autocomplete="off" placeholder="Name, nickname or variant…" value="'+safe(profileFavoriteQuery)+'" oninput="searchProfileFavorite(this.value)"></label><div id="profile-results">'+profileFavoriteResults()+'</div></section>';
  return '<section class="panel profile-picker"><h3>Creature portraits</h3><p>Collect a species to unlock its portrait permanently. Hatch hybrids to reveal their portraits.</p><div class="profile-portrait-controls"><label class="profile-filter">Search<input type="search" autocomplete="off" placeholder="Creature name…" value="'+safe(profilePortraitQuery)+'" oninput="searchProfilePortraits(this.value)"></label><label class="profile-filter">Show<select onchange="filterProfilePortraits(this.value)">'+[['unlocked','Unlocked'],['originals','Originals'],['hybrids','Hybrids'],['fabled','Fabled'],['all','All portraits']].filter(([v])=>v!=='fabled'||fabledCount()>0).map(([v,n])=>'<option value="'+v+'" '+(profilePortraitFilter===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="profile-results">'+profilePortraitResults()+'</div></section>';
 }
+// Each layer is a half-sprite anchored on the same 24 x 36 rig.
+// Sleeves follow arms, boots follow legs, and hair follows the head.
+const keeperParts={
+ body:['Male','Female'],head:['Round','Angular','Bearded'],skin:['Honey','Ivory','Bronze','Umber','Espresso'],
+ hair:['Windswept','Long','Cropped','Topknot','Bald'],color:['Chestnut','Raven','Copper','Silver','Gold','Plum'],
+ shirt:['Ranger','Arcanist','Vanguard','Archivist'],pants:['Trail trousers','Night leggings','Buckled denim'],
+ shoes:['Leather boots','Silver greaves','Moss shoes'],scene:['Woodland Grove','Spirit Hollow','Moonlit Lagoon','Sunfall Canyon']
+};
+const keeperPlaces=['woodland','spirit','lagoon','temple'],keeperWins=[0,3,10,25];
+function keeperLook(){
+ const raw=P.profile?.look||{},look={};
+ for(const [key,options] of Object.entries(keeperParts)){
+  const n=raw[key];
+  look[key]=Number.isInteger(n)&&options[n]?n:0;
+ }
+ if(P.wins<keeperWins[look.scene])look.scene=0;
+ return look;
+}
+function keeperArt(k){
+ const palette={x:'211629',w:'fff5ce',g:'ffc868',b:'86472e',e:'3da89d',r:'b93749',R:'fc7152'};
+ function colors(keys,list){list.split(' ').forEach((c,i)=>palette[keys[i]]=c)}
+ colors('dsl',['a75039 ef9960 ffce8a','bf7663 f4b699 ffe1bc','813f30 bf7045 efac6d','592b31 93503c c77c52','391f29 653632 975841'][k.skin]);
+ colors('hij',['482336 87402b c6793c','221e34 393353 635779','75223a c54523 ff9334','625d82 b2b2d3 fff9ec','a45529 e89535 ffe084','401f57 843e97 e580d8'][k.color]);
+ colors('abc',['144342 25806a 68c183','43225f 7142a1 be84fb','712435 bc3943 ff8261','64516c bd9277 ffe5ad'][k.shirt]);
+ colors('pqt',['493040 805044 b57a4f','232039 403851 685577','293354 41608a 86adca'][k.pants]);
+ colors('uvz',['492434 8c4231 d88444','394061 7b88ad cfedff','204142 457455 b3c86a'][k.shoes]);
+ function pixels(y,pattern){
+  const paths={};
+  pattern.split('/').forEach((row,n)=>[...row].forEach((c,i)=>{
+   if(palette[c])paths[c]=(paths[c]||'')+'M'+(12-row.length+i)+' '+(y+n)+'h1v1h-1z';
+  }));
+  return Object.entries(paths).map(([c,d])=>'<path fill="#'+palette[c]+'" d="'+d+'"/>').join('');
+ }
+ const mirror=s=>'<g transform="translate(24 0) scale(-1 1)">'+s+'</g>';
+ const pair=s=>s+mirror(s);
+ const face=pixels(5,'...xxxxx/..xdsssl/.xdsllll/xdslllll/xsllllll/xslhhlll/xsllllll/xdllllll/xdslllls/'+['.xdsssss/..xddsss/...xxxxx','.xdsssss/.xddssss/..xxxxxx','xihsssss/.xihhshh/..xihhhi/...xxhhh'][k.head]);
+ const eyes=pixels(11,'..xwxl/..xxel');
+ const fringe=pixels([2,3,3,1,1][k.hair],[
+  '.....xxx/...xxiiii/..xijjjii/.xijjiij/.xiiiihi/xiiihhhl/xihhslll/xihsllll/xhslllll',
+  '....xxxx/..xxijji/.xijjjih/xijjiihl/xiiihhsl/xiihslll/xihsllll/xihsllll',
+  '...xxxxx/.xxijiji/xijijiii/xiiiiihh/xihhhssl/xhslllll',
+  '.xxx/xiji/xhii/xggg/..xxxxxx/.xijjjii/xijiiihh/xiihhhss/xihsllll/xhslllll',''
+ ][k.hair]);
+ const back=k.hair===1?pair(pixels(8,'xihhhhhhh/xihhhhhh./xihhhhh../xjihhhh../xiihhhh../xihhhhh../xihhhhh../xihhhh.../xihhhh.../xihhh..../xhh....../xh.......')):'';
+ const torso=pixels(16,'..xdss/'+(k.body?'xxcabb/xcbbbb/xcbbbb/.xabbc/..xabb/..xabb/..xabb/..xabb':'xxcabb/xccbbb/xcbbbb/xbbbbb/xabbbb/xabbbb/xabbbb/xabbbb')+'/xuuuug/xvuvvg');
+ const trim=pixels(16,['xRRRr/rrRRRr/arrrrg/barrgb/bbagbb/bagbbb/bgbbbb/gbbbbb','xccca/cbbga/abgbg/bgbba/gbgba/bbgba/bbgba/bbgba','xzzzv/zzvvv/uvvzg/buzvb/bbuvb/bbbub/bbbub/bbbub','xwwwb/wwwwg/awbbw/bwbbg/bbbbw/bbbbg/bbbbw/bbbbg'][k.shirt]);
+ const arm=pixels(17,'xccbx..../xcbbx..../xbbax..../xabax..../xgggx..../xuuux..../xlsdx..../xssdx..../.xxx.....');
+ const leg=pixels(25,'xqqppx/xtqqpx/xqqppx/'+(k.pants===2?'xgggpx':'xpqqpx')+'/xppppx');
+ const boot=pixels(29,['xzzvvx/xvvvux/xuvvux/xzvvvux/xxxxxxx','xggggx/xzzvvx/xvzvux/xzzvvux/xxxxxxx','xppppx/xqqppx/xgggvx/xzvvvux/xxxxxxx'][k.shoes]);
+ const limbs=(kind,s)=>'<g class="'+kind+'">'+s+'</g><g class="'+kind+' opposite">'+mirror(s)+'</g>';
+ return '<svg viewBox="0 0 24 36" shape-rendering="crispEdges" aria-label="Keeper sprite" role="img">'+
+ limbs('stride',leg+boot)+'<g class="breath">'+back+pair(pixels(18,k.body?'xaaaaaa/xaaaaaa/xaaaaaa/xaaaaaa/xaaaaaa/xaaaaaa':'xxcccccc/xxcccccc/xxbbbbbb/xxbbbbbb/xxbbbbbb/xxbbbbbb')+torso+trim)+limbs('swing',k.body?'<g transform="translate(1 0)">'+arm+'</g>':arm)+pair(face)+'<g class="blink">'+pair(eyes)+'</g>'+pair(fringe)+(k.hair===0?pixels(3,'..xxiii/..xijjii/.xijjiih/xiijiihh/xihihh../.xh.....'):'' )+'</g></svg>';
+}
+function keeperStage(k){
+ return '<div class="keeper-land" style="background-image:url('+pixelArtUrl('assets/care/enclosures/'+keeperPlaces[k.scene]+'.webp')+')">'+keeperArt(k)+'</div>';
+}
+function keeperStudio(){
+ const k=keeperLook();
+ return `<section id="keeper-studio" class="panel ${habitatMotionReduced()?'still':''}"><div class="section-heading"><h3>Player sprite</h3><button type="button" aria-pressed="false" onclick="this.closest('section').classList.toggle('walking');this.setAttribute('aria-pressed',this.closest('section').classList.contains('walking'))" ${habitatMotionReduced()?'disabled':''}>Walk preview</button></div><div id="keeper-stage">${keeperStage(k)}</div><details><summary>Customize character</summary><div class="keeper-choices">${Object.entries(keeperParts).map(([key,options],i)=>`<label>${['Body','Head','Skin tone','Hair','Hair color','Shirt','Pants','Shoes','Background'][i]}<select onchange="dressKeeper('${key}',+this.value)">${options.map((name,n)=>`<option value="${n}" ${k[key]===n?'selected':''} ${key==='scene'&&P.wins<keeperWins[n]?'disabled':''}>${name}${key==='scene'&&P.wins<keeperWins[n]?' · '+keeperWins[n]+' wins':''}</option>`).join('')}</select></label>`).join('')}</div><small>Changes save automatically on this device.</small></details></section>`;
+}
+function dressKeeper(key,n){
+ if(!Object.hasOwn(keeperParts,key)||!Number.isInteger(n)||!keeperParts[key][n]||key==='scene'&&P.wins<keeperWins[n])return false;
+ const look={...keeperLook(),[key]:n};
+ P.profile={...P.profile,look};
+ save();
+ const stage=$('keeper-stage');
+ if(stage)stage.innerHTML=keeperStage(look);
+ return true;
+}
 function profilePanel(){
  if(profileSettingsOpen)return keeperSettingsPanel();
  const p=keeperProfile(),titleCount=profileTitles().filter(t=>t.unlocked).length;
- return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><button type="button" class="profile-settings-entry" onclick="openProfileSettings()">'+uiIcon('settings','⚙','settings-gear')+'<span class="settings-entry-copy"><b>Settings</b><small>Audio and animations</small></span><span aria-hidden="true">›</span></button><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div><form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div><p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
+ return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><button type="button" class="profile-settings-entry" onclick="openProfileSettings()">'+uiIcon('settings','⚙','settings-gear')+'<span class="settings-entry-copy"><b>Settings</b><small>Audio and animations</small></span><span aria-hidden="true">›</span></button><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div><form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div>'+keeperStudio()+'<p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
 }
 function openProfileSection(section){if(!['portraits','titles','favorite'].includes(section))return;profileSettingsOpen=false;profileSection=section;profileNotice='';if(tab!=='Profile'){go('Profile');return}render();jumpSection('profile-picker')}
 function refreshProfileResults(){if(tab==='Profile'&&!profileSettingsOpen)$('profile-results').innerHTML=profileSection==='titles'?profileTitleResults():profileSection==='favorite'?profileFavoriteResults():profilePortraitResults()}
