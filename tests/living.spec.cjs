@@ -186,7 +186,7 @@ const {chromium}=require('playwright');
  await changeMotion('habitat','full');await reopenHabitat();
  assert.match(await page.locator('#habitat-map').evaluate(el=>getComputedStyle(el).backgroundImage),/assets\/habitats\/woodland-\d.webp/);
  const spriteWidth=await page.locator('.habitat-avatar').first().evaluate(el=>el.getBoundingClientRect().width);assert(spriteWidth<40,'miniature resident art on phone');
- await page.evaluate(()=>{for(let i=0;i<32;i++)addIndividual(0,{l:1,x:0,m:0,e:-1});render()});assert.equal(await page.locator('.habitat-walker').count(),30);assert.match(await page.locator('.habitat-page').innerText(),/Residents 1–30/);
+ await page.evaluate(()=>{for(let i=0;i<32;i++)addIndividual(0,{l:1,x:0,m:0,e:-1});render()});assert.equal(await page.locator('.habitat-walker').count(),6);assert.match(await page.locator('.habitat-map-tag').innerText(),/6 residents/);
  for(const width of [320,390,430,768]){await page.setViewportSize({width,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'habitat layout overflow '+width)}
  await page.setViewportSize({width:390,height:844});
  // Realm atlas: select a region, investigate a clue, choose secret path and check reload determinism.
