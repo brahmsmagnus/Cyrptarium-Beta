@@ -2476,7 +2476,7 @@ const ACTOR_PROFILES={
  // A single Fabled form uses its three atlas bands for views instead of evolutions.
  [WENDIGO_ID]:{...packedActor('wendigo','stalker',WENDIGO_ID,'maw','Stalk','Claw rake'),
   views:{front:0,back:1,right:2,left:2},version:'052maw'},
- 0:{folder:'bigfoot',walkLabel:'Walk',attackLabel:'Strike',special:'slam',specialLabel:'Earthshaker',signature:0,idleSpan:1440,attackLunge:5,version:'037stride'},
+ 0:{folder:'bigfoot',walkLabel:'Walk',attackLabel:'Strike',special:'slam',specialLabel:'Earthshaker',signature:0,idleSpan:1440,attackLunge:5,version:'059strike'},
  1:{folder:'mothman',walkLabel:'Fly',attackLabel:'Wing strike',special:'omen',specialLabel:'Omen of Ruin',signature:1,idleSpan:900,attackLunge:3,version:'040artqa'},
  2:{folder:'chupacabra',walkLabel:'Stalk',attackLabel:'Bite',special:'feast',specialLabel:'Blood Feast',signature:2,idleSpan:1120,attackLunge:10,version:'038cryptids'},
  3:{...packedActor('jackalope','hopper',3,'volley','Hop','Antler rush'),version:'043spirits'},
