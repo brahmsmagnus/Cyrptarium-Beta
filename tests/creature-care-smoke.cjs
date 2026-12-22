@@ -96,7 +96,7 @@ assert.match(p.elements.view.innerHTML,/care-feed-notice/);assert.doesNotMatch(p
 p.run("setHabitatMotion('full');feedCreature(careChoice,'wildberry')");
 assert.match(p.elements.view.innerHTML,/id="care-feed-animation"/);
 assert.equal(p.saved.get('cryptarium-beta-standalone'),fresh);assert.equal(p.saved.get('cryptarium-beta-habitat-motion'),'paused');
-assert.match(fs.readFileSync('index.html','utf8'),/care\.css\?v=0311motion/);
+assert.match(fs.readFileSync('index.html','utf8'),/care\.css\?v=059care/);
 const css=fs.readFileSync('care.css','utf8');for(const k of ['careWander','careFeedApproach','careEat','careMeal','careHeart','careGain'])assert(css.includes('@keyframes '+k));
 assert.match(css,/habitat-static[^\n]+animation-play-state:paused!important/);
 console.log('PASS: 12 original foods and 4 enclosures, exact origin compatibility (all hybrids and Fabled), per-specimen daily limits, feeding animation/paused mode, loot odds and actual hunt/expedition receipts, loss/reload/idempotence, safe preview and legacy saves.');
