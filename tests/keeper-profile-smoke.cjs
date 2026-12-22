@@ -34,7 +34,7 @@ run('let released=P.owned[4].uid;go("Collection");requestRelease(released);confi
 run('setFavoriteCreature(P.owned[0].uid);setFavoriteCreature(null)');assert.equal(run('keeperProfile().favorite'),null);
 run('P.profile={name:"",avatar:999,title:"invalid",favoriteUid:999};go("Profile")');assert.equal(run('keeperProfile().name'),'Keeper');assert.equal(run('keeperProfile().avatar'),null);assert.equal(run('keeperProfile().titleId'),run('PROFILE_DEFAULT_TITLE'));assert.equal(run('keeperProfile().favorite'),null);
 run('openProfileSection("portraits");filterProfilePortraits("all");searchProfilePortraits("");setProfilePage("portraits",1000)');assert.equal(run("profilePortraitPage"),25);assert.match(s.elements["profile-results"].innerHTML,/26 \/ 26/);
-assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=072motion/);
+assert.match(fs.readFileSync('index.html','utf8'),/profile\.css\?v=074clear/);
 console.log('PASS: legacy save exact roundtrip, starter + all species portrait gates, failed/successful capture, mix/egg/hatch secrecy, 33 milestone titles and independent Essence reward, name validation/escaping, favorite UID/variant/evolution/swap/reload, release retention and stale slot safety.');
 const identity={name:'Brahms',avatar:0,favoriteUid:original.owned[0].uid};
 const previous=session({...original,profile:{...identity,look:{body:1,hair:4,scene:1}}});
