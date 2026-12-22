@@ -103,3 +103,18 @@ console.log('PASS: legacy save exact roundtrip, starter + all species portrait g
  }
  console.log('PASS: 960 sampled poses, mirrored profiles, animation phases and frame bounds');
 }
+{
+ const test=session(),read=x=>test.run(x);
+ read("P.wins=30;dressKeeper('scene',3);equipFieldLook()");
+ assert.equal(read("keeperLook().scene"),3);
+ assert.equal(read("keeperLook().shirt"),8);
+ const frame=read("keeperFrame"),look=read("keeperLook()");
+ for(const dir of ['idle','up','down','left','right']){
+  const data=new Uint8ClampedArray(64*96*4);
+  for(let n=0;n<24;n++){
+   frame(look,dir,n/24,data);
+   assert(!data.slice(0,256).some(Boolean)&&!data.slice(-256).some(Boolean));
+  }
+ }
+ console.log('PASS: blue jacket preset, scene retention and 120 rendered frame bounds');
+}
