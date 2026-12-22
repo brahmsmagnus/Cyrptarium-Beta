@@ -1747,13 +1747,13 @@ function profilePicker(){
  if(profileSection==='favorite')return '<section class="panel profile-picker"><h3>Choose your companion</h3><p>Choose any owned individual, including reserves. Its appearance follows its evolution and variant.</p><label class="profile-filter">Search creatures<input type="search" autocomplete="off" placeholder="Name, nickname or variant…" value="'+safe(profileFavoriteQuery)+'" oninput="searchProfileFavorite(this.value)"></label><div id="profile-results">'+profileFavoriteResults()+'</div></section>';
  return '<section class="panel profile-picker"><h3>Creature portraits</h3><p>Collect a species to unlock its portrait permanently. Hatch hybrids to reveal their portraits.</p><div class="profile-portrait-controls"><label class="profile-filter">Search<input type="search" autocomplete="off" placeholder="Creature name…" value="'+safe(profilePortraitQuery)+'" oninput="searchProfilePortraits(this.value)"></label><label class="profile-filter">Show<select onchange="filterProfilePortraits(this.value)">'+[['unlocked','Unlocked'],['originals','Originals'],['hybrids','Hybrids'],['fabled','Fabled'],['all','All portraits']].filter(([v])=>v!=='fabled'||fabledCount()>0).map(([v,n])=>'<option value="'+v+'" '+(profilePortraitFilter===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label></div><div id="profile-results">'+profilePortraitResults()+'</div></section>';
 }
-// Each layer is a half-sprite anchored on the same 24 x 36 rig.
+// All wardrobe slots share a 40 x 60 rig.
 // Sleeves follow arms, boots follow legs, and hair follows the head.
 const keeperParts={
- body:['Male','Female'],head:['Round','Angular','Bearded'],skin:['Honey','Ivory','Bronze','Umber','Espresso'],
- hair:['Windswept','Long','Cropped','Topknot','Bald'],color:['Chestnut','Raven','Copper','Silver','Gold','Plum'],
- shirt:['Ranger','Arcanist','Vanguard','Archivist'],pants:['Trail trousers','Night leggings','Buckled denim'],
- shoes:['Leather boots','Silver greaves','Moss shoes'],scene:['Woodland Grove','Spirit Hollow','Moonlit Lagoon','Sunfall Canyon']
+ body:['Male','Female'],head:['Round','Angular','Bearded','Freckled'],skin:['Honey','Ivory','Bronze','Umber','Espresso'],
+ hair:['Windswept','Long','Cropped','Bun','Bald','Bob','Ponytail'],color:['Chestnut','Raven','Copper','Silver','Gold','Plum'],
+ shirt:['Ranger','Arcanist','Vanguard','Sun jacket','Heart tee','Dusk hoodie'],pants:['Trail trousers','Night leggings','Light denim','Cuffed shorts'],
+ shoes:['Leather boots','Silver greaves','Moss shoes','Red sneakers'],scene:['Woodland Grove','Spirit Hollow','Moonlit Lagoon','Sunfall Canyon']
 };
 const keeperPlaces=['woodland','spirit','lagoon','temple'],keeperWins=[0,3,10,25];
 function keeperLook(){
@@ -1770,35 +1770,111 @@ function keeperArt(k){
  function colors(keys,list){list.split(' ').forEach((c,i)=>palette[keys[i]]=c)}
  colors('dsl',['a75039 ef9960 ffce8a','bf7663 f4b699 ffe1bc','813f30 bf7045 efac6d','592b31 93503c c77c52','391f29 653632 975841'][k.skin]);
  colors('hij',['482336 87402b c6793c','221e34 393353 635779','75223a c54523 ff9334','625d82 b2b2d3 fff9ec','a45529 e89535 ffe084','401f57 843e97 e580d8'][k.color]);
- colors('abc',['144342 25806a 68c183','43225f 7142a1 be84fb','712435 bc3943 ff8261','64516c bd9277 ffe5ad'][k.shirt]);
- colors('pqt',['493040 805044 b57a4f','232039 403851 685577','293354 41608a 86adca'][k.pants]);
- colors('uvz',['492434 8c4231 d88444','394061 7b88ad cfedff','204142 457455 b3c86a'][k.shoes]);
- function pixels(y,pattern){
+ colors('abc',['144342 25806a 68c183','43225f 7142a1 be84fb','712435 bc3943 ff8261','a94e18 ef941f ffd54f','837e95 dedbe8 fffaf0','272541 484878 797bb7'][k.shirt]);
+ colors('pqt',['493040 805044 b57a4f','232039 403851 685577','374971 6597c3 a4d8f8','293354 41608a 86adca'][k.pants]);
+ colors('uvz',['492434 8c4231 d88444','394061 7b88ad cfedff','204142 457455 b3c86a','702537 bf3841 ff6866'][k.shoes]);
+ // A 40×60 pixel grid. Draw each moving layer separately so outfits inherit the pose.
+ palette.m='c0b6bd';
+ const f=k.body===1,coat=k.shirt!==4,wide=k.shirt===5;
+ function layer(draw){
+  const grid=new Map();
+  function line(y,left,right,c){for(let x=left;x<=right;x++)grid.set(y*40+x,c)}
+  function rows(x,y,art){
+   art.split('/').forEach((row,n)=>[...row].forEach((c,i)=>{if(palette[c])line(y+n,x+i,x+i,c)}));
+  }
+  draw(line,rows);
   const paths={};
-  pattern.split('/').forEach((row,n)=>[...row].forEach((c,i)=>{
-   if(palette[c])paths[c]=(paths[c]||'')+'M'+(12-row.length+i)+' '+(y+n)+'h1v1h-1z';
-  }));
+  for(const [i,c] of grid)paths[c]=(paths[c]||'')+'M'+i%40+' '+Math.floor(i/40)+'h1v1h-1z';
   return Object.entries(paths).map(([c,d])=>'<path fill="#'+palette[c]+'" d="'+d+'"/>').join('');
  }
- const mirror=s=>'<g transform="translate(24 0) scale(-1 1)">'+s+'</g>';
- const pair=s=>s+mirror(s);
- const face=pixels(5,'...xxxxx/..xdsssl/.xdsllll/xdslllll/xsllllll/xslhhlll/xsllllll/xdllllll/xdslllls/'+['.xdsssss/..xddsss/...xxxxx','.xdsssss/.xddssss/..xxxxxx','xihsssss/.xihhshh/..xihhhi/...xxhhh'][k.head]);
- const eyes=pixels(11,'..xwxl/..xxel');
- const fringe=pixels([2,3,3,1,1][k.hair],[
-  '.....xxx/...xxiiii/..xijjjii/.xijjiij/.xiiiihi/xiiihhhl/xihhslll/xihsllll/xhslllll',
-  '....xxxx/..xxijji/.xijjjih/xijjiihl/xiiihhsl/xiihslll/xihsllll/xihsllll',
-  '...xxxxx/.xxijiji/xijijiii/xiiiiihh/xihhhssl/xhslllll',
-  '.xxx/xiji/xhii/xggg/..xxxxxx/.xijjjii/xijiiihh/xiihhhss/xihsllll/xhslllll',''
- ][k.hair]);
- const back=k.hair===1?pair(pixels(8,'xihhhhhhh/xihhhhhh./xihhhhh../xjihhhh../xiihhhh../xihhhhh../xihhhhh../xihhhh.../xihhhh.../xihhh..../xhh....../xh.......')):'';
- const torso=pixels(16,'..xdss/'+(k.body?'xxcabb/xcbbbb/xcbbbb/.xabbc/..xabb/..xabb/..xabb/..xabb':'xxcabb/xccbbb/xcbbbb/xbbbbb/xabbbb/xabbbb/xabbbb/xabbbb')+'/xuuuug/xvuvvg');
- const trim=pixels(16,['xRRRr/rrRRRr/arrrrg/barrgb/bbagbb/bagbbb/bgbbbb/gbbbbb','xccca/cbbga/abgbg/bgbba/gbgba/bbgba/bbgba/bbgba','xzzzv/zzvvv/uvvzg/buzvb/bbuvb/bbbub/bbbub/bbbub','xwwwb/wwwwg/awbbw/bwbbg/bbbbw/bbbbg/bbbbw/bbbbg'][k.shirt]);
- const arm=pixels(17,'xccbx..../xcbbx..../xbbax..../xabax..../xgggx..../xuuux..../xlsdx..../xssdx..../.xxx.....');
- const leg=pixels(25,'xqqppx/xtqqpx/xqqppx/'+(k.pants===2?'xgggpx':'xpqqpx')+'/xppppx');
- const boot=pixels(29,['xzzvvx/xvvvux/xuvvux/xzvvvux/xxxxxxx','xggggx/xzzvvx/xvzvux/xzzvvux/xxxxxxx','xppppx/xqqppx/xgggvx/xzvvvux/xxxxxxx'][k.shoes]);
- const limbs=(kind,s)=>'<g class="'+kind+'">'+s+'</g><g class="'+kind+' opposite">'+mirror(s)+'</g>';
- return '<svg viewBox="0 0 24 36" shape-rendering="crispEdges" aria-label="Keeper sprite" role="img">'+
- limbs('stride',leg+boot)+'<g class="breath">'+back+pair(pixels(18,k.body?'xaaaaaa/xaaaaaa/xaaaaaa/xaaaaaa/xaaaaaa/xaaaaaa':'xxcccccc/xxcccccc/xxbbbbbb/xxbbbbbb/xxbbbbbb/xxbbbbbb')+torso+trim)+limbs('swing',k.body?'<g transform="translate(1 0)">'+arm+'</g>':arm)+pair(face)+'<g class="blink">'+pair(eyes)+'</g>'+pair(fringe)+(k.hair===0?pixels(3,'..xxiii/..xijjii/.xijjiih/xiijiihh/xihihh../.xh.....'):'' )+'</g></svg>';
+ const group=(name,art)=>'<g class="'+name+'">'+art+'</g>';
+ const leg=near=>layer((line,rows)=>{
+  const ankle=near?(f?23:24):(f?16:14);
+  for(let y=32;y<=55;y++){
+   const shift=y<39?0:y<44?1:2;
+   const center=near?ankle-2+shift:ankle+(f?(y>=40&&y<=48?1:0):2-shift);
+   const width=(y<39?3:2)+(f||k.pants===1?0:1);
+   const left=center-width,right=center+width;
+   const bare=k.pants===3&&y>39;
+   line(y,left,right,'x');line(y,left+1,right-1,bare?'s':'p');
+   if(near||bare)line(y,left+1,right-1,bare?'l':'q');
+   if(y<42&&near&&k.pants!==1)line(y,left+1,left+1,'t');
+   if(k.pants===3&&y===39)line(y,left+1,right-1,'t');
+   if(k.pants===0&&y===39)line(y,right-3,right-1,'g');
+  }
+  const boot=['..xxxxx/..xzvux/..xuvux/..xggux/.xvvvux/xzvvvvx/xuuuuux/xxxxxxx','..xxxxx/..xzzvx/..xvzvx/..xzvvx/.xzvvux/xzzvvvx/xuuuuux/xxxxxxx','..xxxxx/..xwwsx/.xzzvvx/xvvvvvx/xwwwwwx/xxxxxxx','..xxxxx/..xwwsx/.xRRrrx/xRwwrrx/xwwwwwx/xxxxxxx'][k.shoes];
+  rows(ankle-4,(k.shoes>=2?53:51)-(near?0:1),boot);
+ });
+ const arm=near=>layer((line,rows)=>{
+  const shoulder=near?(f?26:27):(f?13:12);
+  for(let y=19;y<=37;y++){
+   const center=shoulder+(near?1:-1)*(y<21?0:y<26?1:2);
+   const w=2+(y<25||!f&&y<30?1:0)+(!f&&y<23?1:0)-(y===19?1:0),left=center-w,right=center+w;
+   const sleeve=y<=(coat?(k.shirt===3?24:32):23);
+   line(y,left,right,'x');line(y,left+1,right-1,sleeve?'b':'s');
+   line(y,left+1,center-1,sleeve?(near?'c':'b'):'l');
+   if(y===32||y===23&&!coat)line(y,left,right,'x');
+   if(y===33)line(y,left,right,'g');
+   if(y===35)line(y,left-1,left,'s');
+   if(y===37)line(y,left,right,'x');
+  }
+ });
+ const body=layer((line,rows)=>{
+  for(let y=30;y<=36;y++){
+   line(y,14,26,'x');line(y,15,25,'q');line(y,15,17,'p');if(y>34)line(y,19,19,'p');
+  }
+  for(let y=17;y<=34;y++){
+   const radius=f?[3,5,6,6,6,7,7,7,6,6,5,5,5,6,6,7,7,7][y-17]:[4,7,8,8,8,8,8,8,8,7,7,7,7,7,7,7,7,7][y-17];
+   const left=20-radius,right=20+radius;
+   if(!coat&&y>31)break;
+   line(y,left,right,'x');line(y,left+1,right-1,'a');
+   line(y,left+2,right-2,'b');
+   if(!wide&&y<31)line(y,coat?17:left+1,coat?21:right-1,y===25||y>29?'m':'w');
+   if(coat&&!wide){
+    line(y,16,16,'c');line(y,22,22,'c');
+    if(y>30)line(y,17,21,'p');
+   }
+   if(y===31)line(y,16,22,'x');
+  }
+  rows(17,31,'uugguu/uvgguu');
+  rows(17,15,'xdddsx/xdsssx/xdllsx/.xllx');
+  if(!coat)rows(17,21,'rr.rr/Rrrrr/.rrr./..r..');
+  else if(wide)rows(14,17,'xaaaaaaaaax/xbcccccccbx/.xbbbbbbax/..xxaaaxx/...g...g/...g...g');
+  else if(k.shirt===0)rows(15,17,'xRRRrrrrrx/.xRRRrrrx/..xrrrgx/...xrxx/...rx');
+  else rows(15,18,'cc.....cc/.bc...cb/..a...a');
+  if(k.shirt===2||k.shirt===0)rows(15,29,'xx/ugux/uvux/xxxx');
+ });
+ const back=layer((line,rows)=>{
+  if(k.hair===1||k.hair===5)rows(12,6,'..xxxxxxxxxxxx/.xiiihhhhhhhhix/xihhhhhhhhhhiihx/'+
+   'xihhhhhhhhhhhihx/'.repeat(k.hair===1?11:6)+'xihhhhhhhhhhhihx/.xhhhxxxxxhhhihx/..xx......xhhhx/...........xxx');
+  if(k.hair===3)rows(24,5,'..xxxx/.xijjix/xgiiihx/xghhihx/.xhihx/..xxx');
+  if(k.hair===6)rows(24,6,'..xxxx/.xijjix/xgiiihix/xghhhiix/..xhihix/...xhiix/...xhiix/...xihx/..xihhx/..xhhx/..xhx/...x');
+ });
+ const head=layer((line,rows)=>{
+  const widths=f?[3,5,6,6,6,6,6,6,6,5,5,4,3,2]:[3,5,6,6,6,6,6,6,6,6,6,5,5,3];
+  widths.forEach((w,n)=>{
+   if(k.head===1&&n>=11)w++;
+   if(!f&&n===13)w++;
+   line(n+3,19-w,19+w,'x');line(n+3,20-w,18+w,'s');line(n+3,20-w,16+w,'l');
+  });
+  rows(24,10,'xx/sx/dx/x');
+  rows(17,12,'s/./dd');
+  if(k.head===2)rows(14,12,'h........hh/hi......hhh/hhhillihhh/.hhhhhhhh/..xihhhhx/...xxxxx');
+  if(k.head===3)rows(14,12,'d.d...d.d');
+  if(!f)rows(14,8,'hh...hhh');
+ });
+ const eyes=layer((_,rows)=>rows(14,9,f?'xx...xxx/.e...e../.x...x..':'.x...x/.e...e/.x...x'));
+ const hair=layer((_,rows)=>{
+  if(k.hair===4)return;
+  rows(12,2,'....xxxxxxx/..xxxijjjixx/..xijjiiiiiix/.xijiiiiihhiix/.xiiiiiihhiihx/xiiiihhh..hihx/xhhhhh....xihx/..........xhhx');
+  if(k.hair===0)rows(11,3,'..xxiijjiix/.xijjiiiiix/xiiiiihhhx/.xihhhx/..hh');
+  if(k.hair===2)rows(12,4,'.xijijijiiiihx/.xiiiiiiiiiihx/.xhhhhhihhhhhx/..x.......xihx/..x.......xhhx');
+  if([1,3,5,6].includes(k.hair))rows(22,6,'iihx/hihx/.iihx/.hihx/.hihx/.hihx/.xhix/..xhx/..xx');
+  if(k.hair===1||k.hair===5)rows(12,7,'xih/xih/xih/xih/xih/xih/xih/.xh');
+ });
+ return '<svg viewBox="0 0 40 60" shape-rendering="crispEdges" aria-label="Keeper sprite" role="img">'+
+  group('stride opposite',leg(false))+group('stride',leg(true))+
+  group('breath',back+group('swing opposite',arm(false))+body+group('swing',arm(true))+head+group('blink',eyes)+hair)+'</svg>';
 }
 function keeperStage(k){
  return '<div class="keeper-land" style="background-image:url('+pixelArtUrl('assets/care/enclosures/'+keeperPlaces[k.scene]+'.webp')+')">'+keeperArt(k)+'</div>';
