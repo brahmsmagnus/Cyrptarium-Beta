@@ -1750,10 +1750,10 @@ function profilePicker(){
 // All wardrobe slots share a 40 x 60 rig.
 // Sleeves follow arms, boots follow legs, and hair follows the head.
 const keeperParts={
- body:['Male','Female'],head:['Round','Angular','Bearded','Freckled'],skin:['Honey','Ivory','Bronze','Umber','Espresso'],
- hair:['Windswept','Long','Cropped','Bun','Bald','Bob','Ponytail'],color:['Chestnut','Raven','Copper','Silver','Gold','Plum'],
- shirt:['Ranger','Arcanist','Vanguard','Sun jacket','Heart tee','Dusk hoodie'],pants:['Trail trousers','Night leggings','Light denim','Cuffed shorts'],
- shoes:['Leather boots','Silver greaves','Moss shoes','Red sneakers'],scene:['Woodland Grove','Spirit Hollow','Moonlit Lagoon','Sunfall Canyon']
+ body:['Male','Female'],head:['Round','Angular','Square','Freckled','Oval','Heart','Diamond'],beard:['Clean shaven','Full','Stubble','Moustache','Goatee','Braided'],skin:['Honey','Ivory','Bronze','Umber','Espresso'],
+ hair:['Windswept','Long','Cropped','Bun','Bald','Bob','Ponytail','Curls','Twin braids','Mohawk','Side braid','Space buns'],color:['Chestnut','Raven','Copper','Silver','Gold','Plum'],
+ shirt:['Ranger','Arcanist','Vanguard','Sun jacket','Heart tee','Dusk hoodie','Moon tunic','Ember flannel','Tide jacket','Sunburst sweater'],pants:['Trail trousers','Night leggings','Light denim','Cuffed shorts','Moss cargos','Plum breeches','Sand chinos'],
+ shoes:['Leather boots','Silver greaves','Moss shoes','Red sneakers','Gilded boots','Blue high tops','Forest wraps'],scene:['Woodland Grove','Spirit Hollow','Moonlit Lagoon','Sunfall Canyon']
 };
 const keeperPlaces=['woodland','spirit','lagoon','temple'],keeperWins=[0,3,10,25];
 function keeperLook(){
@@ -1762,20 +1762,23 @@ function keeperLook(){
   const n=raw[key];
   look[key]=Number.isInteger(n)&&options[n]?n:0;
  }
+ // Older saves encoded a full beard as face 2. Convert only in the view model.
+ if(raw.head===2&&raw.beard===undefined){look.head=0;look.beard=1}
  if(P.wins<keeperWins[look.scene])look.scene=0;
  return look;
 }
-function keeperArt(k){
+function keeperArt(k,direction='idle'){
+ const rear=direction==='up',front=direction==='down',straight=front||rear;
  const palette={x:'211629',w:'fff5ce',g:'ffc868',b:'86472e',e:'3da89d',r:'b93749',R:'fc7152'};
  function colors(keys,list){list.split(' ').forEach((c,i)=>palette[keys[i]]=c)}
  colors('dsl',['a75039 ef9960 ffce8a','bf7663 f4b699 ffe1bc','813f30 bf7045 efac6d','592b31 93503c c77c52','391f29 653632 975841'][k.skin]);
  colors('hij',['482336 87402b c6793c','221e34 393353 635779','75223a c54523 ff9334','625d82 b2b2d3 fff9ec','a45529 e89535 ffe084','401f57 843e97 e580d8'][k.color]);
- colors('abc',['34564d 648865 b4c385','292a50 414275 62669c','712435 bc3943 ff8261','a94e18 ef941f ffd54f','837e95 dedbe8 fffaf0','272541 484878 797bb7'][k.shirt]);
- colors('pqt',['493040 805044 b57a4f','222036 37375b 525380','374971 6597c3 a4d8f8','35588d 529ee5 97d7ff'][k.pants]);
- colors('uvz',['492434 8c4231 d88444','394061 7b88ad cfedff','204142 457455 b3c86a','702537 bf3841 ff6866'][k.shoes]);
+ colors('abc',['34564d 648865 b4c385','292a50 414275 62669c','712435 bc3943 ff8261','a94e18 ef941f ffd54f','837e95 dedbe8 fffaf0','272541 484878 797bb7','281b53 534798 a190ed','612035 b9423e f89054','103651 16798c 4dd4d5','94432f d9812d fccc55'][k.shirt]);
+ colors('pqt',['493040 805044 b57a4f','222036 37375b 525380','374971 6597c3 a4d8f8','35588d 529ee5 97d7ff','263635 526743 9cad62','33213e 70436c c1749b','694a3d b58c62 ecd19a'][k.pants]);
+ colors('uvz',['492434 8c4231 d88444','394061 7b88ad cfedff','204142 457455 b3c86a','702537 bf3841 ff6866','69293a c77727 ffe480','1f3058 3959ae 73dcff','25402b 578245 c5da84'][k.shoes]);
  // A 40×60 pixel grid. Draw each moving layer separately so outfits inherit the pose.
  palette.m='c0b6bd';
- const f=k.body===1,coat=k.shirt!==4,wide=k.shirt===5;
+ const f=k.body===1,coat=k.shirt!==4,wide=[5,6,9].includes(k.shirt);
  function layer(draw){
   const grid=new Map();
   function line(y,left,right,c){for(let x=left;x<=right;x++)grid.set(y*40+x,c)}
@@ -1794,7 +1797,7 @@ function keeperArt(k){
   const shorts=k.pants===3;
   for(let y=30;y<=55;y++){
    const n=y-30;
-   const center=near?(f?20+Math.min(4,Math.floor((n+2)/4)):22+Math.min(3,Math.floor((n+2)/5))):
+   const center=!straight&&direction!=='idle'?(near?21:19):straight?(near?23:16):near?(f?20+Math.min(4,Math.floor((n+2)/4)):22+Math.min(3,Math.floor((n+2)/5))):
     (f?16+Math.min(2,Math.floor(n/6)):15);
    const width=(n<6?7:n<10?6:n<20?5:4)+(!f&&n<21?1:0);
    const left=center-Math.floor(width/2),right=left+width-1;
@@ -1805,19 +1808,29 @@ function keeperArt(k){
    if(near&&n<8&&n>3)line(y,left+1,left+1,'t');
    if(n===13&&skin)line(y,left+1,right-2,skin?(near?'s':'d'):'p');
    if(shorts&&n===8)line(y,left+1,right-1,'m');
+   if(k.pants===4&&n>=5&&n<=9)line(y,left+1,right-1,n===5?'t':'p');
+   if(k.pants===5&&n===15)line(y,left,right,'g');
    if(!k.pants&&n>=5&&n<=8)line(y,left+1,right-1,n===5?'t':'p');
   }
-  const toe=near?(f?24:25):(f?18:15);
+  const toe=!straight&&direction!=='idle'?(near?21:19):straight?(near?23:16):near?(f?24:25):(f?18:15);
+  if(straight){
+   rows(toe-3,52,rear?'.xxxxx/.xvuvx/.xvvvx/.xuuux/xvvvvvx/xuuuuux/xxxxxxx':'.xxxxx/.xzvvx/.xuvux/.xzvvx/xzzvvvx/xuuuuux/xxxxxxx');
+   return;
+  }
   rows(toe-5,near?52:51,[
    '...xxxx/...xzvx/...xuvx/...xvvx/.xxvvux/xzvvvux/xxxxxxx',
    '...xxxx/...xzvx/...xvvx/..xzzvx/.xzvvux/xzzzzzx/xxxxxxx',
    '...xssx/...xllx/...xllx/..xxuux/.xzzvvx/xwwwwwx/xxxxxxx',
    '...xmmx/...xwwx/...xwwx/..xxrrx/.xRRrrx/xwwwwwx/xxxxxxx'
+   ,'...xzzx/...xuvx/...xzvx/..xzvvx/.xvvzvx/xzzzzzx/xxxxxxx',
+   '...xzzx/...xvvx/...xwwx/..xzvvx/.xwvvvx/xwwwwwx/xxxxxxx',
+   '...xvvx/...xzux/...xvzx/..xzvvx/.xvzzvx/xuuuuux/xxxxxxx'
   ][k.shoes]);
  });
  const arm=near=>layer((line,rows)=>{
   const short=[0,1,4].includes(k.shirt);
   const x=near?(f?24:26):(f?12:10);
+  if(!near&&straight)return;
   if(!near){
    rows(x,19,'..xxx/.xabb/xabbb/xabbx/xabax/'+(short?'xssx/'.repeat(9):'xabx/'.repeat(9))+'xssx/xsdx/.xx');
    return;
@@ -1831,6 +1844,7 @@ function keeperArt(k){
    if(y===23&&short)line(y,left,right,'a');
    if(k.shirt===3&&y>23&&y<32)line(y,right-1,right-1,'c');
    if(y===24&&short)line(y,left+1,right-1,'s');
+   if(k.shirt===7&&y%4===0)line(y,left+1,right-1,'a');
    if(y===32)line(y,left,right,k.shirt===4?'r':'m');
   }
   rows(x-1,33,'..xssx/.xlllx/xlllsx/xllsx/.xxx');
@@ -1849,6 +1863,17 @@ function keeperArt(k){
    if(!coat&&n>=8)line(y,right-4,right-1,'m');
   }
   rows(17,14,'xdddxx/xsssdx/xslllx/xllllx/.mmmm');
+  if(rear){
+   for(let y=17;y<=(coat&&!wide?37:31);y++){
+    const w=y===17?4:f&&y>23&&y<30?5:f?6:7;
+    line(y,20-w,20+w,'x');line(y,21-w,19+w,'b');
+    line(y,21-w,21-w,'c');
+    if(y===30||k.shirt===7&&y%4===0)line(y,21-w,19+w,'a');
+   }
+   if(coat)rows(17,20,'...g.../..gwg../.g.b.g./gwbbbwg/.g.b.g./..gwg../...g...');
+   if(k.shirt===5)rows(15,18,'ccccccccccc/abbbbbbbbba/.abbbbbbba/..abbbbba/...aaaaa');
+   return;
+  }
   if(coat&&!wide){
    for(let y=18;y<=37;y++){
     const left=(f?13:12)+(y===18?2:y<20?1:y>31?-1:0);
@@ -1859,7 +1884,15 @@ function keeperArt(k){
     if(y===37){line(y,left,left+2,'x');line(y,edge,26,'x')}
    }
    rows(21,18,'..ccc/.ccb/cbb/bb');
+   if(k.shirt===7)for(let y=20;y<37;y+=4)line(y,21,25,'a');
+   if(k.shirt===8)rows(20,21,'ggggg/aaaaa/bbbbb/ggggg');
    if(k.shirt===2)rows(14,18,'rRRrrrrr/.rrRRrr/..rrrg/...rr');
+  }else if(k.shirt===6){
+   rows(16,20,'..gggg/.gg..../gg..w../gg.wwww/gg..w../.gg..../..gggg');
+   rows(14,29,'aaaaaaaaaaa/gggggwggggg/aaaaaaaaaaa');
+  }else if(k.shirt===9){
+   rows(15,20,'...w.../.w...w./..ggg../w.gwg.w/..ggg../.w...w./...w...');
+   rows(14,29,'ccccccccccc/aaaaaaaaaaa');
   }else if(wide){
    rows(13,17,'xaaaaaaaaaaax/xbbccccccccbx/.xbbbbbbbbax/..xaaaaaaax/...w....w/...w....w/...g....g');
    rows(14,27,'..aaaaaa/.abbbbbba/abbbbbbbba/aaaaaaaaaa');
@@ -1879,31 +1912,87 @@ function keeperArt(k){
  const head=layer((line,rows)=>{
   rows(12,3,'....xxxxxx/..xxssssssx/.xsllllllssx/.xslllllllssx/xsllllllllssx/xsllllllllssx/xlllllllllssx/xllllllllsslsx/xllllllllsslsx/.xlllllllssdx/.xslllllssdx/..xslllssdx/...xslssxx/....xxxx');
   if(!f||k.head===1)rows(13,13,'xllllllssdx/xslllllssx/.xsssssxx/..xxxxx');
-  rows(16,11,'s/./r');
-  if(k.head===2)rows(13,11,'h.......ih/hh.....ihh/hihhrhhihx/.hiiiiihx/..xhhhhx/...xxxx');
+  rows(front?18:16,11,'s/./r');
+  if(k.head===2)rows(12,13,'xllllllllssx/xllllllllssx/xsllllllsssx/.xxxxxxxxxx');
+  if(k.head===4)rows(13,13,'xslllllssx/.xslllssx/..xslssx/...xxxx');
+  if(k.head===5)rows(12,12,'xllllllllssx/.xslllllssx/..xslllssx/...xslsx/....xxx');
+  if(k.head===6)rows(12,11,'xllllllllssx/.xllllllssx/..xllllssx/...xllssx/....xsxx');
   if(k.head===3)rows(14,12,'d...d');
-  if(!f)rows(13,8,'hh...hh');
+  if(!f)rows(front?15:13,8,'hh...hh');
  });
- const eyes=layer((_,rows)=>rows(14,9,'e...e/e...e'));
+ const whiskers=layer((_,rows)=>{
+  if(k.beard===2)rows(14,14,'h.h.h.h/.h.h.h');
+  if(k.beard===3)rows(14,12,'.hhhh./hh..hh');
+  if(k.beard===4)rows(15,14,'hhhhh/.hihx/.xhhx/..xx');
+  if(k.beard===5)rows(13,12,'hh..hh.hhh/hihhhhihh/.hhiiihh/..xhhihx/...xggx/...xhix/....ih/....x');
+  if(k.beard===1)rows(13,11,'h.......ih/hh.....ihh/hihhrhhihx/.hiiiiihx/..xhhhhx/...xxxx');
+
+ });
+ const side=direction==='left'||direction==='right';
+ const eyes=layer((_,rows)=>rows(front?16:14,9,side?'e/e':'e...e/e...e'));
+ const profile=layer((line,rows)=>{
+  if(!side)return;
+  rows(11,10,'xl/xll/.x');
+  if(k.hair!==4&&k.hair!==9){
+   for(let y=6;y<14;y++)line(y,19,23,y<10?'i':'h');
+   rows(19,9,'hssh/hlsh/hsh');
+  }
+ });
  const hair=layer((_,rows)=>{
   if(k.hair===4)return;
+  if(k.hair===11)for(const x of [9,22])rows(x,0,'.xxxx./xijjix/xiiihx/xihhhx/.xggx');
+  if(k.hair===9){rows(14,0,'....xx.x/..xxijxix/.xijijiihx/xijiiiihhx/xiiiiihhx/xihhhhxx/xh');return}
   rows(11,1,'.....xxxxxxx/...xxiiiiiiix/..xiiiiiiiijjx/.xiiiijjiiiijjx/.xiiijiiiihiiix/xiiiiiiihhiihix/xiiiihhh.shiihx/xihhhss...hiihx/xh........xihhx/..........xhhx');
+  if(k.hair===7)rows(10,1,'..xxx.xxx.xxx../.xijiijijiiijxx/xiihhiihhiihiijx/xhijiiijiiijhihx/.xihiihihhiihix/xihhhxhxx.xhihix/.xh.......xihhx');
   if(k.hair===2)rows(11,3,'..xijiiijiiihx/.xiiijiiiiiiihx/.xiiiiiiiiiihhx/.xhhhhhhhhhihhx/.x........hhihx/.x........hhihx');
   if(k.hair===0)rows(10,4,'..xijjjiiix/.xijiiiiix/xiiiiiihx/.xiiihhx/..xhhx');
   if([1,3,5,6].includes(k.hair))rows(21,7,'ihix/hiihx/.hihx/.hihx/.hihx/.hix/.hx');
   if(k.hair===1||k.hair===5)rows(11,7,'xih/xih/xih/xih/xih/xih/xih/.xh');
   if(k.hair===1)rows(22,12,'xhiix/xiiihx/.xiihx/.xihhx/xihhx/xihx/xihx/xihx/.hx');
  });
+ const braid=layer((_,rows)=>{
+  if(k.hair===8||k.hair===10)for(const x of k.hair===8?[12,23]:[23])
+   rows(x,10,'xhix/xihx/xhix/xihx/xhix/xihx/xhix/xihx/xggx/.ih/.x');
+ });
+ const nape=layer((line,rows)=>{
+  for(let y=3;y<16;y++){
+   const w=y<5?y+1:y<13?6:18-y;
+   line(y,19-w,19+w,'x');
+   line(y,20-w,18+w,k.hair===4||k.hair===9?'s':y<10?'i':'h');
+   if(k.hair===9)line(y,18,20,'i');
+   if(k.hair!==4&&k.hair!==9&&y>5&&y<13){
+    line(y,21-w,21-w,'h');line(y,17+w,17+w,'h');
+    if(y===7)line(y,17,21,'j');
+   }
+  }
+  if(k.hair===6)rows(17,9,'ggggg/xiiix/xijix/xihix/xihix/xihix/.xihx/.xihx/..xhx');
+ });
+ const shift=(x,art)=>'<g transform="translate('+x+' 0)">'+art+'</g>';
+ const far=straight?'<g transform="translate(40 0) scale(-1 1)">'+arm(true)+'</g>':arm(false);
+ const face=rear?hair+nape:head+profile+shift(front?2:side?-1:0,whiskers)+hair+group('blink',eyes);
+ const shoulders=layer((line)=>{
+   if(straight)for(let y=19;y<=23;y++)line(y,12,27,'a');
+ });
+ const upper=shoulders+group('swing opposite',far)+body+group('swing',shift(side?-3:0,arm(true)));
+ const crown=group('keeper-head',shift(straight?1:0,(rear?back:'')+face+braid));
+ const sprite=group('stride opposite',leg(false))+group('stride',leg(true))+
+  group('breath',(rear?'':shift(front?1:0,back))+upper+crown);
  return '<svg viewBox="0 0 40 60" shape-rendering="crispEdges" aria-label="Keeper sprite" role="img">'+
-  group('stride opposite',leg(false))+group('stride',leg(true))+
-  group('breath',back+group('swing opposite',arm(false))+body+group('swing',arm(true))+head+group('blink',eyes)+hair)+'</svg>';
+  (direction==='right'?'<g transform="translate(40 0) scale(-1 1)">'+sprite+'</g>':sprite)+'</svg>';
 }
-function keeperStage(k){
- return '<div class="keeper-land" style="background-image:url('+pixelArtUrl('assets/care/enclosures/'+keeperPlaces[k.scene]+'.webp')+')">'+keeperArt(k)+'</div>';
+function keeperStage(k,direction='idle'){
+ return '<div class="keeper-land" data-pose="'+direction+'" style="background-image:url('+pixelArtUrl('assets/care/enclosures/'+keeperPlaces[k.scene]+'.webp')+')">'+keeperArt(k,direction)+'</div>';
+}
+function previewKeeper(direction,button){
+ const stage=$('keeper-stage');
+ if(!stage||!['idle','up','down','left','right'].includes(direction))return;
+ stage.dataset.direction=direction;
+ stage.innerHTML=keeperStage(keeperLook(),direction);
+ for(const b of button.parentElement.children)b.setAttribute('aria-pressed',String(b===button));
 }
 function keeperStudio(){
  const k=keeperLook();
- return `<section id="keeper-studio" class="panel ${habitatMotionReduced()?'still':''}"><div class="section-heading"><h3>Player sprite</h3><button type="button" aria-pressed="false" onclick="this.closest('section').classList.toggle('walking');this.setAttribute('aria-pressed',this.closest('section').classList.contains('walking'))" ${habitatMotionReduced()?'disabled':''}>Walk preview</button></div><div id="keeper-stage">${keeperStage(k)}</div><details><summary>Customize character</summary><div class="keeper-choices">${Object.entries(keeperParts).map(([key,options],i)=>`<label>${['Body','Head','Skin tone','Hair','Hair color','Shirt','Pants','Shoes','Background'][i]}<select onchange="dressKeeper('${key}',+this.value)">${options.map((name,n)=>`<option value="${n}" ${k[key]===n?'selected':''} ${key==='scene'&&P.wins<keeperWins[n]?'disabled':''}>${name}${key==='scene'&&P.wins<keeperWins[n]?' · '+keeperWins[n]+' wins':''}</option>`).join('')}</select></label>`).join('')}</div><small>Changes save automatically on this device.</small></details></section>`;
+ return `<section id="keeper-studio" class="panel ${habitatMotionReduced()?'still':''}"><div class="section-heading"><h3>Player sprite</h3><small>Movement preview</small></div><div id="keeper-stage">${keeperStage(k)}</div><div class="keeper-directions" role="group" aria-label="Movement preview">${Object.entries({left:'Left',up:'Back',idle:'Idle',down:'Front',right:'Right'}).map(([dir,label])=>`<button type="button" aria-pressed="${dir==='idle'}" onclick="previewKeeper('${dir}',this)">${label}</button>`).join('')}</div><details><summary>Customize character</summary><div class="keeper-choices">${Object.entries(keeperParts).map(([key,options],i)=>`<label>${['Body','Face shape','Beard','Skin tone','Hair','Hair color','Shirt','Pants','Shoes','Background'][i]}<select onchange="dressKeeper('${key}',+this.value)">${options.map((name,n)=>`<option value="${n}" ${k[key]===n?'selected':''} ${key==='scene'&&P.wins<keeperWins[n]?'disabled':''}>${name}${key==='scene'&&P.wins<keeperWins[n]?' · '+keeperWins[n]+' wins':''}</option>`).join('')}</select></label>`).join('')}</div><small>Changes save automatically on this device.</small></details></section>`;
 }
 function dressKeeper(key,n){
  if(!Object.hasOwn(keeperParts,key)||!Number.isInteger(n)||!keeperParts[key][n]||key==='scene'&&P.wins<keeperWins[n])return false;
@@ -1911,7 +2000,7 @@ function dressKeeper(key,n){
  P.profile={...P.profile,look};
  save();
  const stage=$('keeper-stage');
- if(stage)stage.innerHTML=keeperStage(look);
+ if(stage)stage.innerHTML=keeperStage(look,stage.dataset?.direction);
  return true;
 }
 function profilePanel(){
