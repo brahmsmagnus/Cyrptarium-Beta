@@ -67,7 +67,7 @@ console.log('PASS: retired appearance removed without changing identity, team or
 }
 {
  const test=session(),draw=test.run('modelFrame');
- const calls=[],ctx=new Proxy({canvas:{width:320,height:480},createLinearGradient:()=>({addColorStop(){}})},{
+ const calls=[],ctx=new Proxy({canvas:{width:320,height:480}},{
   get:(target,key)=>target[key]||((...args)=>calls.push([key,...args]))
  });
  function frame(female,dir,phase,still){

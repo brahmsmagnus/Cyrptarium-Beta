@@ -1807,6 +1807,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
   ctx.translate(ox,0);
   const sprite=(x,y,w,h)=>ctx.drawImage(img,x+ox,y,w,h,x,y,w,h);
   const poly=points=>{ctx.beginPath();points.forEach(([x,y])=>ctx.lineTo(x,y));ctx.closePath()};
+  const paint=(color,points)=>{poly(points);ctx.fillStyle=color;ctx.fill()};
   function leg(far){
    const u=(phase+(far ? 0.5:0))%1;
    const stride=walk?(u<.5?1-4*u:Math.cos(2*Math.PI*u)):0;
@@ -1832,20 +1833,43 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
   function arm(far){
    const angle=walk?(far?-1:1)*Math.cos(t)*.43:0;
    ctx.save();ctx.translate(201,241+sy+bob);ctx.rotate(angle);ctx.translate(-201,-241-sy);
-   if(far)ctx.filter='brightness(.72)';
+   if(far){
+    // A shaded, outlined arm stays matte even where canvas filters are unavailable.
+    const edge=female?[[169,249],[218,248],[221,334],[217,354],[232,408],[232,454],[251,481],[251,519],[238,531],[211,530],[198,517],[198,468],[180,395],[170,343]]:
+     [[158,237],[225,232],[228,323],[216,348],[229,393],[229,454],[248,475],[248,512],[234,523],[202,523],[187,510],[187,456],[163,368]];
+    paint('#221016',edge);
+    poly(edge);ctx.clip();
+    paint('#a95c39',[[168,258],[214,259],[209,352],[222,398],[222,455],[241,478],[241,507],[232,517],[206,517],[195,505],[194,457],[169,360]]);
+    paint('#d38450',[[183,354],[208,357],[220,404],[220,460],[239,481],[237,502],[225,502],[222,491],[206,490],[207,455],[188,391]]);
+    for(const x of [207,219,231])paint('#6e3429',[[x,498],[x+4,498],[x+6,519],[x,519]]);
+    poly(edge);ctx.lineWidth=10;ctx.strokeStyle="#221016";ctx.stroke();
+    ctx.restore();return;
+   }
+
    const contour=female?[[166,254],[182,233],[211,232],[226,253],[222,322],[216,351],[233,413],[233,453],[254,482],[251,521],[216,531],[199,504],[202,448],[178,373],[171,325]]:[[157,244],[174,214],[206,207],[231,229],[234,264],[229,320],[218,350],[230,451],[248,475],[248,514],[220,525],[188,515],[190,452],[165,370]];
    poly(contour);ctx.clip();sprite(148,200,112,335);ctx.restore();
   }
   arm(true);leg(true);leg(false);
   ctx.save();ctx.translate(0,bob);
-  sprite(132,25,165,445);
-  // Continue the flank and waistband behind the moving arm.
-  poly([[165,267+sy],[210,267+sy],[228,315],[224,354],[236,420],[176,420],[163,385]]);
-  const shade=ctx.createLinearGradient(165,0,226,0);
-  shade.addColorStop(0,'#9e5136');shade.addColorStop(.6,female?'#ffc08b':'#f2a463');shade.addColorStop(1,'#c47547');
-  ctx.fillStyle=shade;ctx.fill();
-  if(female){ctx.fillStyle='#161a37';ctx.fillRect(163,285,64,40)}
-  ctx.fillStyle='#181b37';ctx.fillRect(176,407,65,65);
+  // Replace the baked-in arm with a continuous back contour. Leave the
+  // chest, abdomen and hip silhouette from the turnaround visible.
+  ctx.save();
+  poly([[132,25],[297,25],[297,470],[236,470],[236,378],[229,356],[237,289],[226,225+sy],[132,225+sy]]);
+  ctx.clip();sprite(132,25,165,445);ctx.restore();
+  const top=225+sy;
+  paint('#170e16',[[156,top-1],[236,top-1],[240,283],[232,352],[243,421],[242,470],[163,470],[155,450],[155,422],[170,391],[170,355],[148,277],[148,top+12]]);
+  paint('#c87848',[[161,top-2],[230,top-2],[240,285],[233,355],[243,419],[170,409],[177,384],[177,351],[155,272],[155,top+12]]);
+  paint(female?'#f3a56e':'#ee9c62',[[174,top],[231,top],[239,286],[231,355],[242,419],[201,411],[190,386],[192,349],[174,301]]);
+  paint('#ad5938',[[158,267],[187,277],[207,271],[189,296],[175,292],[178,321]]);
+  paint('#ffb77b',[[202,345],[226,331],[233,334],[229,360],[236,396],[219,389],[218,366]]);
+  if(female){
+   paint('#11142c',[[154,top-1],[236,top-1],[244,324],[169,324],[154,277]]);
+   paint('#242949',[[160,top],[233,top],[239,310],[174,309],[160,275]]);
+  }
+  const belt=female?392:382;
+  paint('#11142c',[[172,belt],[242,belt+15],[242,470],[166,470],[160,449],[160,425]]);
+  paint('#222849',[[174,belt+9],[241,belt+23],[241,470],[170,470],[163,449],[163,427]]);
+  paint('#191e3c',[[169,belt+18],[179,belt+36],[181,452],[194,470],[167,470],[161,444],[161,429]]);
   ctx.restore();arm(false);
  }
  ctx.restore();
