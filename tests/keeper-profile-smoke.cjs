@@ -268,16 +268,16 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("P.soulshards=14;go('Shop')");
  assert(!run("buyBiomePiece('camp','shirt')"));
  assert.equal(run("shardWallet()"),14);
- assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,30);
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,43);
  assert.match(run("shopPanel()"),/<h3>Outfits<\/h3>/);
  assert.match(run("shopPanel()"),/Camp Hollow ’84/);
  assert(!run("chooseCharacter('shirt','camp')"));
- const collection=["survivor","agent","blood","hunter","veil","explorer","watch","signal"];
+ const collection=["varsity","metal","alive","hallow","survivor","agent","blood","hunter","veil","explorer","watch","signal"];
  for(const id of collection){
   assert(run("shopPanel()").includes('data-set="'+id+'"'));
   assert(!run("chooseCharacter('shirt','"+id+"')"));
  }
- run('P.soulshards=405');
+ run('P.soulshards=585');
  assert(!run("buyBiomePiece('invalid','shirt')"));
  assert(!run("buyBiomePiece('thorn','invalid')"));
  for(const id of [...collection,'camp'])for(const slot of ['shirt','bottom','shoe']){
@@ -388,4 +388,20 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(run("chooseCharacter('bottom','abyss')"));
  assert(!run("chooseCharacter('shirt','abyss')"));
  console.log('PASS: six automatic campaign achievements, boss victories, exclusions, past progress and purchased pieces');
+}
+
+{
+ const test=session(),run=test.run;
+ run("go('Shop');P.soulshards=30");
+ const html=run("shopPanel()");
+ for(const name of ['Varsity Victim','Heavy Metal','Last One Alive','Hallow Woods Killer'])assert(html.includes(name));
+ assert(run("buyBiomePiece('hallow','shirt')"));
+ assert(!run("chooseCharacter('facewear','hallow')"));
+ assert(run("buyBiomePiece('hallow','facewear')&&wearBiomePiece('hallow','facewear')"));
+ assert.equal(run("shardWallet()"),0);
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ assert.equal(reload("characterSelection().facewear"),'hallow');
+ assert(reload("chooseCharacter('model','female')&&chooseCharacter('facewear','hallow')"));
+ assert(reload("chooseCharacter('facewear','none')"));
+ console.log('PASS: Summer Camp Horror shop and separate Hallow mask for both models');
 }
