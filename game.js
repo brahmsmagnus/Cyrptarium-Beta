@@ -1962,7 +1962,7 @@ function lowerOutfit(ctx,mid,female,front,side,id,color){
  const top=side?467:front?(female?604:632):(female?465:487);
  const knee=front?782:side?610:618;
  const hem=short?top+Math.round((knee-top)*(sport?(female ? .39:.53):.77)):front?945:765;
- const width=side?(female?112:118):front?(female?104:116):(female?91:98);
+ const width=side?(female?111:115):front?(female?101:110):(female?90:94);
  const belt=front?(female?556:539):(female?394:382);
  const poly=(fill,p,line=0)=>{
   ctx.beginPath();for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);
@@ -1975,18 +1975,49 @@ function lowerOutfit(ctx,mid,female,front,side,id,color){
   const h=top-belt;
   for(const d of side?[1]:[-1,1]){
    ctx.save();ctx.scale(d,1);
-   const w=width,a=side?14:-3,b=side?w-10:w-(female?17:21);
-   poly(ink,[a,0,b,0,w+4,h-14,w+4,h+6,side?-3:a,h+6,side?-3:a,h-20]);
-   poly(fabric,[a+3,5,b-3,5,w-1,h-12,w-1,h+6,side?2:a,h+6,side?3:a,h-21]);
+   const w=width,a=side?(female?21:15):-3,b=side?w-9:w-(female?19:20);
+   const seat=side?(female?-2:1):a;
+   const outline=[a,0,b,0,b+5,14,w-2,h*.58,w+2,h-10,w,h+8,
+    seat+7,h+8,seat,h-10,seat+3,h*.52,a,12];
+   poly(fabric,outline,5);
+   // Blend into the thigh without a rigid horizontal band across the hips.
+   poly(fabric,[seat+1,h-4,w-1,h-4,w-2,h+11,seat+8,h+11]);
+   if(!side){
+    poly(shade,[w-4,h-18,w-1,h-9,w-2,h+13,w-10,h+18,w-6,h]);
+    if(female)poly(lit,[w-15,31,w-7,42,w-8,h-7,w-13,h-13]);
+   }
    poly(shade,[a+2,4,b-2,4,b,16,a+1,16]);
    poly(trim,[b-22,4,b-14,4,b-12,18,b-19,18]);
    if(!sport){
     poly(shade,[b-5,21,w-3,h-15,w-2,h+2,w-19,h-3,w-30,38]);
     if(front||side)poly(lit,[b-5,21,b-20,35,b-38,39,b-20,41,b-4,26]);
-    else poly(shade,[15,23,b-8,23,b-7,h-6,41,h+3,15,h-8],3);
+    else {
+     // A shallow rear yoke and angled patch pockets follow the seat.
+     poly(shade,[0,16,b,15,b+3,22,0,34]);
+     poly(lit,[0,29,b,18,b,21,0,32]);
+     const x=female?17:20,y=female?35:40;
+     poly(shade,[x,y,w-16,y-7,w-13,h-9,x+26,h+2,x+2,h-5],3);
+     poly(fabric,[x+3,y+4,w-19,y-3,w-17,h-13,x+26,h-3,x+6,h-9]);
+     poly(lit,[x+4,y+6,w-18,y-1,w-18,y+2,x+4,y+9]);
+     poly(lit,[x+6,h-18,x+25,h-12,w-19,h-22,x+25,h-8]);
+    }
+   }
+   if(side){
+    poly(shade,[seat+4,h-12,seat+13,34,seat+26,25,seat+18,44,seat+19,h-12,38,h+4,seat+10,h+3]);
+    poly(lit,[seat+12,37,seat+24,23,seat+41,21,seat+25,29]);
+    poly(shade,[55,18,61,18,54,h+5,49,h+5]);
+    poly(lit,[60,18,63,18,57,h+5,54,h+5]);
+   }else if(!sport){
+    poly('#dfae65',[b-12,21,b-7,21,b-7,26,b-12,26]);
+   }
+   if(sport){
+    const x=w-16;
+    poly(trim,[b-11,17,b-5,17,x+5,h+12,x-2,h+12]);
+    poly(shade,[a+4,19,b-12,19,b-11,23,a+4,23]);
    }
    ctx.restore();
   }
+  if(!side&&!front)poly(shade,[-3,14,3,14,3,h+2,0,h+6,-3,h+2]);
   if(front){
    poly(shade,[-4,15,5,15,5,h-4,0,h+4,-4,h-4]);
    poly('#eac17c',[-5,6,5,6,5,14,-5,14]);
@@ -2002,32 +2033,52 @@ function lowerOutfit(ctx,mid,female,front,side,id,color){
   ctx.beginPath();ctx.rect(-45,lower?knee-2:top-8,215,lower?hem-knee+9:knee-top+10);ctx.clip();
   const w=width;
   const [ki,ko,ci,co,ai,ao]=side?
-   (female?[19,99,0,83,14,72]:[15,109,-5,90,10,79]):
-   front?(female?[24,93,28,111,49,104]:[29,110,29,126,52,116]):
-   (female?[6,75,10,89,23,75]:[12,92,16,105,34,94]);
-  const room=cargo?(female?6:10):0;
-  const l=short?(side?9:sport?6:11):ai-room;
-  const r=short?w+(female?(sport?-1:-6):sport?4:0):ao+room;
+   (female?[25,92,6,77,17,69]:[20,102,1,85,14,74]):
+   front?(female?[28,87,34,105,54,101]:[34,103,35,118,58,112]):
+   (female?[10,69,15,83,26,72]:[17,86,22,99,38,90]);
+  const room=cargo?(female?3:5):0;
+  const l=short?(side?(sport?11:17):sport?6:13):ai-room;
+  const r=short?w-(side?7:female?(sport?1:7):(sport?0:4)):ao+room;
   const start=side?1:-1;
-  const outside=short?[w+3,top+29,r,hem]:[w+room,top+46,ko+room,knee-13,ko+room+3,knee+12,co+room,knee+54,co+room-2,knee+79,r-3,hem-23,r,hem];
-  const inside=short?[start+2,top+30]:[l+2,hem-24,ci-room,knee+57,ki-room,knee+6,ki-room-2,knee-19];
+  const outside=short?[w+1,top+17,r,hem]:[w+room,top+22,w-3+room,top+55,ko+room+2,knee-33,ko+room,knee-13,ko+room+3,knee+12,co+room,knee+54,co+room-2,knee+79,r-3,hem-23,r,hem];
+  const inside=short?[start+2,top+30]:[l+2,hem-24,ci-room,knee+57,ki-room,knee+6,ki-room-4,knee-22,side?13:7,top+59];
   poly(fabric,[start,top-13,w,top-13,...outside,l,hem,...inside,start,top+26],5);
   ctx.clip();
   poly(shade,[start-4,top,13,top+31,10,top+48,...(short?[21,hem]:[ki+9,knee-23,ki+33,knee-16,ki+11,knee+7,ci+17,knee+51,l+11,hem]),-42,hem,-42,top]);
   poly(lit,[w-21,top+5,w-9,top+18,w-14,top+42,w-26,top+58,w-20,top+24]);
+  // Keep the highlight on the outside of the thigh, away from the inseam.
+  if(!front&&!side){
+   poly(shade,[0,top+4,18,top+15,w*.52,top+19,w-7,top+10,w-22,top+21,w*.43,top+25,10,top+20]);
+   poly(lit,[w-18,top+23,w-9,top+18,w-16,top+48,w-26,top+58]);
+  }
+  if(side){
+   poly(shade,[2,top+2,26,top+14,52,top+12,39,top+21,9,top+20]);
+   poly(lit,[54,top,58,top,53,top+52,50,top+49]);
+  }
   if(sport){
    poly(shade,[w-8,top+15,w-7,top+38,r-2,hem,r-32,hem,w-25,top+34]);
    poly(trim,[w-20,top-6,w-12,top-6,r-10,hem,r-19,hem]);
   }else{
    poly(shade,[w-1,top+17,w-23,top+35,w-5,top+32,w-10,top+43,w+5,top+56]);
+   const sx=side?52:w-9,ex=side?51:short?r-9:ko+room-7;
+   const ey=short?hem-15:knee;
+   poly(shade,[sx-3,top,sx+3,top,ex+3,ey,ex-3,ey]);
+   for(let y=top+3;y<ey-6;y+=13){
+    const x=sx+(ex-sx)*(y-top)/(ey-top);
+    poly(lit,[x,y,x+2,y,x+2,y+7,x,y+7]);
+   }
    if(cargo){
     const x=side?21:w-55,y=top+46;
     poly(shade,[x,y,x+54,y,x+54,y+57,x+6,y+61],4);
     poly(fabric,[x,y,x+54,y,x+54,y+16,x+25,y+24,x,y+17],3);
+    poly(lit,[x+8,y+26,x+12,y+29,x+15,y+52,x+10,y+54]);
+    poly(fabric,[x+17,y+29,x+42,y+23,x+45,y+51,x+20,y+55]);
     poly('#dbb576',[x+22,y+11,x+29,y+11,x+29,y+17,x+22,y+17]);
    }
   }
   if(!short){
+   poly(shade,[ko-11,knee,co-9,knee+51,r-11,hem-10,r-6,hem-10,co-4,knee+51,ko-6,knee]);
+   poly(lit,[ki+15,knee+18,ko-18,knee+8,ki+24,knee+22]);
    poly(shade,[ko+room,knee-32,ko-32,knee-11,ko,knee-16,ko-17,knee+8,co+room,knee+55,co+room+10,knee-14]);
    poly(lit,[ki+11,knee-8,ko-19,knee-16,ki+24,knee-2]);
    poly(lit,[co-13,knee+31,co-6,knee+51,r-13,hem-20,r-20,hem-24]);
