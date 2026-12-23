@@ -143,3 +143,24 @@ console.log('PASS: retired appearance removed without changing identity, team or
  }
  console.log('PASS: pants, shorts and independent garment colors survive model changes and reload');
 }
+
+{
+ const test=session(),run=test.run;
+ assert.equal(run('characterSelection().face'),'classic');
+ assert(!run("chooseCharacter('face','invalid')"));
+ for(const face of ['round','square','heart','long']){
+  assert(run("chooseCharacter('face','"+face+"')"));
+  assert(run("characterControls('left')").includes('data-face="'+face+'"'));
+ }
+ assert(run("chooseCharacter('hair','bob')"));
+ assert(run("chooseCharacter('model','female')"));
+ assert.equal(run('characterSelection().face'),'classic');
+ assert(run("chooseCharacter('face','heart')"));
+ assert(run("chooseCharacter('bottom','cargo')"));
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('characterSelection().face'),'heart');
+ assert(reload.run("chooseCharacter('model','male')"));
+ assert.equal(reload.run('characterSelection().face'),'long');
+ assert.equal(reload.run('characterSelection().hair'),'bob');
+ console.log('PASS: face shapes persist per model alongside hair and clothing');
+}
