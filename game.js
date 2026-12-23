@@ -1799,9 +1799,11 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
   }
  }else if(part==='side'){
   const y=female?211:189,b=female?424:415;
-  const edge=female?[256,238,277,258,291,279,292,297,282,316,260,334,252,361,255,385]:
+  const edge=female?[256,238,277,258,291,279,292,297,282,316,255,331,247,346,244,361,247,380,253,399]:
    [258,222,274,251,284,281,280,303,267,317,258,354,257,380];
-  poly(cloth,[151,269,153,y+34,170,y+7,187,y-7,218,y-9,239,y+3,...edge,260,b-6,238,b,190,b-4,156,b-11,160,388,169,364,164,336],6);
+  const backEdge=female?[160,b-11,165,391,176,372,180,354,175,332]:[156,b-11,160,388,169,364,164,336];
+  poly(cloth,[151,269,153,y+34,170,y+7,187,y-7,218,y-9,239,y+3,...edge,260,b-6,238,b,190,b-4,...backEdge],6);
+  if(female)ctx.clip();
   poly(shade,[155,267,182,239,209,251,225,300,244,316,273,315,256,328,238,332,220,325,231,342,219,366,239,382,211,376,234,398,166,399,174,365,168,334]);
   poly(lit,[226,y+9,245,y+25,267,259,249,248,235,246]);
   poly(lit,[234,388,252,370,248,388,255,403,247,401]);
@@ -1819,15 +1821,18 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
  }else{
   // Sheet-space measurements for shoulder, chest, waist and hem.
   const [neck,hem,shoulder,bust,waist,hip]=front?
-   (female?[316,580,126,102,80,96]:[293,566,158,113,91,99]):
-   (female?[208,425,105,80,67,84]:[194,418,133,92,77,86]);
+   (female?[316,580,126,98,65,89]:[293,566,158,113,91,99]):
+   (female?[208,425,105,78,54,79]:[194,418,133,92,77,86]);
   ctx.translate(mid,neck);ctx.scale(1,(hem-neck)/260);
   const cut=front?(tank?47:field?43:24):10;
   const half=d=>{
    const end=(front?133:146)+reach*d*6,w=shoulder;
    return [...(tank?[female?66:77,5,female?68:79,38,bust-10,85,bust-2,103,bust,118]:
     [w-31,10,w-14,20,w-4,36,w,58,w+3,end-12,bust+6,end,bust,115]),
-    bust-2,132,waist+3,169,waist,201,hip-2,229,hip,250,hip-24,257];
+    ...(female
+     ? [bust-5,130,waist+10,151,waist+2,169,waist,184,waist+4,201,hip-7,226,hip,250]
+     : [bust-2,132,waist+3,169,waist,201,hip-2,229,hip,250]),
+    hip-24,257];
   };
   const path=[-44,-4,-28,cut*.66,0,cut,28,cut*.66,44,-4,...half(1),0,260];
   const left=half(-1);
@@ -1972,7 +1977,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
   if(clothed){
    const neck=front?(female?316:293):(female?208:194);
    const hem=front?(female?580:566):(female?425:418);
-   const width=front?(female?91:104):(female?73:86);
+   const width=front?(female?96:104):(female?80:86);
    // Keep the face, neckline, lower arms and waistband. Omit the base top.
    ctx.beginPath();
    if(shirt==='tank'){
