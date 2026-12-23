@@ -1756,12 +1756,82 @@ function modelPreview(dir,control){
  panel.querySelector('profile-motion')?.setAttribute('pose',dir);
  for(const button of panel.querySelectorAll('[data-pose-button]'))button.setAttribute('aria-pressed',String(button===control));
 }
-function modelFrame(ctx,img,female,dir,phase,still=false){
+const hairStyles={none:'Bald',crop:'Crop',wild:'Tousled',bob:'Bob',tail:'Ponytail'};
+const hairColors={
+ ebony:['Black','#15111f','#292534','#454058','#68637a'],
+ chestnut:['Brown','#24121b','#50262a','#844337','#b96b46'],
+ copper:['Copper','#38151c','#923322','#d86029','#ffa54b'],
+ honey:['Blond','#482826','#a16634','#e2a448','#ffdf88'],
+ silver:['Silver','#252239','#635f80','#aaaac4','#edeaff']
+};
+// Head-local drawing units. The caller supplies the same breathing, lean,
+// vertical travel and facing transform as the source head.
+function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
+ if(!Object.hasOwn(hairStyles,style)||style==='none')return;
+ const [,ink,dark,base,light]=hairColors[Object.hasOwn(hairColors,color)?color:'ebony'];
+ const top=front?(female?145:122):(female?60:45);
+ ctx.save();ctx.translate(mid,top);ctx.scale(4,4);
+ function shape(fill,points,outline=false){
+  ctx.beginPath();
+  for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);
+  ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+  if(outline){ctx.lineJoin='round';ctx.lineWidth=1.3;ctx.strokeStyle=ink;ctx.stroke()}
+ }
+ const bob=style==='bob',wild=style==='wild',tail=style==='tail';
+ function pony(){
+  ctx.save();ctx.translate(side?-12:0,10);
+  ctx.rotate(motion*.085);
+  if(!side)ctx.scale(1.18,1.22);
+  if(side)ctx.transform(1,0,-.33,1,0,0);
+  shape(dark,[-3,0,-8,4,-9,12,-6,23,-8,29,-3,27,1,23,3,16,2,8,4,3],true);
+  shape(base,[-4,3,-7,8,-6,15,-3,21,-4,25,-1,21,0,14,-1,6]);
+  shape(light,[-5,6,-6,10,-4,14,-3,9]);
+  ctx.restore();
+ }
+ if(tail&&side)pony();
+ const edge=tail&&front?[-15,22,-13,23,-12,12,-7,7,0,9,7,7,12,12,13,23,15,20]:side?[-15,20,-12,24,-9,26,-6,17,-3,16,0,20,2,12,6,10,9,6,15,11]:
+  front?[-15,22,-13,24,-12,15,-10,10,-5,12,4,8,10,10,13,18,13,24,15,20]:
+  [-14,21,-12,25,-8,28,-8,26,-4,29,1,27,5,29,10,25,13,24,15,20];
+ const cap=[-16,14,-14,7,-9,1,-3,-2,6,-2,12,2,16,8,16,14];
+ for(let i=edge.length-2;i>=0;i-=2)cap.push(edge[i],edge[i+1]);
+ shape(dark,cap,true);
+ shape(base,[-14,11,-11,5,-5,1,3,-1,10,2,14,7,9,5,5,6,0,9,-6,10,-3,7,-11,10,-14,16]);
+ if(bob){
+  if(!front){
+   shape(dark,[-15,10,-17,23,-19+motion,32,-11,34,-5,32,0,34,...(side?[0,15,-4,10]:[12,33,18,32,15,10])],true);
+   shape(base,[-14,8,-15,23,-17+motion,30,-12,29,-10,22,-10,31,-6,30,-4,16,-6,8]);
+   if(!side)shape(base,[-6,7,-3,27,0,30,0,22,4,29,11,31,10,23,15,29,13,10,6,4]);
+  }else for(const d of [-1,1]){
+   ctx.save();ctx.scale(d,1);
+   shape(dark,[12,6,16,10,17,24,19+d*motion,33,10,34,13,28,13,17],true);
+   shape(base,[13,10,15,14,16,27,14,30,14,21]);
+   ctx.restore();
+  }
+  if(front||side)shape(base,[-14,12,-10,3,5,0,11,6,7,12,2,16,3,11,-7,15,-4,11,-11,15,-14,20],true);
+ }else if(wild){
+  shape(base,[-15,16,-19,13,-15,9,-18,6,-12,5,-14,0,-7,1,-4,-5,0,-2,7,-6,6,-2,15,-3,12,1,19,4,15,6,17,12,10,9,5,15,5,10,-3,14,-2,10,-10,14,-8,10],true);
+  shape(dark,[-14,10,-9,5,-12,5,-5,3,-7,7,1,4,-3,9,-8,9]);
+ }else if(tail&&front){
+  shape(dark,[-13,9,-9,2,-6,1,-10,7,-4,4,0,0,-2,6,7,1,11,5,6,4,0,8,-7,6]);
+ }else if(tail&&!front){
+  if(!side)pony();
+  shape(dark,[-6,9,-4,16,0,20,3,16,4,9]);
+  ctx.translate(side?-12:0,10);
+  shape('#ba7839',[-4,-1,3,-1,4,2,-4,3],true);
+  shape('#ffe18b',[-3,0,1,0,1,1,-3,1]);
+  ctx.translate(side?12:0,-10);
+ }
+ shape(light,[-11,6,-7,2,0,1,-4,3,-3,4,-8,4]);
+ shape(light,[1,2,5,1,9,4,5,3,3,4]);
+ ctx.restore();
+}
+function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony"){
  const side=dir==='left'||dir==='right',front=!side&&dir!=='up';
  const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
- const base=front?1026:830,scale=front ? 0.25:.287;
+ const base=front?1026:830,scale=(front ? .25 : .287)*(style==='wild' ? .974 : style==='none' ? 1 : .99);
  const t=phase*2*Math.PI,walk=!still&&dir!=='idle';
  const bob=still?0:walk?6*Math.sin(t*2):0,breath=still||walk?0:Math.sin(t)*.009;
+ const hair=()=>drawProfileHair(ctx,style,color,mid,female,side,front,walk?Math.sin(t-.5):0);
  const hip=front?600:458;
  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
  ctx.save();
@@ -1773,7 +1843,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
  const piece=(x,y,w,h)=>ctx.drawImage(img,x,y,w,h,x,y,w,h);
  if(!walk&&!side){
   ctx.translate(mid,hip);ctx.scale(1+breath*.6,1+breath);ctx.translate(-mid,-hip);
-  piece(mid-210,0,420,hip);
+  piece(mid-210,0,420,hip);hair();
   ctx.restore();ctx.save();
   ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);ctx.translate(80,234);ctx.scale(scale,scale);ctx.translate(-mid,-base);
   piece(mid-210,hip,420,base-hip+5);
@@ -1848,6 +1918,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
   clip([[mid-210,0],[mid+210,0],[mid+210,shoulder+6],...contour(1),
    ...contour(-1).reverse(),[mid-210,shoulder+6]]);
   piece(mid-210,0,420,split+2);
+  hair();
   ctx.restore();
  }else{
   const ox=female?887:0,sy=female?16:0;
@@ -1926,6 +1997,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
   if(female)paint('#242949',[[200,251],[225,252],[237,277],[226,306],[202,287]]);
   if(female)paint('#242949',[[229,254],[237,260],[240,285],[229,285]]);
   ctx.restore();arm(false);
+  ctx.save();ctx.translate(221-mid,bob);hair();ctx.restore();
  }
  ctx.restore();
 }
@@ -1958,7 +2030,7 @@ if(typeof window.customElements!=='undefined')customElements.define('profile-mot
   const run=now=>{
    if(!this.visible||!this.isConnected)return;
    if(now-last>=32){
-    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped);
+    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color);
     this.classList.add('ready');last=now;
    }
    if(!stopped)this.tick=requestAnimationFrame(run);
@@ -1973,15 +2045,23 @@ const characterScenes=[
 ];
 function characterSelection(){
  const choice=P.profile?.character;
- return {model:choice?.model==='female'?'female':'male',
+ const model=choice?.model==='female'?'female':'male';
+ const look=choice?.looks?.[model];
+ return {model,hair:Object.hasOwn(hairStyles,look?.hair)?look.hair:'none',
+  color:Object.hasOwn(hairColors,look?.color)?look.color:'ebony',
   scene:characterScenes.find(([key,,wins])=>key===choice?.scene&&P.wins>=wins)||characterScenes[0]};
 }
 function chooseCharacter(key,value,control){
- const {model,scene}=characterSelection();
+ const {model,scene,hair,color}=characterSelection();
  if(key==='model'&&!['male','female'].includes(value))return false;
  if(key==='scene'&&!characterScenes.some(([id,,wins])=>value===id&&P.wins>=wins))return false;
- if(key!=='model'&&key!=='scene')return false;
- P.profile={...P.profile,character:{model,scene:scene[0],[key]:value}};
+ const character={model,scene:scene[0],looks:{...P.profile?.character?.looks}};
+ if(key==='hair'||key==='color'){
+  if(typeof value!=='string'||!Object.hasOwn(key==='hair'?hairStyles:hairColors,value))return false;
+  character.looks[model]={hair,color,[key]:value};
+ }else if(key==='model'||key==='scene')character[key]=value;
+ else return false;
+ P.profile={...P.profile,character};
  save();
  const panel=$('character-creator');
  if(panel){
@@ -1992,14 +2072,18 @@ function chooseCharacter(key,value,control){
 }
 function characterControls(pose='idle'){
  if(!Object.hasOwn(modelDirections,pose))pose='idle';
- const {model,scene}=characterSelection();
+ const {model,scene,hair,color}=characterSelection();
  const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
  return `<div class="character-stage" style="background-image:url('${image(scene[0])}')">
  <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
- <profile-motion data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
+ <profile-motion data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
  <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
  <div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
+ <h4>Hairstyle</h4>
+ <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Hairstyle">${Object.entries(hairStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${hair===id}" onclick="chooseCharacter('hair','${id}',this)">${label}</button>`).join('')}</div>
+ ${hair==='none'?'':`<h4>Hair color</h4>
+ <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Hair color">${Object.entries(hairColors).map(([id,[label,,,shade]])=>`<button type="button" data-option="${id}" aria-pressed="${color===id}" onclick="chooseCharacter('color','${id}',this)"><span style="display:block;margin:0 auto 3px;border:1px solid #eed9ab88;border-radius:5px;height:12px;width:23px;background:${shade}"></span>${label}</button>`).join('')}</div>`}
  <h4>Backgrounds</h4>
  <div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${image(id)}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
 }
