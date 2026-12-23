@@ -2761,7 +2761,7 @@ const outfitCollection={
  agent:['Government Agent','Dark glasses, a lapel pin and a clearance badge. Case files sealed.','Agency suit','Suit trousers','Dress shoes','black smoke black','smoke black black','#dce6f0','#63bbef'],
  blood:['Blood Moon','Garnet velvet, antique silver chains and a bat-wing collar.','Velvet regalia','Gothic leggings','Vesper boots','wine black wine','black wine black','#f6d4ae','#ff315c'],
  hunter:['Cryptid Hunter','Field glasses, specimen pouches and reinforced camo gear.','Tracker vest','Tracker cargos','Tracker boots','moss sage leather','sage moss black','#ffb646','#c9f97c'],
- veil:['Cult of the Veil','A hood of midnight cloth, ritual embroidery and an unblinking eye.','Veil hood & robe','Ritual trousers','Veil boots','lilac night night','night lilac black','#efba54','#e5a0ff'],
+ veil:['Cult of the Veil','A hood of midnight cloth, ritual embroidery and an unblinking eye.','Veil robe','Ritual trousers','Veil boots','lilac night night','night lilac black','#efba54','#e5a0ff'],
  explorer:['Lost Expedition','Sun-bleached canvas, a compass and well-traveled leather.','Safari shirt','Trail bottoms','Trail boots','flax sand leather','sand leather leather','#ffe198','#c84930'],
  watch:['Graveyard Shift','Night patrol uniform with a shield badge, radio and duty belt.','Patrol uniform','Patrol trousers','Duty boots','blue night black','night smoke black','#ffcf61','#a5e4ff'],
  signal:['Conspiracy Theorist','A saucer sighting, a battered jacket and a trail of neon patches.','Signal jacket','Signal jeans','Signal sneakers','teal black cream','lilac denim black','#b6ff7b','#ff74af']
@@ -2966,16 +2966,68 @@ function costumeTop(ctx,p,id,female,front,bust,waist){
   if(female)belt(208,dark);else pocket(49,152,dark);
  }
 }
-function costumeHead(ctx,id,mid,female,front,side){
+const sharedHats={none:'None',cap:'Camp cap',knit:'Beanie',rain:'Rain hood'};
+const sharedFrames={none:'None',round:'Round',square:'Square',pilot:'Aviators'};
+const modelAccessories={
+ headwear:{
+  female:{...sharedHats,beret:'Beret',bow:'Ribbon band',veil:'Veil hood'},
+  male:{...sharedHats,fedora:'Fedora',patrol:'Patrol cap',veil:'Veil hood'}
+ },
+ facewear:{
+  female:{...sharedFrames,cat:'Cat-eye',heart:'Heart shades',agent:'Agency shades'},
+  male:{...sharedFrames,brow:'Browline',wrap:'Wraparound',agent:'Agency shades'}
+ }
+};
+function drawAccessory(ctx,id,mid,female,front,side){
+ if(id==='none')return;
  const top=front?(female?145:122):(female?60:45);
  ctx.save();ctx.translate(mid,top);ctx.scale(4,4);
+ const ink='#181328',gold='#ffcf73',cream='#ffebc7';
  function p(fill,points,line=0){
   ctx.beginPath();for(let i=0;i<points.length;i+=2)ctx.lineTo(points[i],points[i+1]);
   ctx.closePath();ctx.fillStyle=fill;ctx.fill();
-  if(line){ctx.lineWidth=line;ctx.strokeStyle='#100d1a';ctx.stroke()}
+  if(line){ctx.lineWidth=line;ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.stroke()}
  }
- if(id==='veil'){
-  const [,ink,dark,cloth,lit]=outfitPalette(id,female,0),gold='#e7ae54';
+ if(id==='cap'||id==='patrol'||id==='fedora'){
+  const fed=id==='fedora',uniform=id==='patrol';
+  const fabric=fed?'#855438':uniform?'#354566':'#ac2a39';
+  const shade=fed?'#472733':uniform?'#161c37':'#661836';
+  const light=fed?'#c58a52':uniform?'#7284a9':'#f55c48';
+  p(fabric,fed?[-16,9,-14,-7,-6,-8,0,-5,10,-8,15,-6,17,9]:
+    uniform?[-16,10,-20,0,-10,-5,4,-7,19,-2,16,10]:
+    [-17,11,-16,3,-12,-3,-5,-6,5,-6,13,-2,17,4,17,11],1.5);
+  p(shade,[-16,9,-15,1,-11,-2,-10,4,14,2,16,10]);
+  p(light,[-12,1,-6,-4,3,-4,-4,-2,-6,0]);
+  p(fed?ink:uniform?gold:shade,[-16,6,15,5,16,9,-16,10],.8);
+  if(fed)p(fabric,[-23,7,-14,8,16,7,front?23:26,6,20,11,0,12,-20,11],1.5);
+  else if(side||front){
+   p(uniform?ink:fabric,side?[3,8,17,7,26,11,25,13,13,11,4,12]:[-16,10,-10,7,10,7,16,10,11,13,0,11,-11,13],1.2);
+   p(uniform?gold:cream,side?[10,0,14,2,14,6,10,5]:[-5,-1,0,-3,5,-1,4,4,0,6,-4,4],.7);
+   if(front)p(shade,uniform?[-3,0,3,0,0,4]:[-3,3,0,-1,3,3]);
+  }else p(ink,[-6,10,-5,6,0,4,5,6,6,10]);
+  if(fed&&side)p(gold,[-1,6,2,-3,6,-6,4,1]);
+ }else if(id==='knit'){
+  p('#29505a',[-17,13,-18,2,-14,-5,-4,-8,8,-7,15,-2,18,5,17,13],1.6);
+  for(let x=-12;x<=12;x+=6)p('#558583',[x,6,x*.73,-5,x*.73+2,-5,x+2,5]);
+  p('#407570',[-19,5,0,3,18,5,18,13,1,11,-18,14],1.5);
+  for(let x=-16;x<=16;x+=4)p('#254151',[x,6,x+1,6,x+1,11,x,11]);
+  if(front||side)p(cream,[6,5,13,6,13,11,6,10],.8);
+ }else if(id==='beret'){
+  p('#732142',[-18,9,-20,1,-13,-6,4,-8,16,-5,21,1,17,10],1.5);
+  p('#be3e62',[-17,3,-11,-4,6,-6,16,-3,9,1,-3,4]);
+  p('#ff967d',[-13,0,-6,-4,4,-4,-5,-2]);
+  p('#421934',[-16,6,15,4,17,9,-16,11],1);
+  p(gold,[8,2,11,-2,14,1,12,6,8,5],.8);
+ }else if(id==='bow'){
+  p('#d03c4f',[-17,10,-11,4,0,1,13,3,17,9,4,6,-8,8,-16,14],1);
+  ctx.translate(side?-6:10,2);
+  p('#ae233d',[-1,-1,-10,-8,-11,1,-7,5,0,2,9,5,11,-5,7,-7],1.4);
+  p('#fa8292',[-9,-5,-2,0,-8,-1]);
+  p('#ff8894',[2,0,9,-5,8,0]);
+  p(gold,[-2,-2,2,-2,3,2,-2,3],.8);
+ }else if(id==='rain'||id==='veil'){
+  const [,hoodInk,dark,cloth,lit]=id==='veil'?outfitPalette(id,female,0):['Rain',ink,'#904419','#eb9828','#ffe481'];
+  const gold=id==='rain'?'#ffe7a3':'#e7ae54';
   const opening=front?[15,42,13,18,0,6,-13,18,-15,42]:side?[18,9,10,9,0,17,3,30,7,41]:[];
   p(cloth,[-21,44,-18,25,-19,11,-13,0,-3,-6,9,-4,18,6,...(side?[]:[19,16,21,44]),...opening],1.6);
   if(front){
@@ -2990,8 +3042,9 @@ function costumeHead(ctx,id,mid,female,front,side){
    p(gold,[17,7,3,18,7,39,0,17]);
   }else{
    p(dark,[-17,11,0,33,17,11,8,40,-10,40]);
-   p(gold,[-10,24,0,6,10,24],1);p(ink,[-7,22,0,10,7,22]);
-   p('#e499ff',[-6,18,0,15,6,18,0,21]);
+   if(id==='rain')p(gold,[-14,19,0,29,14,19,0,34]);
+   else{p(gold,[-10,24,0,6,10,24],1);p(hoodInk,[-7,22,0,10,7,22]);
+   p('#e499ff',[-6,18,0,15,6,18,0,21]);}
   }
  }else if(id==='agent'&&(side||front)){
   ctx.translate(0,side?17:22);
@@ -3005,6 +3058,35 @@ function costumeHead(ctx,id,mid,female,front,side){
     p('#1c2131',[1,-3,13,-4,11,3,5,4,2,2],1);
     p('#8fb1cf',[4,-2,9,-2,5,1]);ctx.restore();
    }
+  }
+ }else if(front||side){
+  const clear=['round','square','brow'].includes(id);
+  const metal=id==='pilot'||id==='round'?gold:id==='cat'||id==='heart'?'#fa657c':ink;
+  const lens=clear?'#b3e6ff22':id==='heart'?'#812453':id==='wrap'?'#125971':'#25283e';
+  ctx.translate(0,side?17:22);
+  if(side){
+   p(ink,[-4,-2,16,-3,16,0,-4,0]);
+   p(metal,[-3,-2,12,-3,12,-2,-3,-1]);
+  }else p(metal,[-15,-2,15,-2,15,0,-15,0],.5);
+  for(const d of side?[1]:[-1,1]){
+   ctx.save();ctx.scale(d,1);
+   if(side){ctx.translate(6,0);ctx.scale(.79,1)}
+   const edge={
+    round:[1,-2,4,-5,9,-5,12,-2,12,2,9,5,4,5,1,2],
+    square:[1,-4,13,-4,12,4,2,4],
+    pilot:[1,-3,11,-5,14,-2,12,4,8,6,4,5,1,1],
+    heart:[1,-1,2,-5,5,-6,8,-3,11,-6,14,-5,15,-1,8,6],
+    cat:[1,-2,15,-7,13,0,10,4,4,4,2,2],
+    brow:[1,-4,13,-4,12,2,9,5,4,4,1,1],
+    wrap:[0,-4,14,-4,13,2,8,4,2,4]
+   }[id];
+   if(edge){
+    p(lens,edge,2);ctx.strokeStyle=metal;ctx.lineWidth=1.1;ctx.stroke();
+    if(id==='brow'||id==='wrap')p(ink,[0,-1,1,-5,13,-5,14,-2,6,-3]);
+    if(!clear)p('#c1eaff',[5,-2,9,-3,5,1,3,1]);
+    if(id==='cat'||id==='brow')p(gold,[10,-3,12,-3,12,-1,10,-1]);
+   }
+   ctx.restore();
   }
  }
  ctx.restore();
@@ -3303,18 +3385,27 @@ function skinPaint(hex,tone){
  const j=Math.round((r*3+g*6+b)/10)*3,p=toneRamp(tone);
  return 'rgb('+p[j]+','+p[j+1]+','+p[j+2]+')';
 }
-function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim",face="classic",shoe="bare",shoeColor="leather",skin="warm"){
+function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim",face="classic",shoe="bare",shoeColor="leather",skin="warm",headwear="none",facewear="none"){
  const side=dir==='left'||dir==='right',front=!side&&dir!=='up';
  if(!Object.hasOwn(skinTones,skin))skin="warm";
  img=profileFace(skinSheet(img,skin),face,female,front,side);
  const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
- const base=front?1026:830,scale=(front ? .25 : .287)*(shirt==='veil'||['hawk','quiff','buns','curls'].includes(style) ? .952 : style==='wild' ? .974 : style==='none' ? 1 : .99);
+ const base=front?1026:830,scale=(front ? .25 : .287)*(headwear!=='none'||['hawk','quiff','buns','curls'].includes(style) ? .952 : style==='wild' ? .974 : style==='none' ? 1 : .99);
  const t=phase*2*Math.PI,walk=!still&&dir!=='idle';
  const bob=still?0:walk?6*Math.sin(t*2):0,breath=still||walk?0:Math.sin(t)*.009;
  const dress=part=>profileShirt(ctx,shirt,dye,mid,female,front,part,walk?Math.cos(t-.24):0);
  const hair=()=>{
-  if(shirt!=='veil')drawProfileHair(ctx,style,color,mid,female,side,front,walk?Math.sin(t-.5):0);
-  if(shirt==='agent'||shirt==='veil')costumeHead(ctx,shirt,mid,female,front,side);
+  if(headwear!=='veil'&&headwear!=='rain'){
+   ctx.save();
+   if(headwear!=='none'&&headwear!=='bow'){
+    const crown=front?(female?145:122):(female?60:45);
+    ctx.beginPath();ctx.rect(mid-160,crown+25,320,300);ctx.clip();
+   }
+   drawProfileHair(ctx,style,color,mid,female,side,front,walk?Math.sin(t-.5):0);
+   ctx.restore();
+  }
+  drawAccessory(ctx,facewear,mid,female,front,side);
+  drawAccessory(ctx,headwear,mid,female,front,side);
  };
  const hip=front?600:458;
  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
@@ -3569,7 +3660,7 @@ if(typeof window.customElements!=='undefined')customElements.define('profile-mot
   const run=now=>{
    if(!this.visible||!this.isConnected)return;
    if(now-last>=32){
-    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye,this.dataset.bottom,this.dataset.bottomColor,this.dataset.face,this.dataset.shoe,this.dataset.shoeColor,this.dataset.skin);
+    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye,this.dataset.bottom,this.dataset.bottomColor,this.dataset.face,this.dataset.shoe,this.dataset.shoeColor,this.dataset.skin,this.dataset.headwear,this.dataset.facewear);
     this.classList.add('ready');last=now;
    }
    if(!stopped)this.tick=requestAnimationFrame(run);
@@ -3586,7 +3677,12 @@ function characterSelection(){
  const choice=P.profile?.character;
  const model=choice?.model==='female'?'female':'male';
  const look=choice?.looks?.[model];
- return {model,face:Object.hasOwn(faceShapes,look?.face)?look.face:'classic',
+ function accessory(slot,legacy){
+  const value=look?.[slot];
+  if(value===undefined&&look?.shirt===legacy&&bundledAccessory(legacy,slot))return legacy;
+  return Object.hasOwn(modelAccessories[slot][model],value)&&availableLook(slot,value)?value:'none';
+ }
+ return {model,headwear:accessory('headwear','veil'),facewear:accessory('facewear','agent'),face:Object.hasOwn(faceShapes,look?.face)?look.face:'classic',
   skin:Object.hasOwn(skinTones,look?.skin)?look.skin:"warm",
   hair:Object.hasOwn(modelHair[model],look?.hair)?look.hair:'none',
   shoe:Object.hasOwn(shoeStyles,look?.shoe)&&availableLook("shoe",look.shoe)?look.shoe:'bare',
@@ -3607,14 +3703,14 @@ function saveCharacter(automatic=false){
  return saved;
 }
 function chooseCharacter(key,value,control){
- const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear}=characterSelection();
  if(key==='model'&&!['male','female'].includes(value))return false;
  if(key==='scene'&&!characterScenes.some(([id,,wins])=>value===id&&P.wins>=wins))return false;
  const character={model,scene:scene[0],looks:{...P.profile?.character?.looks}};
- const options={skin:skinTones,shoe:shoeStyles,shoeColor:shoeColors,face:faceShapes,hair:modelHair[model],color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
+ const options={headwear:modelAccessories.headwear[model],facewear:modelAccessories.facewear[model],skin:skinTones,shoe:shoeStyles,shoeColor:shoeColors,face:faceShapes,hair:modelHair[model],color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
  if(Object.hasOwn(options,key)){
   if(typeof value!=='string'||!Object.hasOwn(options[key],value)||!availableLook(key,value))return false;
-  character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,[key]:value};
+  character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,[key]:value};
  }else if(key==='model'||key==='scene')character[key]=value;
  else return false;
  P.profile={...P.profile,character};
@@ -3634,6 +3730,7 @@ function chooseCharacter(key,value,control){
 }
 const creatorGroups={
  face:['Face &amp; Skin',faceShapes,'skin',skinTones],hair:['Hair',hairStyles,'color',hairColors,'none'],
+ headwear:['Headwear',sharedHats],facewear:['Facewear',sharedFrames],
  shirt:['Tops',shirtStyles,'dye',shirtColors,'base'],
  bottom:['Bottoms',bottomStyles,'bottomColor',bottomColors,'original'],
  shoe:['Shoes',shoeStyles,'shoeColor',shoeColors,'bare'],scene:['Scenes']
@@ -3641,7 +3738,7 @@ const creatorGroups={
 function creatorOptions(group){
  const look=characterSelection();
  const [title,shared,key,palette,plain]=creatorGroups[group];
- const styles=group==='hair'?modelHair[look.model]:shared;
+ const styles=group==='hair'?modelHair[look.model]:modelAccessories[group]?.[look.model]||shared;
  if(group==='scene'){
   return `<div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===look.scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${pixelArtUrl('assets/care/enclosures/'+id+'.webp')}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===look.scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
  }
@@ -3676,9 +3773,9 @@ if(typeof window.customElements!=='undefined')customElements.define('look-sample
    const frame=document.createElement('canvas'),tile=document.createElement('canvas');
    frame.width=320;frame.height=480;tile.width=tile.height=112;
    modelFrame(frame.getContext('2d'),img,look.model==='female',side?'right':'idle',0,true,
-    group==='hair'?look.hair:'none',look.color,group==='shirt'?look.shirt:'base',look.dye,
-    group==='bottom'?look.bottom:'original',look.bottomColor,group==='face'?look.face:'classic',group==='shoe'?id:'bare',look.shoeColor,look.skin);
-   const [x,y,size]={face:[101,3,118],hair:side?[77,0,148]:['waves','braids'].includes(id)?[87,0,146]:[91,0,138],shirt:[69,88,182],bottom:[44,212,232],shoe:[93,345,130]}[group];
+    ['hair','headwear','facewear'].includes(group)?look.hair:'none',look.color,group==='shirt'?look.shirt:'base',look.dye,
+    group==='bottom'?look.bottom:'original',look.bottomColor,group==='face'?look.face:'classic',group==='shoe'?id:'bare',look.shoeColor,look.skin,group==='headwear'?id:'none',group==='facewear'?id:'none');
+   const [x,y,size]={headwear:[91,0,138],facewear:[104,8,112],face:[101,3,118],hair:side?[77,0,148]:['waves','braids'].includes(id)?[87,0,146]:[91,0,138],shirt:[69,88,182],bottom:[44,212,232],shoe:[93,345,130]}[group];
    const ctx=tile.getContext('2d');ctx.imageSmoothingEnabled=false;
    ctx.drawImage(frame,x,y,size,size,0,0,112,112);this.replaceChildren(tile);
   };
@@ -3688,11 +3785,11 @@ if(typeof window.customElements!=='undefined')customElements.define('look-sample
 function characterControls(pose='idle',group='face'){
  if(!Object.hasOwn(creatorGroups,group))group='face';
  if(!Object.hasOwn(modelDirections,pose))pose='idle';
- const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear}=characterSelection();
  const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
  return `<div class="creator-preview"><div class="character-stage" style="background-image:url('${image(scene[0])}')">
  <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
- <profile-motion data-skin="${skin}" data-shoe="${shoe}" data-shoe-color="${shoeColor}" data-face="${face}" data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
+ <profile-motion data-headwear="${headwear}" data-facewear="${facewear}" data-skin="${skin}" data-shoe="${shoe}" data-shoe-color="${shoeColor}" data-face="${face}" data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
  <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
  <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
@@ -3814,18 +3911,31 @@ function shopAidCard(t){
  return `<article class="shop-aid aid-${t.icon}" style="--aid-color:${t.color}" aria-label="${t.name}"><div class="shop-aid-art"><img class="aid-card-illustration" src="assets/shop/cards/${t.icon}.webp?v=${PIXEL_ART_VERSION}" alt="" width="512" height="512" loading="lazy" decoding="async"><span class="aid-rarity">${t.tier}</span></div><div class="shop-aid-copy"><h4>${t.name}</h4><p class="aid-lore">${t.lore}</p><div class="aid-effect"><span class="aid-effect-label">Capture effect</span><strong>${t.desc}</strong></div></div><div class="shop-aid-footer"><span class="aid-owned">${aidStock(t)}</span>${t.id===0?'<div class="shop-free">Always free</div>':`<button type="button" class="shop-buy" onclick="buyAid(${t.id})" ${canBuy?'':'disabled'} aria-label="Buy ${t.name} for ${t.shards?t.shards+' Soulshards':t.cost+' Essence'}"><span class="aid-price">${aidPrice(t)} <small>${currency}</small></span><span>Buy</span></button>`}</div></article>`;
 }
 const biomePrice=15;
-const biomeSlots={shirt:shirtStyles,bottom:bottomStyles,shoe:shoeStyles};
+const biomeSlots={shirt:shirtStyles,bottom:bottomStyles,shoe:shoeStyles,headwear:{veil:'Veil hood'},facewear:{agent:'Agency sunglasses'}};
+function soldPiece(id,slot){
+ return Object.hasOwn(biomeSets,id)&&Object.hasOwn(biomeSlots,slot)&&Object.hasOwn(biomeSlots[slot],id);
+}
+// Old shirts included an accessory. New purchases record the split explicitly.
+function bundledAccessory(id,slot){
+ const w=P.profile?.wardrobe;
+ return soldPiece(id,slot)&&(slot==='headwear'||slot==='facewear')&&w?.[id+'-shirt']===true&&w[id+'-'+slot]===undefined;
+}
 function ownsBiomePiece(id,slot){
- return Object.hasOwn(biomeSets,id)&&Object.hasOwn(biomeSlots,slot)&&P.profile?.wardrobe?.[id+'-'+slot]===true;
+ return soldPiece(id,slot)&&(P.profile?.wardrobe?.[id+'-'+slot]===true||bundledAccessory(id,slot));
 }
 function availableLook(slot,id){
  return !Object.hasOwn(biomeSets,id)||ownsBiomePiece(id,slot);
 }
 function buyBiomePiece(id,slot){
  if(tab!=='Shop'||GAME_PREVIEW||phase==='fight'||P.pending||!Object.hasOwn(biomeSets,id)||
-    !Object.hasOwn(biomeSlots,slot)||ownsBiomePiece(id,slot)||shardWallet()<biomePrice)return false;
+    !soldPiece(id,slot)||ownsBiomePiece(id,slot)||shardWallet()<biomePrice)return false;
  const previous=P.profile,balance=P.soulshards;
  P.profile={...previous,wardrobe:{...previous?.wardrobe,[id+'-'+slot]:true}};
+ if(slot==='shirt'){
+  for(const part of ['headwear','facewear']){
+   if(soldPiece(id,part))P.profile.wardrobe[id+'-'+part]??=false;
+  }
+ }
  P.soulshards=shardWallet()-biomePrice;
  if(!save()){
   if(previous===undefined)delete P.profile;else P.profile=previous;
@@ -3853,7 +3963,7 @@ function biomeShop(){
  <small style="color:${set.metal}">${set.place}</small><h3 style="margin:4px 0">${set.name}</h3>
  <biome-preview data-set="${id}" aria-label="${set.name} on both models" role="img" style="display:flex;justify-content:center"></biome-preview>
  <p style="font-size:14px;line-height:1.3">${set.lore}</p>
- ${Object.entries(biomeSlots).map(([slot,styles])=>{
+ ${Object.entries(biomeSlots).filter(([slot])=>soldPiece(id,slot)).map(([slot,styles])=>{
   const owned=ownsBiomePiece(id,slot),equipped=owned&&look[slot]===id;
   const action=owned?'wearBiomePiece':'buyBiomePiece';
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #ffffff22;padding:6px 0">
@@ -3880,7 +3990,7 @@ if(typeof window.customElements!=='undefined')customElements.define('biome-previ
     canvas.width=320;canvas.height=480;
     canvas.style.cssText='display:block;width:50%;max-width:146px;height:auto;aspect-ratio:2/3;image-rendering:pixelated;background:transparent;border:0;box-shadow:none';
     const look=P.profile?.character?.looks?.[female?'female':'male'];
-    modelFrame(canvas.getContext('2d'),img,female,'idle',0,true,look?.hair??(female?'braids':'quiff'),look?.color,id,'pine',id,'denim',look?.face,id,'leather',look?.skin);
+    modelFrame(canvas.getContext('2d'),img,female,'idle',0,true,look?.hair??(female?'braids':'quiff'),look?.color,id,'pine',id,'denim',look?.face,id,'leather',look?.skin,id==='veil'?id:'none',id==='agent'?id:'none');
     this.append(canvas);
    }
   };
