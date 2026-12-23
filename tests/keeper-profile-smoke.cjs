@@ -268,11 +268,11 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("P.soulshards=14;go('Shop')");
  assert(!run("buyBiomePiece('thorn','shirt')"));
  assert.equal(run("shardWallet()"),14);
- assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,6);
- run('P.soulshards=90');
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,18);
+ run('P.soulshards=270');
  assert(!run("buyBiomePiece('invalid','shirt')"));
  assert(!run("buyBiomePiece('thorn','invalid')"));
- for(const id of ['thorn','tide'])for(const slot of ['shirt','bottom','shoe']){
+ for(const id of ['thorn','tide','dust','fox','sun','abyss'])for(const slot of ['shirt','bottom','shoe']){
   const before=run('shardWallet()');
   assert(run("buyBiomePiece('"+id+"','"+slot+"')"));
   assert(!run("buyBiomePiece('"+id+"','"+slot+"')"));
@@ -282,11 +282,14 @@ console.log('PASS: retired appearance removed without changing identity, team or
  }
  const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
  assert.equal(reload.run('shardWallet()'),0);
- assert.equal(reload.run('characterSelection().shirt'),'tide');
+ assert.equal(reload.run('characterSelection().shirt'),'abyss');
  assert(reload.run("chooseCharacter('model','female')"));
  for(const slot of ['shirt','bottom','shoe']){
   assert(reload.run("chooseCharacter('"+slot+"','thorn')"));
-  assert.match(reload.run("creatorOptions('"+slot+"')"),/data-id="tide"/);
+  for(const id of ['dust','fox','sun','abyss']){
+   assert(reload.run("creatorOptions('"+slot+"')").includes('data-id="'+id+'"'));
+   assert(reload.run("chooseCharacter('"+slot+"','"+id+"')"));
+  }
  }
  const failure=session();
  failure.run("go('Shop');P.soulshards=15;localStorage.setItem=()=>{throw Error('quota')}");
