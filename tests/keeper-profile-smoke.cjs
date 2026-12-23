@@ -260,3 +260,38 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert.match(preview.elements['character-save-status'].textContent,/preview mode/);
  console.log('PASS: manual character save, autosave, reload, storage errors and preview mode');
 }
+
+{
+ const test=session(),run=test.run;
+ assert(!run("chooseCharacter('shirt','thorn')"));
+ assert(!run("buyBiomePiece('thorn','shirt')"));
+ run("P.soulshards=14;go('Shop')");
+ assert(!run("buyBiomePiece('thorn','shirt')"));
+ assert.equal(run("shardWallet()"),14);
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,6);
+ run('P.soulshards=90');
+ assert(!run("buyBiomePiece('invalid','shirt')"));
+ assert(!run("buyBiomePiece('thorn','invalid')"));
+ for(const id of ['thorn','tide'])for(const slot of ['shirt','bottom','shoe']){
+  const before=run('shardWallet()');
+  assert(run("buyBiomePiece('"+id+"','"+slot+"')"));
+  assert(!run("buyBiomePiece('"+id+"','"+slot+"')"));
+  assert.equal(run('shardWallet()'),before-15);
+  assert(run("wearBiomePiece('"+id+"','"+slot+"')"));
+  assert.equal(run('characterSelection().'+slot),id);
+ }
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('shardWallet()'),0);
+ assert.equal(reload.run('characterSelection().shirt'),'tide');
+ assert(reload.run("chooseCharacter('model','female')"));
+ for(const slot of ['shirt','bottom','shoe']){
+  assert(reload.run("chooseCharacter('"+slot+"','thorn')"));
+  assert.match(reload.run("creatorOptions('"+slot+"')"),/data-id="tide"/);
+ }
+ const failure=session();
+ failure.run("go('Shop');P.soulshards=15;localStorage.setItem=()=>{throw Error('quota')}");
+ assert(!failure.run("buyBiomePiece('tide','shoe')"));
+ assert.equal(failure.run('shardWallet()'),15);
+ assert(!failure.run("ownsBiomePiece('tide','shoe')"));
+ console.log('PASS: biome shop price, unlocks, duplicate protection, equip, shared ownership and rollback');
+}
