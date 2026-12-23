@@ -1757,7 +1757,7 @@ function modelPreview(dir,control){
  for(const button of panel.querySelectorAll('[data-pose-button]'))button.setAttribute('aria-pressed',String(button===control));
 }
 function modelFrame(ctx,img,female,dir,phase,still=false){
- const side=dir==='left'||dir==='right',back=dir==='up',front=!side&&!back;
+ const side=dir==='left'||dir==='right',front=!side&&dir!=='up';
  const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
  const base=front?1026:830,scale=front ? 0.25:.287;
  const t=phase*2*Math.PI,walk=!still&&dir!=='idle';
@@ -1777,83 +1777,78 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
   ctx.restore();ctx.save();
   ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);ctx.translate(80,234);ctx.scale(scale,scale);ctx.translate(-mid,-base);
   piece(mid-210,hip,420,base-hip+5);
- }else if(front){
-  // Contact, weight transfer, passing and heel strike. Keep the head level
-  // while the hips move over the supporting foot.
-  const sway=9*Math.sin(t),rise=-5*Math.cos(2*t+Math.PI/2);
-  const split=female?604:632,knee=782;
+ }else if(!side){
+  // Both views share the same gait. Reverse projected depth when walking away.
+  const view=front?1:-1,unit=front?1:.83;
+  const split=front?(female?604:632):(female?465:487);
+  const knee=front?782:618,heel=front?944:768;
+  const shoulder=front?393:269,end=front?683:532;
+  const width=front?(female?108:122):96;
+  const sway=unit*11*Math.sin(t-.12);
+  const drop=unit*3.4*Math.cos(2*t-.82);
+  const lean=.012*Math.sin(t-.3);
   const clip=points=>{
    ctx.beginPath();for(const [x,y] of points)ctx.lineTo(x,y);
    ctx.closePath();ctx.clip();
   };
-  const contours=sign=>[
+  const outline=front?[
    [female?78:94,393],[female?82:94,437],[female?98:110,481],
    [female?115:131,543],[female?100:110,588],[female?111:126,683]
-  ].map(([x,y])=>[mid+sign*x,y]);
-  function swing(sign){
-   const reach=-sign*Math.cos(t),pivot=mid+sign*(female?98:117);
-   ctx.save();
-   ctx.translate(pivot+sway,392+rise);
-   ctx.scale(1+.06*reach,1+.043*reach);
-   ctx.transform(1,0,-sign*(.021+.044*reach),1,0,0);
-   ctx.translate(-pivot,-392);
-   clip([[pivot-sign*15,390],...contours(sign),[mid+sign*210,683],[mid+sign*210,390]]);
-   piece(mid-210,390,420,295);
+  ]:[
+   [female?60:79,269],[female?61:77,310],[female?64:78,348],
+   [female?78:84,399],[female?91:103,441],[96,477],[96,532]
+  ];
+  const contour=sign=>outline.map(([x,y])=>[mid+sign*x,y]);
+  function torso(){
+   ctx.translate(mid+sway,split+drop);
+   ctx.transform(1,lean,sway*.00085,1,0,0);
+   ctx.translate(-mid,-split);
+  }
+  function arm(sign){
+   // Let the hand trail the opposite leg and move inward on the forward swing.
+   const reach=-view*sign*Math.cos(t-.24);
+   const pivot=mid+sign*(outline[0][0]+25);
+   ctx.save();torso();
+   ctx.translate(pivot,shoulder);
+   ctx.transform(1+.045*reach,0,-sign*(.01+.041*reach),1+.033*reach-.012*reach*reach,0,0);
+   ctx.translate(-pivot,-shoulder);
+   clip([[pivot-sign*24,shoulder-3],...contour(sign),[mid+sign*210,end],[mid+sign*210,shoulder-3]]);
+   piece(mid-210,shoulder-3,420,end-shoulder+5);
    ctx.restore();
   }
   for(const sign of [-1,1]){
-   const a=t+(sign<0?Math.PI:0),depth=Math.cos(a);
-   const lift=Math.max(0,-Math.sin(a));
-   const ankle=base-29*(1-depth)-53*lift;
-   const bend=knee+rise-15*(1-depth)-51*lift;
-   const inside=-sign*(female?25:32);
-   const joint=inside*.58-sign*8*lift;
-   // Shared endpoints keep the knee connected. Move the foot as one piece.
-   const anchors=[[split,sway,split+rise],[knee,joint,bend],
-    [944,inside,ankle-82],[base+5,inside,ankle+5]];
+   // 58% stance leaves a brief interval with both feet on the ground.
+   // Zero endpoint velocity on the swing arc avoids a snap at touchdown.
+   const u=(phase+(sign<0 ? .5 : 0))%1;
+   const swing=Math.max(0,(u-.58)/.42);
+   const depth=u<.58?Math.cos(Math.PI*u/.58):-Math.cos(Math.PI*swing);
+   const lift=Math.sin(Math.PI*swing)**2;
+   const roll=lift*(1+.35*Math.cos(Math.PI*swing));
+   const sole=base-unit*(13*(1-view*depth)+21*roll);
+   const bend=knee+drop*.55-unit*(5*(1-view*depth)+17*lift);
+   const inside=-sign*(front?(female?29:36):24);
+   const track=inside-sign*unit*5*lift;
+   const joint=inside*.57+sway*.34-sign*unit*5*lift;
+   const hipY=split+drop+lean*sign*width*.5;
+   // Match positions at each joint, allowing a small heel roll.
+   const anchors=[[split,sway,hipY],[knee,joint,bend],
+    [heel,track,sole-(base-heel)+unit*5*roll],[base+5,track,sole+5]];
    for(let j=1;j<anchors.length;j++){
     const [y0,x0,h0]=anchors[j-1],[y1,x1,h1]=anchors[j];
     const shear=(x1-x0)/(y1-y0),stretch=(h1-h0)/(y1-y0);
     ctx.save();
     ctx.transform(1,0,shear,stretch,x0-y0*shear,h0-y0*stretch);
-    const w=j===1?(female?108:122):150;
-    piece(sign<0?mid-w:mid,y0-1,w,y1-y0+2);
+    const w=j===1?width:150;
+    piece(sign<0?mid-w:mid,y0-2,w,y1-y0+3);
     ctx.restore();
    }
   }
-  const rear=Math.cos(t)>0?1:-1;
-  swing(rear);
-  ctx.save();ctx.translate(sway,rise);
-  clip([[mid-210,0],[mid+210,0],[mid+210,401],...contours(1),
-   ...contours(-1).reverse(),[mid-210,401]]);
+  arm(-1);arm(1);
+  ctx.save();torso();
+  clip([[mid-210,0],[mid+210,0],[mid+210,shoulder+6],...contour(1),
+   ...contour(-1).reverse(),[mid-210,shoulder+6]]);
   piece(mid-210,0,420,split+2);
   ctx.restore();
-  swing(-rear);
- }else if(back){
-  const waist=404;
-  const split=female?477:500;
-  const sway=8*Math.cos(t);
-  ctx.save();ctx.translate(sway,bob);piece(mid-210,0,420,waist);ctx.restore();
-  // Isolate hands from the hip before foreshortening each leg.
-  const radius=94;
-  for(const sign of [-1,1]){
-   const angle=t+(sign<0?Math.PI:0),lift=Math.max(0,Math.sin(angle));
-   const y=base-43*lift-13*(1+Math.cos(angle));
-   const knee=618,shift=sign*lift*9;
-   ctx.save();
-   ctx.translate(sway,bob);
-   const arm=sign<0?mid-210:mid+radius;
-   ctx.translate(mid+sign*radius,waist);ctx.scale(1,1+.12*Math.cos(angle));ctx.translate(-mid-sign*radius,-waist);
-   piece(arm,waist-1,210-radius,split-waist+60);
-   ctx.restore();
-   for(const [a,b,xa,xb,ya,yb] of [[waist,knee,sway,shift,waist+bob,knee-24*lift],[knee,base,shift,0,knee-24*lift,y]]){
-    ctx.save();
-    ctx.transform(1,0,(xb-xa)/(b-a),(yb-ya)/(b-a),xa-a*(xb-xa)/(b-a),ya-a*(yb-ya)/(b-a));
-    const width=a===knee?145:radius;
-    piece(sign<0?mid-width:mid,a-1,width+1,b-a+6);
-    ctx.restore();
-   }
-  }
  }else{
   const ox=female?887:0,sy=female?16:0;
   ctx.translate(ox,0);
@@ -1958,7 +1953,7 @@ if(typeof window.customElements!=='undefined')customElements.define('profile-mot
    if(img!==this.turn&&!img.complete)img.addEventListener('load',()=>this.start(),{once:true});
    return;
   }
-  const stopped=habitatMotionReduced(),period=dir==='idle'?3400:960,begin=performance.now();
+  const stopped=habitatMotionReduced(),period=dir==='idle'?3400:(dir==='down'||dir==='up')?1120:960,begin=performance.now();
   let last=-100;
   const run=now=>{
    if(!this.visible||!this.isConnected)return;
