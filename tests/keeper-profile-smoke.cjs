@@ -164,3 +164,27 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert.equal(reload.run('characterSelection().hair'),'bob');
  console.log('PASS: face shapes persist per model alongside hair and clothing');
 }
+
+{
+ const test=session(),run=test.run;
+ assert.equal(run('characterSelection().shoe'),'bare');
+ assert(!run("chooseCharacter('shoe','invalid')"));
+ assert(!run("chooseCharacter('shoeColor','invalid')"));
+ for(const id of ['sneaker','high','hiker','tall']){
+  assert(run("chooseCharacter('shoe','"+id+"')"));
+  assert(run("characterControls('left')").includes('data-shoe="'+id+'"'));
+ }
+ assert(run("chooseCharacter('shoeColor','pine')"));
+ assert(run("chooseCharacter('bottomColor','wine')"));
+ assert(run("chooseCharacter('model','female')"));
+ assert.equal(run('characterSelection().shoe'),'bare');
+ assert(run("chooseCharacter('shoe','high')"));
+ assert(run("chooseCharacter('face','heart')"));
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('characterSelection().shoe'),'high');
+ assert(reload.run("chooseCharacter('model','male')"));
+ assert.equal(reload.run('characterSelection().shoe'),'tall');
+ assert.equal(reload.run('characterSelection().shoeColor'),'pine');
+ assert.equal(reload.run('characterSelection().bottomColor'),'wine');
+ console.log('PASS: shoes and colors persist independently for each model');
+}
