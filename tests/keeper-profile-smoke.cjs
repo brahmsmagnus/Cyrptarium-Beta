@@ -222,3 +222,22 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert.equal(reload.run('characterSelection().hair'),'curtain');
  console.log('PASS: exclusive hairstyles, shared curls and separate saved styles');
 }
+
+{
+ const test=session(),run=test.run;
+ assert.equal(run('characterSelection().skin'),'warm');
+ assert(!run("chooseCharacter('skin','unknown')"));
+ assert.equal(run("creatorOptions('face')").match(/data-option="skin-/g).length,8);
+ assert(run("chooseCharacter('skin','umber')"));
+ assert(run("chooseCharacter('hair','curls')"));
+ assert(run("chooseCharacter('model','female')"));
+ assert.equal(run('characterSelection().skin'),'warm');
+ assert(run("chooseCharacter('skin','olive')"));
+ assert(run("chooseCharacter('shirt','field')"));
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('characterSelection().skin'),'olive');
+ assert(reload.run("chooseCharacter('model','male')"));
+ assert.match(reload.run("characterControls('right','face')"),/data-skin="umber"/);
+ assert.equal(reload.run('characterSelection().hair'),'curls');
+ console.log('PASS: eight skin tones, original default and model-specific saves');
+}
