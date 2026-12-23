@@ -1756,7 +1756,92 @@ function modelPreview(dir,control){
  panel.querySelector('profile-motion')?.setAttribute('pose',dir);
  for(const button of panel.querySelectorAll('[data-pose-button]'))button.setAttribute('aria-pressed',String(button===control));
 }
-const shirtStyles={base:'Original',tank:'Tank',tee:'Tee',stripe:'Ringer',field:'Field shirt'};
+const shirtStyles={base:'Original',tank:'Tank',tee:'Tee',stripe:'Ringer',field:'Field shirt',thorn:'Briar mantle',tide:'Storm mantle'};
+const biomeSets={
+ thorn:{place:'Hollow Woods',name:'Briarwarden',lore:'Oak-leaf mantle, thorn embroidery and hammered brass.',metal:'#faca65',gem:'#cafa80',strap:'#754131',
+  shirt:['Moss','#101e1b','#18392b','#367044','#87ad54'],
+  bottom:['Bark','#1d151a','#332523','#5b3a2e','#996439'],
+  shoe:['Root','#17141b','#32241e','#62432c','#ad783f']},
+ tide:{place:'Drowned Highlands',name:'Stormtide',lore:'Sea-glass clasps, woven tartan and silver wave trim.',metal:'#c8eafa',gem:'#52ffef',strap:'#42315b',
+  shirt:['Storm','#11182e','#202c52','#305787','#529aba'],
+  bottom:['Slate','#121827','#252842','#404569','#717fa2'],
+  shoe:['Reef','#101628','#252641','#374574','#688bb5']}
+};
+function biomeTrim(ctx,poly,set,x,y,size){
+ ctx.save();ctx.translate(x,y);ctx.scale(size/20,size/20);
+ const {metal,gem,strap}=set;
+ if(set===biomeSets.thorn){
+  poly(metal,[-1,18,-16,5,-10,3,-17,-10,-5,-6,0,-20,7,-6,17,-10,11,4,16,5],3);
+  poly('#285239',[0,13,-10,5,-4,4,-10,-4,-2,0,0,-12,3,0,10,-4,5,6]);
+  poly(gem,[-2,14,0,-7,2,10,0,20]);
+ }else{
+  poly(metal,[0,-20,17,1,11,14,0,19,-11,14,-17,1],3);
+  poly(strap,[0,-14,11,2,7,10,0,14,-8,9,-11,2]);
+  poly(gem,[0,-9,6,2,0,10,-6,2]);
+ }
+ ctx.restore();
+}
+function biomeMantle(ctx,poly,set,female,front,bust,waist){
+ const {metal,gem,strap,shirt:[,ink,shade,cloth,lit]}=set;
+ const forest=set===biomeSets.thorn;
+ // Layered shoulder pieces follow the fitted shirt's existing silhouette clip.
+ poly(ink,[-160,0,160,0,160,71,84,88,0,front?123:145,-84,88,-160,71]);
+ for(const d of [-1,1]){
+  ctx.save();ctx.scale(d,1);
+  if(forest){
+   for(let j=3;j>=0;j--){
+    const x=j*33,y=(front?95:119)-j*14;
+    poly(j%2?cloth:shade,[x-18,17,x+25,3,x+42,y-24,x+29,y+6,x+4,y-16],4);
+    poly(lit,[x+6,22,x+28,y-6,x+14,y-24]);
+    poly(metal,[x+2,y-23,x+29,y,x+41,y-26,x+29,y+5]);
+   }
+  }else{
+   poly(strap,[0,0,150,0,150,67,0,front?112:136]);
+   for(let x=12;x<146;x+=34){
+    const y=(front?105:128)-x*.4;
+    poly(cloth,[x,0,x+13,0,x+13,y,x,y+4]);
+    poly(lit,[x+4,0,x+7,0,x+7,y,x+4,y]);
+   }
+   for(let y=37;y<105;y+=25)poly(shade,[0,y,140,y-35,140,y-28,0,y+7]);
+   poly(metal,[0,front?105:128,150,60,150,67,0,front?113:136]);
+  }
+  poly(shade,[0,front?36:25,51,-6,109,9,60,37,0,front?78:56],4);
+  poly(metal,[0,front?64:43,60,27,104,10,59,33,0,front?70:49]);
+  const edge=waist-11;
+  poly(strap,[bust-22,95,bust-6,94,edge+3,172,edge,220,edge-15,219,edge-9,156],3);
+  for(const y of [165,185,205])poly(metal,[edge-7,y,edge-2,y,edge-2,y+5,edge-7,y+5]);
+  ctx.restore();
+ }
+ if(female){
+  // Princess seams converge at the fitted waist, then flare at the belt.
+  for(const d of [-1,1]){
+   ctx.save();ctx.scale(d,1);
+   poly(shade,[23,115,54,100,41,171,52,215,26,214,32,169]);
+   poly(metal,[28,112,37,171,30,213,42,171]);
+   poly(lit,[43,181,50,194,43,205,41,195]);
+   ctx.restore();
+  }
+ }else{
+  // A broad cross-body baldric fastens beneath the shoulder plate.
+  poly(strap,[-83,85,-62,93,73,207,54,222],4);
+  poly(metal,[-74,94,65,210,60,212,-71,102]);
+  biomeTrim(ctx,poly,set,-39,126,14);
+ }
+ if(front){
+  for(let y=125;y<206;y+=20){
+   poly(strap,[-16,y,16,y+10,16,y+15,-16,y+5]);
+   poly(metal,[16,y,-16,y+10,-16,y+14,16,y+4]);
+  }
+ }else biomeTrim(ctx,poly,set,0,78,35);
+ biomeTrim(ctx,poly,set,0,front?71:27,front?24:12);
+ poly(strap,[-100,208,0,219,100,208,100,235,0,246,-100,235],4);
+ poly(metal,[-90,212,0,223,90,212,90,216,0,227,-90,216]);
+ const x=female?0:18;
+ poly(metal,[x-20,215,x+20,215,x+20,243,x-20,243],3);
+ poly(ink,[x-13,220,x+13,220,x+13,238,x-13,238]);
+ poly(gem,[x,221,x+8,230,x,237,x-8,230]);
+}
+
 const shirtColors={
  pine:['Pine','#112128','#1a4240','#287266','#55a48a'],
  wine:['Wine','#271326','#56203a','#97364b','#d36060'],
@@ -1768,7 +1853,8 @@ const shirtColors={
 // Draw clothing in the same local coordinates as the torso or rotating arm.
 function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
  if(id==='base'||!Object.hasOwn(shirtStyles,id))return;
- const [,ink,shade,cloth,lit]=shirtColors[Object.hasOwn(shirtColors,dye)?dye:'pine'];
+ const set=biomeSets[id];
+ const [,ink,shade,cloth,lit]=set?.shirt||shirtColors[Object.hasOwn(shirtColors,dye)?dye:'pine'];
  const tank=id==='tank',field=id==='field',ring=id==='stripe',trim=ring?'#ffe2ac':shade;
  const poly=(c,p,line=0)=>{
   ctx.beginPath();
@@ -1792,6 +1878,11 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
    }
    poly(trim,[-45,77,-16,82,37,74,36,86,-14,93,-44,88],3);
    poly(seam,[-38,81,-14,85,18,81,-14,88,-38,85]);
+   if(set){
+    poly(set.strap,[-40,35,-24,7,2,-1,24,10,39,34,32,63,-4,76,-36,63],4);
+    poly(set.metal,[-34,50,0,65,34,49,32,57,0,71,-34,58]);
+    biomeTrim(ctx,poly,set,0,35,23);
+   }
    if(field){
     poly(shade,[-22,31,13,27,16,54,0,68,-19,57],3);
     poly(gold,[-12,51,0,34,10,49,0,43,-5,53,3,57,-3,59]);
@@ -1809,6 +1900,12 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
   poly(lit,[234,388,252,370,248,388,255,403,247,401]);
   poly(shade,[162,b-23,191,b-17,226,b-12,256,b-17,257,b-8,234,b-3,164,b-13]);
   poly(trim,[174,y+5,183,y-9,220,y-12,243,y+2,240,y+13,215,y+2,187,y+4],3);
+  if(set){
+   poly(set.strap,[169,y+12,209,y-5,241,y+8,278,270,230,309,161,281],4);
+   poly(set.metal,[230,y+9,271,266,261,272,224,y+15]);
+   poly(set.strap,[171,b-34,252,b-26,257,b-9,165,b-15],3);
+   biomeTrim(ctx,poly,set,251,269,14);
+  }
   if(ring){
    poly(trim,[209,268,281,268,288,282,218,282]);
    poly(trim,[218,288,288,288,288,294,219,294]);
@@ -1882,6 +1979,7 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
     ctx.restore();
    }
   }else if(field)poly(shade,[-90,53,0,68,90,53,90,65,0,80,-90,65]);
+  if(set)biomeMantle(ctx,poly,set,female,front,bust,waist);
  }
  ctx.restore();
 }
@@ -2211,10 +2309,11 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
  }
  ctx.restore();
 }
-const bottomStyles={original:'Original',jeans:'Jeans',cargo:'Cargo pants',sport:'Sport shorts',cuffed:'Cuffed shorts'};
+const bottomStyles={original:'Original',jeans:'Jeans',cargo:'Cargo pants',sport:'Sport shorts',cuffed:'Cuffed shorts',thorn:'Briar trousers',tide:'Storm trousers'};
 const bottomColors={denim:['Denim','#10192d','#203659','#345886','#668fb7'],...shirtColors};
 function lowerOutfit(ctx,mid,female,front,side,id,color){
- const [,ink,shade,fabric,lit]=bottomColors[Object.hasOwn(bottomColors,color)?color:'denim'];
+ const set=biomeSets[id];
+ const [,ink,shade,fabric,lit]=set?.bottom||bottomColors[Object.hasOwn(bottomColors,color)?color:'denim'];
  const cargo=id==='cargo',sport=id==='sport',short=sport||id==='cuffed';
  const top=side?467:front?(female?604:632):(female?465:487);
  const knee=front?782:side?610:618;
@@ -2341,6 +2440,28 @@ function lowerOutfit(ctx,mid,female,front,side,id,color){
    poly(lit,[co-13,knee+31,co-6,knee+51,r-13,hem-20,r-20,hem-24]);
    poly(shade,[l,hem-39,r-10,hem-25,l+17,hem-24,l+26,hem-16,l,hem-14]);
   }
+  if(set){
+   const x=side?53:w-(female?29:35),y=top+(female?52:48);
+   const [,,deep,mid,bright]=set.shirt;
+   poly(deep,[0,y-16,w,y-26,w,y-9,0,y+2],3);
+   poly(set.metal,[0,y-12,w,y-22,w,y-18,0,y-8]);
+   poly(mid,[x-20,y-21,x+21,y-26,x+20,y+29,x,y+43,x-19,y+29],3);
+   poly(bright,[x-16,y+19,x,y+32,x+16,y+18,x,y+38]);
+   biomeTrim(ctx,poly,set,x,y,15);
+   const k=(ki+ko)/2;
+   if(set===biomeSets.tide){
+    for(const y of [knee-58,knee-44]){
+     poly(mid,[ki,y,k,y+7,ko,y-6,ko,y+1,k,y+15,ki,y+7]);
+     poly(bright,[ki,y,k,y+7,ko,y-6,k,y+10]);
+    }
+   }else{
+    for(const d of [-1,1])poly(bright,[k,knee-28,k+d*21,knee-54,k+d*18,knee-39,k,knee-22]);
+   }
+   poly(deep,[ki+2,knee-26,ko-1,knee-25,ko-6,knee+18,k,knee+31,ki+7,knee+17],4);
+   poly(mid,[ki+6,knee-19,ko-6,knee-20,k,knee+22]);
+   poly(set.metal,[ki+6,knee-17,k,knee-8,ko-5,knee-17,k,knee-2]);
+   for(const dy of [42,65])poly(set.strap,[ci,knee+dy,co,knee+dy-10,co,knee+dy,ci,knee+dy+10],2);
+  }
   if(short&&!sport)poly(shade,[l+8,hem-35,r-26,hem-23,r-6,hem-32,r,hem-13,l,hem-14]);
   poly(id==='cuffed'?lit:shade,[l-4,hem-15,r+5,hem-15,r+5,hem,l-4,hem],3);
   poly(trim,[l+2,hem-12,r-2,hem-12,r-2,hem-8,l+2,hem-8]);
@@ -2404,11 +2525,12 @@ function profileFace(img,face,female,front,side){
  faceSheets.set(img,{key,sheet});
  return sheet;
 }
-const shoeStyles={bare:'Barefoot',sneaker:'Low-tops',high:'High-tops',hiker:'Hiking boots',tall:'Tall boots'};
+const shoeStyles={bare:'Barefoot',sneaker:'Low-tops',high:'High-tops',hiker:'Hiking boots',tall:'Tall boots',thorn:'Briar boots',tide:'Storm boots'};
 const shoeColors={leather:['Leather','#231720','#512e2a','#945337','#d48b52'],...bottomColors};
 function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
- const [,ink,shadow,cloth,light]=shoeColors[Object.hasOwn(shoeColors,color)?color:'leather'];
- const low=id==='sneaker',tall=id==='tall',hike=id==='hiker',boot=tall||hike;
+ const set=biomeSets[id];
+ const [,ink,shadow,cloth,light]=set?.shoe||shoeColors[Object.hasOwn(shoeColors,color)?color:'leather'];
+ const low=id==='sneaker',tall=id==='tall'||!!set,hike=id==='hiker',boot=tall||hike;
  const sole=boot?'#332735':'#eee4c9',lace=boot?'#efba65':'#fff3d5';
  const top=low?-66:tall?-166:hike?-109:-94;
  const poly=(c,p,line=0)=>{
@@ -2462,6 +2584,14 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
    if(hike){stud(20,-83);stud(23,-69)}
    else poly(piping,[-14,-69,-5,-77,4,-69,-5,-61]);
   }
+ }
+ if(set){
+  const [,,deep,mid,bright]=set.shirt;
+  poly(deep,[-cuff,top+4,cuff,top+4,w-1,-81,0,-66,-w+2,-81],4);
+  poly(mid,[-cuff+4,top+10,0,top+20,cuff-5,top+10,w-7,-100,0,-78,-w+8,-100]);
+  for(const y of [top+6,-107])poly(set.metal,[-w-4,y,0,y+11,w+4,y,w+3,y+6,0,y+18,-w-3,y+6]);
+  biomeTrim(ctx,poly,set,0,-125,19);
+  poly(bright,[-w,-92,0,-75,w,-92,0,-68]);
  }
  if(side){
   poly(cloth,[-34,-59,18,-56,30,-63,47,-46,73,-34,98,-30,108,-20,109,-7,99,-2,-32,-2,-36,-21],5);
@@ -2523,6 +2653,17 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
   }
   poly(sole,[-inner,-15,0,-12,toe,-16,toe,-6,toe-7,0,-inner+6,0,-inner,-5],4);
   if(boot)for(let x=-inner+7;x<toe-8;x+=17)poly(ink,[x,-7,x+9,-7,x+9,0,x,0]);
+ }
+ if(set){
+  const [,,deep,mid,bright]=set.shirt;
+  if(side){
+   poly(deep,[42,-38,68,-29,85,-32,98,-28,77,-19,41,-18],2);
+   poly(set.metal,[45,-27,71,-23,94,-29,75,-19,42,-23]);
+   poly(mid,[-30,-49,-12,-41,-7,-25,-29,-31]);
+  }else{
+   poly(mid,[-w,-37,0,-28,w,-37,w,-23,0,-17,-w,-23],3);
+   poly(set.metal,[-w,-35,0,-23,w,-35,0,-18]);
+  }
  }
  ctx.restore();
 }
@@ -2862,11 +3003,11 @@ function characterSelection(){
  return {model,face:Object.hasOwn(faceShapes,look?.face)?look.face:'classic',
   skin:Object.hasOwn(skinTones,look?.skin)?look.skin:"warm",
   hair:Object.hasOwn(modelHair[model],look?.hair)?look.hair:'none',
-  shoe:Object.hasOwn(shoeStyles,look?.shoe)?look.shoe:'bare',
+  shoe:Object.hasOwn(shoeStyles,look?.shoe)&&availableLook("shoe",look.shoe)?look.shoe:'bare',
   shoeColor:Object.hasOwn(shoeColors,look?.shoeColor)?look.shoeColor:'leather',
-  bottom:Object.hasOwn(bottomStyles,look?.bottom)?look.bottom:'original',
+  bottom:Object.hasOwn(bottomStyles,look?.bottom)&&availableLook("bottom",look.bottom)?look.bottom:'original',
   bottomColor:Object.hasOwn(bottomColors,look?.bottomColor)?look.bottomColor:'denim',
-  shirt:Object.hasOwn(shirtStyles,look?.shirt)?look.shirt:'base',
+  shirt:Object.hasOwn(shirtStyles,look?.shirt)&&availableLook("shirt",look.shirt)?look.shirt:'base',
   dye:Object.hasOwn(shirtColors,look?.dye)?look.dye:'pine',
   color:Object.hasOwn(hairColors,look?.color)?look.color:'ebony',
   scene:characterScenes.find(([key,,wins])=>key===choice?.scene&&P.wins>=wins)||characterScenes[0]};
@@ -2886,7 +3027,7 @@ function chooseCharacter(key,value,control){
  const character={model,scene:scene[0],looks:{...P.profile?.character?.looks}};
  const options={skin:skinTones,shoe:shoeStyles,shoeColor:shoeColors,face:faceShapes,hair:modelHair[model],color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
  if(Object.hasOwn(options,key)){
-  if(typeof value!=='string'||!Object.hasOwn(options[key],value))return false;
+  if(typeof value!=='string'||!Object.hasOwn(options[key],value)||!availableLook(key,value))return false;
   character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,[key]:value};
  }else if(key==='model'||key==='scene')character[key]=value;
  else return false;
@@ -2918,10 +3059,10 @@ function creatorOptions(group){
  if(group==='scene'){
   return `<div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===look.scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${pixelArtUrl('assets/care/enclosures/'+id+'.webp')}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===look.scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
  }
- const colors=key&&look[group]!==plain;
+ const colors=key&&look[group]!==plain&&!Object.hasOwn(biomeSets,look[group]);
  const paletteTitle=group==='face'?'Skin tone':title+' color';
  return `<div class="creator-selection" aria-live="polite"><strong>${styles[look[group]]}</strong>${colors?'<span>'+(group==='face'?'Skin · ':'')+palette[look[key]][0]+'</span>':''}</div>
- <div class="creator-cards" role="group" aria-label="${title} options">${Object.entries(styles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${look[group]===id}" onclick="chooseCharacter('${group}','${id}',this)"><look-sample aria-hidden="true" data-group="${group}" data-id="${id}"></look-sample>${label}</button>`).join('')}</div>
+ <div class="creator-cards" role="group" aria-label="${title} options">${Object.entries(styles).filter(([id])=>availableLook(group,id)).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${look[group]===id}" onclick="chooseCharacter('${group}','${id}',this)"><look-sample aria-hidden="true" data-group="${group}" data-id="${id}"></look-sample>${label}</button>`).join('')}</div>
  ${colors?`<div class="creator-colors" role="group" aria-label="${paletteTitle}">${Object.entries(palette).map(([id,[label,,dark,shade,light]])=>`<button type="button" data-option="${key==='skin'?'skin-':''}${id}" title="${label}" aria-label="${label}" aria-pressed="${look[key]===id}" onclick="chooseCharacter('${key}','${id}',this)"><i style="background:linear-gradient(135deg,${light} 25%,${shade} 25% 72%,${dark} 72%)"></i></button>`).join('')}</div>`:''}`;
 }
 function creatorGroup(group,button){
@@ -3086,9 +3227,83 @@ function shopAidCard(t){
  const canBuy=canBuyAid(t),currency=t.shards?'Soulshards':'Essence';
  return `<article class="shop-aid aid-${t.icon}" style="--aid-color:${t.color}" aria-label="${t.name}"><div class="shop-aid-art"><img class="aid-card-illustration" src="assets/shop/cards/${t.icon}.webp?v=${PIXEL_ART_VERSION}" alt="" width="512" height="512" loading="lazy" decoding="async"><span class="aid-rarity">${t.tier}</span></div><div class="shop-aid-copy"><h4>${t.name}</h4><p class="aid-lore">${t.lore}</p><div class="aid-effect"><span class="aid-effect-label">Capture effect</span><strong>${t.desc}</strong></div></div><div class="shop-aid-footer"><span class="aid-owned">${aidStock(t)}</span>${t.id===0?'<div class="shop-free">Always free</div>':`<button type="button" class="shop-buy" onclick="buyAid(${t.id})" ${canBuy?'':'disabled'} aria-label="Buy ${t.name} for ${t.shards?t.shards+' Soulshards':t.cost+' Essence'}"><span class="aid-price">${aidPrice(t)} <small>${currency}</small></span><span>Buy</span></button>`}</div></article>`;
 }
+const biomePrice=15;
+const biomeSlots={shirt:shirtStyles,bottom:bottomStyles,shoe:shoeStyles};
+function ownsBiomePiece(id,slot){
+ return Object.hasOwn(biomeSets,id)&&Object.hasOwn(biomeSlots,slot)&&P.profile?.wardrobe?.[id+'-'+slot]===true;
+}
+function availableLook(slot,id){
+ return !Object.hasOwn(biomeSets,id)||ownsBiomePiece(id,slot);
+}
+function buyBiomePiece(id,slot){
+ if(tab!=='Shop'||GAME_PREVIEW||phase==='fight'||P.pending||!Object.hasOwn(biomeSets,id)||
+    !Object.hasOwn(biomeSlots,slot)||ownsBiomePiece(id,slot)||shardWallet()<biomePrice)return false;
+ const previous=P.profile,balance=P.soulshards;
+ P.profile={...previous,wardrobe:{...previous?.wardrobe,[id+'-'+slot]:true}};
+ P.soulshards=shardWallet()-biomePrice;
+ if(!save()){
+  if(previous===undefined)delete P.profile;else P.profile=previous;
+  P.soulshards=balance;
+  shopNotice='Storage unavailable. No Soul Shards spent.';
+  render();return false;
+ }
+ shopNotice=biomeSlots[slot][id]+' unlocked for both models.';
+ render();return true;
+}
+function wearBiomePiece(id,slot){
+ if(tab!=='Shop'||GAME_PREVIEW||phase==='fight'||P.pending||!ownsBiomePiece(id,slot))return false;
+ const before=P.profile;
+ if(!chooseCharacter(slot,id))return false;
+ if(!storage){P.profile=before;shopNotice='Storage unavailable. Outfit unchanged.'}
+ else shopNotice=biomeSlots[slot][id]+' equipped.';
+ render();return storage;
+}
+function biomeShop(){
+ const look=characterSelection(),locked=GAME_PREVIEW||phase==='fight'||P.pending;
+ return `<section class="panel caravan-section" id="biome-wardrobe"><h3>Biome outfits</h3>
+ <p class="shop-market-note">Permanent cosmetics for both models. Mix pieces in Character Creator. Each costs ${biomePrice} Soul Shards.</p>
+ <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px">
+ ${Object.entries(biomeSets).map(([id,set])=>`<article style="padding:10px;border:1px solid ${set.metal}77;border-radius:10px;background:linear-gradient(160deg,${set.shirt[2]},#161226 65%)">
+ <small style="color:${set.metal}">${set.place}</small><h3 style="margin:4px 0">${set.name}</h3>
+ <biome-preview data-set="${id}" aria-label="${set.name} on both models" role="img" style="display:flex;justify-content:center"></biome-preview>
+ <p style="font-size:14px;line-height:1.3">${set.lore}</p>
+ ${Object.entries(biomeSlots).map(([slot,styles])=>{
+  const owned=ownsBiomePiece(id,slot),equipped=owned&&look[slot]===id;
+  const action=owned?'wearBiomePiece':'buyBiomePiece';
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #ffffff22;padding:6px 0">
+   <div>${styles[id]}<br><small style="color:${set.metal}">${owned?'Owned':biomePrice+' Soul Shards'}</small></div>
+   <button type="button" style="min-height:44px;min-width:82px" aria-label="${owned?'Equip':'Buy'} ${styles[id]}${owned?'':' for '+biomePrice+' Soul Shards'}" onclick="${action}('${id}','${slot}')" ${locked||equipped||(!owned&&shardWallet()<biomePrice)?'disabled':''}>${equipped?'Equipped':owned?'Equip':'Buy'}</button></div>`;
+ }).join('')}</article>`).join('')}</div>
+ <p class="hint" role="status">${shardWallet()} Soul Shards available · Equipping on the ${look.model} model</p></section>`;
+}
+if(typeof window.customElements!=='undefined')customElements.define('biome-preview',class extends HTMLElement{
+ connectedCallback(){
+  const id=this.dataset.set;
+  if(!Object.hasOwn(biomeSets,id))return;
+  const file='character-models.webp';
+  if(!sampleSheets[file]){
+   sampleSheets[file]=new Image();
+   sampleSheets[file].src='assets/profile/'+file;
+  }
+  const img=sampleSheets[file];
+  const draw=()=>{
+   if(!this.isConnected||!img.naturalWidth)return;
+   this.replaceChildren();
+   for(const female of [true,false]){
+    const canvas=document.createElement('canvas');
+    canvas.width=320;canvas.height=480;
+    canvas.style.cssText='display:block;width:50%;max-width:146px;height:auto;aspect-ratio:2/3;image-rendering:pixelated;background:transparent;border:0;box-shadow:none';
+    const look=P.profile?.character?.looks?.[female?'female':'male'];
+    modelFrame(canvas.getContext('2d'),img,female,'idle',0,true,look?.hair??(female?'braids':'quiff'),look?.color,id,'pine',id,'denim',look?.face,id,'leather',look?.skin);
+    this.append(canvas);
+   }
+  };
+  if(img.complete)draw();else img.addEventListener('load',draw,{once:true});
+ }
+});
 function shopPanel(){
  const market=marketForDay();
- return `<section class="caravan-hero"><img class="caravan-scene" src="assets/shop/caravan.webp?v=${PIXEL_ART_VERSION}" alt="An ornate traveling magical caravan illuminated by golden lanterns in a violet forest" width="1280" height="640" fetchpriority="high" decoding="async"><span class="caravan-lantern lantern-one"></span><span class="caravan-lantern lantern-two"></span><div class="caravan-copy"><span class="caravan-kicker">✧ Traveling merchant</span><h2>The Wandering Caravan</h2><p>Capture supplies &amp; rare creatures</p></div></section><div class="shop-notice" role="status">${shopNotice?safe(shopNotice):''}</div>${P.pending?'<button class="shop-return" onclick="go(\'Hunt\')">↶ Return to capture</button>':SHOP_PREVIEW?'<button class="shop-return" onclick="testShopCapture()">Try capture animation · test encounter</button>':''}<section class="panel caravan-section"><div class="section-heading"><div><h3>Capture aids</h3><small>Always in stock · single-use except basic binding</small></div></div><div class="shop-aid-grid">${TRAPS.map(shopAidCard).join('')}</div></section><section class="panel caravan-section variant-market"><div class="section-heading"><div><h3>Daily variant market</h3><small>Four specimens · one of each per day</small></div><span class="market-countdown">Restocks in <b id="market-clock">${marketResetText()}</b></span></div><p class="shop-market-note">Each costs 25 Soulshards. Purchased duplicates join your reserves; Fabled and hybrids remain encounter- and breeding-exclusive.</p><div class="cards market-offers">${market.offers.map((offer,index)=>{const d=D[offer.i],o={variant:offer.variant,m:0};return `<article ${codexFrame(d,o,'market-offer'+(offer.sold?' sold-offer':''))}>${codexArt(d,o,portrait(d.id,o),offer.sold?'Sold':'') }<b class="creature-name">${d.name}</b>${codexSymbols(d,o)}<small class="market-price">✦ 25 Soulshards</small><button class="shop-buy market-buy" onclick="buyMarketVariant(${index},'${market.day}')" ${offer.sold||phase==='fight'||P.pending||shardWallet()<DAILY_VARIANT_PRICE?'disabled':''}>${offer.sold?'Sold out':'Purchase'}</button></article>`}).join('')}</div>${P.pending?'<p class="hint">Finish your capture before buying a creature.</p>':''}</section>`;
+ return `<section class="caravan-hero"><img class="caravan-scene" src="assets/shop/caravan.webp?v=${PIXEL_ART_VERSION}" alt="An ornate traveling magical caravan illuminated by golden lanterns in a violet forest" width="1280" height="640" fetchpriority="high" decoding="async"><span class="caravan-lantern lantern-one"></span><span class="caravan-lantern lantern-two"></span><div class="caravan-copy"><span class="caravan-kicker">✧ Traveling merchant</span><h2>The Wandering Caravan</h2><p>Capture supplies, outfits &amp; rare creatures</p></div></section><div class="shop-notice" role="status">${shopNotice?safe(shopNotice):''}</div>${P.pending?'<button class="shop-return" onclick="go(\'Hunt\')">↶ Return to capture</button>':SHOP_PREVIEW?'<button class="shop-return" onclick="testShopCapture()">Try capture animation · test encounter</button>':''}<section class="panel caravan-section"><div class="section-heading"><div><h3>Capture aids</h3><small>Always in stock · single-use except basic binding</small></div></div><div class="shop-aid-grid">${TRAPS.map(shopAidCard).join('')}</div></section>${biomeShop()}<section class="panel caravan-section variant-market"><div class="section-heading"><div><h3>Daily variant market</h3><small>Four specimens · one of each per day</small></div><span class="market-countdown">Restocks in <b id="market-clock">${marketResetText()}</b></span></div><p class="shop-market-note">Each costs 25 Soulshards. Purchased duplicates join your reserves; Fabled and hybrids remain encounter- and breeding-exclusive.</p><div class="cards market-offers">${market.offers.map((offer,index)=>{const d=D[offer.i],o={variant:offer.variant,m:0};return `<article ${codexFrame(d,o,'market-offer'+(offer.sold?' sold-offer':''))}>${codexArt(d,o,portrait(d.id,o),offer.sold?'Sold':'') }<b class="creature-name">${d.name}</b>${codexSymbols(d,o)}<small class="market-price">✦ 25 Soulshards</small><button class="shop-buy market-buy" onclick="buyMarketVariant(${index},'${market.day}')" ${offer.sold||phase==='fight'||P.pending||shardWallet()<DAILY_VARIANT_PRICE?'disabled':''}>${offer.sold?'Sold out':'Purchase'}</button></article>`}).join('')}</div>${P.pending?'<p class="hint">Finish your capture before buying a creature.</p>':''}</section>`;
 }
 function testShopCapture(){
  if(!SHOP_PREVIEW||tab!=='Shop'||P.pending||phase==='fight')return false;
