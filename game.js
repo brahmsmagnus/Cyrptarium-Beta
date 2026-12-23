@@ -2091,8 +2091,65 @@ function lowerOutfit(ctx,mid,female,front,side,id,color){
  }
  return {top,knee,hem,waist,leg};
 }
-function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim"){
+const faceShapes={classic:'Original',round:'Round',square:'Square',heart:'Heart',long:'Long'};
+// Cache only the current cut of each source sheet. Reuse the existing pose
+// transforms for the face, so the hairline and eyes never drift mid-stride.
+const faceSheets=new WeakMap();
+function profileFace(img,face,female,front,side){
+ if(face==='classic'||!Object.hasOwn(faceShapes,face))return img;
+ const key=face+':'+female+':'+front+':'+side;
+ const cached=faceSheets.get(img);
+ if(cached?.key===key)return cached.sheet;
+ const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+ if(!w||!h)return img;
+ const sheet=typeof OffscreenCanvas==='function'?new OffscreenCanvas(w,h):document.createElement('canvas');
+ sheet.width=w;sheet.height=h;
+ const pen=sheet.getContext('2d');
+ pen.drawImage(img,0,0);
+ const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
+ const cheek=front?(female?239:217):side?(female?145:132):(female?114:97);
+ const jaw=front?(female?279:263):side?(female?168:156):(female?151:135);
+ const chin=front?(female?302:288):side?(female?192:180):(female?172:152);
+ const end=chin+(front?16:14);
+ // Width changes at the cheek, jaw and chin, followed by chin length.
+ const [upper,lower,tip,length]={
+  round:female?[6,8,6,-6]:[5,7,5,-6],
+  square:female?[1,7,12,1]:[1,6,11,0],
+  heart:female?[2,-4,-7,2]:[2,-4,-8,2],
+  long:female?[-3,-3,1,9]:[-4,-4,0,10]
+ }[face];
+ const extension=side?Math.round(length*.75):front?length:0;
+ const mix=(a,b,t)=>a+(b-a)*t;
+ const rows=[[cheek,0,0],[jaw-11,upper,0],[jaw,lower,extension*.24],
+  [chin-6,tip,extension],[end,0,0]];
+ const x=mid-84;
+ pen.clearRect(x,cheek,168,end-cheek);
+ for(let i=1;i<rows.length;i++){
+  const [a,wa,da]=rows[i-1],[b,wb,db]=rows[i];
+  for(let y=Math.round(a+da);y<Math.round(b+db);y++){
+   const t=(y-a-da)/(b+db-a-da);
+   const src=Math.min(end-1,Math.round(mix(a,b,t)));
+   const delta=mix(wa,wb,t);
+   if(side){
+    // Preserve the ear and the back of the neck in profile.
+    const offset=delta*(face==='square' ? .6 : .65);
+    pen.drawImage(img,x,src,86,1,x,y,86,1);
+    pen.drawImage(img,mid+2,src,82,1,mid+2,y,82+offset,1);
+   }else{
+    const spread=delta*(front ? .82:.5);
+    // Keep the center of the face intact, including the nose and lips.
+    pen.drawImage(img,mid-16,src,32,1,mid-16,y,32,1);
+    pen.drawImage(img,x,src,68,1,x-spread*2,y,68+spread*2,1);
+    pen.drawImage(img,mid+16,src,68,1,mid+16,y,68+spread*2,1);
+   }
+  }
+ }
+ faceSheets.set(img,{key,sheet});
+ return sheet;
+}
+function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim",face="classic"){
  const side=dir==='left'||dir==='right',front=!side&&dir!=='up';
+ img=profileFace(img,face,female,front,side);
  const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
  const base=front?1026:830,scale=(front ? .25 : .287)*(style==='wild' ? .974 : style==='none' ? 1 : .99);
  const t=phase*2*Math.PI,walk=!still&&dir!=='idle';
@@ -2343,7 +2400,7 @@ if(typeof window.customElements!=='undefined')customElements.define('profile-mot
   const run=now=>{
    if(!this.visible||!this.isConnected)return;
    if(now-last>=32){
-    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye,this.dataset.bottom,this.dataset.bottomColor);
+    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye,this.dataset.bottom,this.dataset.bottomColor,this.dataset.face);
     this.classList.add('ready');last=now;
    }
    if(!stopped)this.tick=requestAnimationFrame(run);
@@ -2360,7 +2417,8 @@ function characterSelection(){
  const choice=P.profile?.character;
  const model=choice?.model==='female'?'female':'male';
  const look=choice?.looks?.[model];
- return {model,hair:Object.hasOwn(hairStyles,look?.hair)?look.hair:'none',
+ return {model,face:Object.hasOwn(faceShapes,look?.face)?look.face:'classic',
+  hair:Object.hasOwn(hairStyles,look?.hair)?look.hair:'none',
   bottom:Object.hasOwn(bottomStyles,look?.bottom)?look.bottom:'original',
   bottomColor:Object.hasOwn(bottomColors,look?.bottomColor)?look.bottomColor:'denim',
   shirt:Object.hasOwn(shirtStyles,look?.shirt)?look.shirt:'base',
@@ -2369,14 +2427,14 @@ function characterSelection(){
   scene:characterScenes.find(([key,,wins])=>key===choice?.scene&&P.wins>=wins)||characterScenes[0]};
 }
 function chooseCharacter(key,value,control){
- const {model,scene,hair,color,shirt,dye,bottom,bottomColor}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face}=characterSelection();
  if(key==='model'&&!['male','female'].includes(value))return false;
  if(key==='scene'&&!characterScenes.some(([id,,wins])=>value===id&&P.wins>=wins))return false;
  const character={model,scene:scene[0],looks:{...P.profile?.character?.looks}};
- const options={hair:hairStyles,color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
+ const options={face:faceShapes,hair:hairStyles,color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
  if(Object.hasOwn(options,key)){
   if(typeof value!=='string'||!Object.hasOwn(options[key],value))return false;
-  character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,[key]:value};
+  character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,face,[key]:value};
  }else if(key==='model'||key==='scene')character[key]=value;
  else return false;
  P.profile={...P.profile,character};
@@ -2390,14 +2448,16 @@ function chooseCharacter(key,value,control){
 }
 function characterControls(pose='idle'){
  if(!Object.hasOwn(modelDirections,pose))pose='idle';
- const {model,scene,hair,color,shirt,dye,bottom,bottomColor}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face}=characterSelection();
  const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
  return `<div class="character-stage" style="background-image:url('${image(scene[0])}')">
  <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
- <profile-motion data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
+ <profile-motion data-face="${face}" data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
  <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
  <div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
+ <h4>Face shape</h4>
+ <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Face shape">${Object.entries(faceShapes).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${face===id}" onclick="chooseCharacter('face','${id}',this)">${label}</button>`).join('')}</div>
  <h4>Hairstyle</h4>
  <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Hairstyle">${Object.entries(hairStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${hair===id}" onclick="chooseCharacter('hair','${id}',this)">${label}</button>`).join('')}</div>
  ${hair==='none'?'':`<h4>Hair color</h4>
