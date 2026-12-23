@@ -1756,6 +1756,84 @@ function modelPreview(dir,control){
  panel.querySelector('profile-motion')?.setAttribute('pose',dir);
  for(const button of panel.querySelectorAll('[data-pose-button]'))button.setAttribute('aria-pressed',String(button===control));
 }
+const shirtStyles={base:'Original',tank:'Tank',tee:'Tee',stripe:'Ringer',field:'Field shirt'};
+const shirtColors={
+ pine:['Pine','#112128','#1a4240','#287266','#55a48a'],
+ wine:['Wine','#271326','#56203a','#97364b','#d36060'],
+ lake:['Blue','#111b34','#233963','#34669c','#65a4d0'],
+ ochre:['Gold','#38202a','#944324','#d68031','#ffbc55'],
+ stone:['Ivory','#292337','#866958','#d4b890','#fff0c9'],
+ coal:['Coal','#0e0d1c','#212036','#39394e','#626379']
+};
+// Draw clothing in the same local coordinates as the torso or rotating arm.
+function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
+ if(id==='base'||!Object.hasOwn(shirtStyles,id))return;
+ const [,ink,shade,cloth,lit]=shirtColors[Object.hasOwn(shirtColors,dye)?dye:'pine'];
+ const tank=id==='tank',field=id==='field',ring=id==='stripe',trim=ring?'#ffe2ac':shade;
+ const poly=(c,p,line=0)=>{
+  ctx.beginPath();
+  for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);
+  ctx.closePath();ctx.fillStyle=c;ctx.fill();
+  if(line){ctx.lineJoin='round';ctx.lineWidth=line;ctx.strokeStyle=ink;ctx.stroke()}
+ };
+ ctx.save();
+ if(part==='sleeve'||part==='far'){
+  if(!tank){
+   ctx.translate(201,female?233:211);
+   ctx.scale(female ? .91:1,1);
+   poly(part==='far'?shade:cloth,[-44,88,-47,45,-39,13,-18,-4,9,-5,32,9,40,32,34,82,0,91],6);
+   poly(shade,[-41,78,-42,32,-28,12,-30,49,-17,74,29,66,31,82,-20,89]);
+   poly(trim,[-42,78,31,72,31,81,-41,87]);
+   if(part!=='far')poly(lit,[-28,15,-12,0,9,0,26,13,5,8,-15,10]);
+  }
+ }else if(part==='side'){
+  const y=female?216:193,b=female?424:414,x=female?292:282;
+  poly(cloth,[159,y+31,180,y-9,221,y-12,249,y+9,x,274,x,303,259,330,251,361,256,b,162,b-9,168,353,147,270],6);
+  poly(shade,[154,268,194,241,226,310,254,320,244,337,207,328,201,383,230,b-17,169,b-14,174,350]);
+  poly(lit,[225,y+3,244,y+11,x-6,278,257,267]);
+  poly(trim,[175,y-6,222,y-15,250,y+7,238,y+12,218,y-3,180,y+6],3);
+  poly(shade,[167,b-20,252,b-11,252,b-2,165,b-10]);
+  if(ring)poly(trim,[224,282,x-2,282,x-2,298,222,298]);
+  if(field)poly(shade,[220,y-14,247,y-1,251,y+34,231,y+20],4);
+ }else{
+  const neck=front?(female?317:295):(female?210:196);
+  const hem=front?(female?578:565):(female?423:412);
+  ctx.translate(mid,neck);ctx.scale((front?(female?87:99):(female?73:80))/90,(hem-neck)/260);
+  const cut=front?(tank?56:field?49:29):12;
+  const half=(d)=>{
+   ctx.save();ctx.scale(d,1);
+   const end=front?134:139, swing=reach*d*7;
+   const edge=tank?[69,6,70,57,80,100,98,126]:
+    [114,12,141,42,145,end+swing,105,end+12+swing,99,115];
+   poly(cloth,[-2,cut,28,cut*.65,46,-4,...edge,91,176,99,255,-2,260],5);
+   poly(shade,[96,108,91,170,96,248,52,247,84,232,70,221,81,213,77,179,69,152,43,143,78,144]);
+   poly(lit,[46,3,tank?65:108,18,tank?64:127,38,61,23,41,41]);
+   if(!tank){
+    poly(shade,[99,111,110,64,112,end-15,141,end-15+swing,142,end+swing,106,end+9+swing]);
+    poly(trim,[105,end-1+swing,142,end-12+swing,143,end+swing,106,end+10+swing]);
+   }
+   ctx.restore();
+  };
+  half(-1);half(1);
+  poly(cloth,[-12,cut+2,12,cut+2,14,257,-14,257]);
+  poly(shade,[-96,240,-30,248,45,242,95,244,96,253,0,258,-96,253]);
+  poly(trim,[-46,-4,-26,cut*.62,0,cut,26,cut*.62,46,-4,54,0,36,cut*.76,0,cut+11,-36,cut*.76,-54,0],3);
+  if(ring)poly(trim,[-96,84,96,84,96,104,-96,104]);
+  if(field&&front){
+   poly(shade,[-6,46,6,46,6,256,-6,256]);
+   for(let y=63;y<245;y+=38)poly('#f7c776',[-3,y,3,y,3,y+6,-3,y+6]);
+   for(const d of [-1,1]){
+    ctx.save();ctx.scale(d,1);
+    poly(shade,[4,48,43,-8,66,5,51,58,30,39],4);
+    poly(lit,[43,0,58,7,50,42,47,15]);
+    poly(shade,[22,88,74,88,74,128,48,141,22,128],3);
+    poly(cloth,[23,89,73,89,73,101,47,111,23,101],3);
+    ctx.restore();
+   }
+  }else if(field)poly(shade,[-90,63,0,73,90,63,90,72,0,85,-90,72]);
+ }
+ ctx.restore();
+}
 const hairStyles={none:'Bald',crop:'Crop',wild:'Tousled',bob:'Bob',tail:'Ponytail'};
 const hairColors={
  ebony:['Black','#15111f','#292534','#454058','#68637a'],
@@ -1825,12 +1903,13 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
  shape(light,[1,2,5,1,9,4,5,3,3,4]);
  ctx.restore();
 }
-function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony"){
+function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine"){
  const side=dir==='left'||dir==='right',front=!side&&dir!=='up';
  const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
  const base=front?1026:830,scale=(front ? .25 : .287)*(style==='wild' ? .974 : style==='none' ? 1 : .99);
  const t=phase*2*Math.PI,walk=!still&&dir!=='idle';
  const bob=still?0:walk?6*Math.sin(t*2):0,breath=still||walk?0:Math.sin(t)*.009;
+ const dress=part=>profileShirt(ctx,shirt,dye,mid,female,front,part,walk?Math.cos(t-.24):0);
  const hair=()=>drawProfileHair(ctx,style,color,mid,female,side,front,walk?Math.sin(t-.5):0);
  const hip=front?600:458;
  ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);
@@ -1843,7 +1922,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
  const piece=(x,y,w,h)=>ctx.drawImage(img,x,y,w,h,x,y,w,h);
  if(!walk&&!side){
   ctx.translate(mid,hip);ctx.scale(1+breath*.6,1+breath);ctx.translate(-mid,-hip);
-  piece(mid-210,0,420,hip);hair();
+  piece(mid-210,0,420,hip);dress('body');hair();
   ctx.restore();ctx.save();
   ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);ctx.translate(80,234);ctx.scale(scale,scale);ctx.translate(-mid,-base);
   piece(mid-210,hip,420,base-hip+5);
@@ -1914,11 +1993,11 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
    }
   }
   arm(-1);arm(1);
-  ctx.save();torso();
+  ctx.save();torso();ctx.save();
   clip([[mid-210,0],[mid+210,0],[mid+210,shoulder+6],...contour(1),
    ...contour(-1).reverse(),[mid-210,shoulder+6]]);
-  piece(mid-210,0,420,split+2);
-  hair();
+  piece(mid-210,0,420,split+2);ctx.restore();
+  dress('body');hair();
   ctx.restore();
  }else{
   const ox=female?887:0,sy=female?16:0;
@@ -1957,6 +2036,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
   function arm(far){
    const angle=walk?(far?-1:1)*Math.cos(t)*.43:0;
    ctx.save();ctx.translate(201,241+sy+bob);ctx.rotate(angle);ctx.translate(-201,-241-sy);
+   ctx.save();
    if(far){
     // A shaded, outlined arm stays matte even where canvas filters are unavailable.
     const edge=female?[[169,249],[218,248],[221,334],[217,354],[232,408],[232,454],[251,481],[251,519],[238,531],[211,530],[198,517],[198,468],[180,395],[170,343]]:
@@ -1967,11 +2047,11 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
     paint('#d38450',[[183,354],[208,357],[220,404],[220,460],[239,481],[237,502],[225,502],[222,491],[206,490],[207,455],[188,391]]);
     for(const x of [207,219,231])paint('#6e3429',[[x,498],[x+4,498],[x+6,519],[x,519]]);
     poly(edge);ctx.lineWidth=10;ctx.strokeStyle="#221016";ctx.stroke();
-    ctx.restore();return;
+    ctx.restore();dress('far');ctx.restore();return;
    }
 
    const contour=female?[[166,254],[182,233],[211,230],[231,253],[222,322],[216,351],[233,413],[233,453],[254,482],[251,521],[216,531],[199,504],[202,448],[178,373],[171,325]]:[[157,244],[174,214],[206,207],[231,229],[234,264],[229,320],[218,350],[230,451],[248,475],[248,514],[220,525],[188,515],[190,452],[165,370]];
-   poly(contour);ctx.fillStyle="#eda16b";ctx.fill();ctx.clip();sprite(148,200,112,335);poly(contour);ctx.lineWidth=9;ctx.strokeStyle="#241018";ctx.stroke();ctx.restore();
+   poly(contour);ctx.fillStyle="#eda16b";ctx.fill();ctx.clip();sprite(148,200,112,335);poly(contour);ctx.lineWidth=9;ctx.strokeStyle="#241018";ctx.stroke();ctx.restore();dress("sleeve");ctx.restore();
   }
   arm(true);leg(true);leg(false);
   ctx.save();ctx.translate(0,bob);
@@ -1996,7 +2076,8 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
   paint('#191e3c',[[169,belt+18],[179,belt+36],[181,452],[194,470],[167,470],[161,444],[161,429]]);
   if(female)paint('#242949',[[200,251],[225,252],[237,277],[226,306],[202,287]]);
   if(female)paint('#242949',[[229,254],[237,260],[240,285],[229,285]]);
-  ctx.restore();arm(false);
+  dress('side');ctx.restore();arm(false);
+
   ctx.save();ctx.translate(221-mid,bob);hair();ctx.restore();
  }
  ctx.restore();
@@ -2030,7 +2111,7 @@ if(typeof window.customElements!=='undefined')customElements.define('profile-mot
   const run=now=>{
    if(!this.visible||!this.isConnected)return;
    if(now-last>=32){
-    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color);
+    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye);
     this.classList.add('ready');last=now;
    }
    if(!stopped)this.tick=requestAnimationFrame(run);
@@ -2048,17 +2129,20 @@ function characterSelection(){
  const model=choice?.model==='female'?'female':'male';
  const look=choice?.looks?.[model];
  return {model,hair:Object.hasOwn(hairStyles,look?.hair)?look.hair:'none',
+  shirt:Object.hasOwn(shirtStyles,look?.shirt)?look.shirt:'base',
+  dye:Object.hasOwn(shirtColors,look?.dye)?look.dye:'pine',
   color:Object.hasOwn(hairColors,look?.color)?look.color:'ebony',
   scene:characterScenes.find(([key,,wins])=>key===choice?.scene&&P.wins>=wins)||characterScenes[0]};
 }
 function chooseCharacter(key,value,control){
- const {model,scene,hair,color}=characterSelection();
+ const {model,scene,hair,color,shirt,dye}=characterSelection();
  if(key==='model'&&!['male','female'].includes(value))return false;
  if(key==='scene'&&!characterScenes.some(([id,,wins])=>value===id&&P.wins>=wins))return false;
  const character={model,scene:scene[0],looks:{...P.profile?.character?.looks}};
- if(key==='hair'||key==='color'){
-  if(typeof value!=='string'||!Object.hasOwn(key==='hair'?hairStyles:hairColors,value))return false;
-  character.looks[model]={hair,color,[key]:value};
+ const options={hair:hairStyles,color:hairColors,shirt:shirtStyles,dye:shirtColors};
+ if(Object.hasOwn(options,key)){
+  if(typeof value!=='string'||!Object.hasOwn(options[key],value))return false;
+  character.looks[model]={hair,color,shirt,dye,[key]:value};
  }else if(key==='model'||key==='scene')character[key]=value;
  else return false;
  P.profile={...P.profile,character};
@@ -2072,11 +2156,11 @@ function chooseCharacter(key,value,control){
 }
 function characterControls(pose='idle'){
  if(!Object.hasOwn(modelDirections,pose))pose='idle';
- const {model,scene,hair,color}=characterSelection();
+ const {model,scene,hair,color,shirt,dye}=characterSelection();
  const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
  return `<div class="character-stage" style="background-image:url('${image(scene[0])}')">
  <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
- <profile-motion data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
+ <profile-motion data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
  <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
  <div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
@@ -2084,6 +2168,10 @@ function characterControls(pose='idle'){
  <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Hairstyle">${Object.entries(hairStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${hair===id}" onclick="chooseCharacter('hair','${id}',this)">${label}</button>`).join('')}</div>
  ${hair==='none'?'':`<h4>Hair color</h4>
  <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Hair color">${Object.entries(hairColors).map(([id,[label,,,shade]])=>`<button type="button" data-option="${id}" aria-pressed="${color===id}" onclick="chooseCharacter('color','${id}',this)"><span style="display:block;margin:0 auto 3px;border:1px solid #eed9ab88;border-radius:5px;height:12px;width:23px;background:${shade}"></span>${label}</button>`).join('')}</div>`}
+ <h4>Shirt</h4>
+ <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Shirt">${Object.entries(shirtStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${shirt===id}" onclick="chooseCharacter('shirt','${id}',this)">${label}</button>`).join('')}</div>
+ ${shirt==='base'?'':`<h4>Shirt color</h4>
+ <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Shirt color">${Object.entries(shirtColors).map(([id,[label,,,shade]])=>`<button type="button" data-option="${id}" aria-pressed="${dye===id}" onclick="chooseCharacter('dye','${id}',this)"><span style="display:block;margin:0 auto 3px;border:1px solid #eed9ab88;border-radius:5px;height:12px;width:23px;background:${shade}"></span>${label}</button>`).join('')}</div>`}
  <h4>Backgrounds</h4>
  <div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${image(id)}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
 }
