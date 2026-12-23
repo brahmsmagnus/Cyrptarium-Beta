@@ -1756,8 +1756,11 @@ function modelPreview(dir,control){
  panel.querySelector('profile-motion')?.setAttribute('pose',dir);
  for(const button of panel.querySelectorAll('[data-pose-button]'))button.setAttribute('aria-pressed',String(button===control));
 }
-const shirtStyles={base:'Original',tank:'Tank',tee:'Tee',stripe:'Ringer',field:'Field shirt',thorn:'Briar mantle',tide:'Storm mantle',dust:'Ranger vest',fox:'Foxfire robe',sun:'Solar cuirass',abyss:'Abyss scales'};
+const shirtStyles={base:'Original',tank:'Tank',tee:'Tee',stripe:'Ringer',field:'Field shirt',camp:'Camp ’84 tee',thorn:'Briar mantle',tide:'Storm mantle',dust:'Ranger vest',fox:'Foxfire robe',sun:'Solar cuirass',abyss:'Abyss scales'};
 const biomeSets={
+ camp:{place:'Summer horror collection',name:'Camp Hollow ’84',lore:'Last night of camp. The lake is still, the cabins are empty, and the whistle just blew.',metal:'#ffce87',gem:'#ffe2bd',strap:'#ce3547',
+  shirt:['Cabin','#2b1521','#502338','#bd283b','#ff7270'],
+  shoe:['Canvas','#241a29','#938687','#f4e6ce','#fff7df']},
  thorn:{place:'Hollow Woods',name:'Briarwarden',lore:'Oak-leaf mantle, thorn embroidery and hammered brass.',metal:'#faca65',gem:'#cafa80',strap:'#754131',
   shirt:['Moss','#101e1b','#18392b','#367044','#87ad54'],
   bottom:['Bark','#1d151a','#332523','#5b3a2e','#996439'],
@@ -1930,11 +1933,58 @@ const shirtColors={
  coal:['Coal','#0e0d1c','#212036','#39394e','#626379']
 };
 // Draw clothing in the same local coordinates as the torso or rotating arm.
+// Screen-printed camp badge and varsity numerals in torso coordinates.
+function campPrint(ctx,poly,female,front){
+ const red='#c12b3c',navy='#19213e',cream='#fff1cf',print=female?red:cream;
+ ctx.save();
+ ctx.translate(0,front?70:40);
+ const glyphs={C:[7,4,4,4,7],A:[2,5,7,5,5],M:[17,27,21,17,17],P:[6,5,6,4,4],
+  8:[7,5,7,5,7],4:[5,5,7,1,1]};
+ function letters(word,size,y){
+  const width=[...word].reduce((sum,ch)=>sum+(ch==='M'?6:4),-1);
+  let x=-width*size/2;
+  ctx.fillStyle=print;
+  for(const ch of word){
+   const cols=ch==='M'?5:3;
+   glyphs[ch].forEach((bits,r)=>{
+    for(let k=0;k<cols;k++)if(bits&(1<<(cols-1-k)))ctx.fillRect(x+k*size,y+r*size,size+.4,size+.4);
+   });
+   x+=(cols+1)*size;
+  }
+ }
+ if(front){
+  letters('CAMP',female?6:7,0);
+  ctx.beginPath();ctx.arc(0,76,33,0,2*Math.PI);ctx.fillStyle=female?'#ef633a':'#fd9547';ctx.fill();
+  poly('#ffd37d',[-30,65,29,65,32,72,-32,72]);
+  poly(navy,[-60,96,-22,85,-7,92,20,83,59,96,38,100,-44,100]);
+  for(const [x,y,h] of [[-34,51,45],[-15,41,54],[24,57,38],[40,45,52]]){
+   poly(navy,[x,y,x+9,y+h*.55,x+5,y+h*.54,x+14,y+h,x-14,y+h,x-5,y+h*.54,x-9,y+h*.55]);
+  }
+  // A small figure on the opposite bank.
+  poly(navy,[0,88,2,72,5,70,4,63,11,63,11,70,15,72,18,93,0,94]);
+  poly(cream,[5,64,10,64,10,69,5,69]);
+  poly(print,[-43,107,43,107,20,111,-30,111]);
+  poly(print,[-16,116,27,116,12,120,-18,120]);
+ }else{
+  letters('84',female?13:15,24);
+  // Three distressed claw marks cut across the varsity print.
+  for(let j=0;j<3;j++){
+   const x=13+13*j;
+   poly(female?'#721834':'#c83233',[x+16,19,x+13,41,x+4,48,x-5,75,x,49,x+10,37]);
+  }
+  for(const d of [-1,1]){
+   ctx.save();ctx.scale(d,1);
+   for(let y=0;y<3;y++)poly(y===1?'#ec5047':print,[3,105+y*10,65,105+y*10,56,111+y*10,3,111+y*10]);
+   ctx.restore();
+  }
+ }
+ ctx.restore();
+}
 function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
  if(id==='base'||!Object.hasOwn(shirtStyles,id))return;
- const set=biomeSets[id];
- const [,ink,shade,cloth,lit]=set?.shirt||shirtColors[Object.hasOwn(shirtColors,dye)?dye:'pine'];
- const tank=id==='tank',field=id==='field',ring=id==='stripe',trim=ring?'#ffe2ac':shade;
+ const camp=id==='camp',set=camp?null:biomeSets[id];
+ const [,ink,shade,cloth,lit]=camp?(female?['Cream','#361e2a','#c9a993','#f8e7c7','#fff8e1']:['Navy','#110f20','#1b2041','#30396a','#596498']):set?.shirt||shirtColors[Object.hasOwn(shirtColors,dye)?dye:'pine'];
+ const tank=id==='tank'||(camp&&!female),field=id==='field',ring=id==='stripe',trim=camp?'#c42b41':ring?'#ffe2ac':shade;
  const poly=(c,p,line=0)=>{
   ctx.beginPath();
   for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);
@@ -1957,6 +2007,11 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
    }
    poly(trim,[-45,77,-16,82,37,74,36,86,-14,93,-44,88],3);
    poly(seam,[-38,81,-14,85,18,81,-14,88,-38,85]);
+   if(camp){
+    poly('#242644',[-23,22,14,20,17,43,-1,58,-23,46],3);
+    poly('#ffad59',[-15,37,-12,27,1,25,10,35,5,43,-12,43]);
+    poly('#272338',[-11,43,-3,29,4,43,10,47,-16,47]);
+   }
    if(set){
     poly(set.strap,[-40,35,-24,7,2,-1,24,10,39,34,32,63,-4,76,-36,63],4);
     poly(set.metal,[-34,50,0,65,34,49,32,57,0,71,-34,58]);
@@ -1993,6 +2048,9 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
    poly(set.metal,[230,y+9,271,266,261,272,224,y+15]);
    poly(set.strap,[171,b-34,252,b-26,257,b-9,165,b-15],3);
    biomeTrim(ctx,poly,set,251,269,14);
+  }
+  if(camp){
+   poly(female?'#c5a187':'#535e98',[186,335,182,367,187,393,183,398,176,367]);
   }
   if(ring){
    poly(trim,[209,268,281,268,288,282,218,282]);
@@ -2067,6 +2125,20 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
     ctx.restore();
    }
   }else if(field)poly(shade,[-90,53,0,68,90,53,90,65,0,80,-90,65]);
+  if(camp){
+   campPrint(ctx,poly,female,front);
+   for(const d of [-1,1]){
+    ctx.save();ctx.scale(d,1);
+    poly(female?'#fff1d2':'#c3c4d7',[5,cut+4,29,cut*.62+5,46,0,47,3,30,cut*.62+8,5,cut+7]);
+    if(female){
+     const end=(front?133:146)+reach*d*6;
+     poly('#fff0d4',[bust+8,end-10,shoulder,end-20,shoulder,end-17,bust+8,end-7]);
+    }else poly('#f0dfbc',[69,11,75,38,bust-10,103,bust-17,93,68,40]);
+    ctx.restore();
+   }
+   poly('#9b213a',[hip-33,228,hip-11,228,hip-11,243,hip-33,243]);
+   poly('#fff2d1',[hip-28,232,hip-17,232,hip-17,236,hip-28,236]);
+  }
   if(set)biomeMantle(ctx,poly,set,female,front,bust,waist);
  }
  ctx.restore();
@@ -2397,15 +2469,15 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
  }
  ctx.restore();
 }
-const bottomStyles={original:'Original',jeans:'Jeans',cargo:'Cargo pants',sport:'Sport shorts',cuffed:'Cuffed shorts',thorn:'Briar trousers',tide:'Storm trousers',dust:'Ranger chaps',fox:'Foxfire leggings',sun:'Solar greaves',abyss:'Abyss leggings'};
+const bottomStyles={original:'Original',jeans:'Jeans',cargo:'Cargo pants',sport:'Sport shorts',cuffed:'Cuffed shorts',camp:'Camp shorts',thorn:'Briar trousers',tide:'Storm trousers',dust:'Ranger chaps',fox:'Foxfire leggings',sun:'Solar greaves',abyss:'Abyss leggings'};
 const bottomColors={denim:['Denim','#10192d','#203659','#345886','#668fb7'],...shirtColors};
 function lowerOutfit(ctx,mid,female,front,side,id,color){
- const set=biomeSets[id];
- const [,ink,shade,fabric,lit]=set?.bottom||bottomColors[Object.hasOwn(bottomColors,color)?color:'denim'];
- const cargo=id==='cargo',sport=id==='sport',short=sport||id==='cuffed';
+ const camp=id==='camp',set=camp?null:biomeSets[id];
+ const [,ink,shade,fabric,lit]=camp?(female?['Cherry','#391324','#971c32','#db3342','#ff7364']:['Washed denim','#151929','#35506c','#6187a1','#aac3c7']):set?.bottom||bottomColors[Object.hasOwn(bottomColors,color)?color:'denim'];
+ const cargo=id==='cargo',sport=id==='sport'||(camp&&female),short=camp||sport||id==='cuffed';
  const top=side?467:front?(female?604:632):(female?465:487);
  const knee=front?782:side?610:618;
- const hem=short?top+Math.round((knee-top)*(sport?(female ? .39:.53):.77)):front?945:765;
+ const hem=short?top+Math.round((knee-top)*(camp?(female ? .41:.54):sport?(female ? .39:.53):.77)):front?945:765;
  const width=side?(female?111:115):front?(female?101:110):(female?90:94);
  const belt=front?(female?556:539):(female?394:382);
  const poly=(fill,p,line=0)=>{
@@ -2413,7 +2485,7 @@ function lowerOutfit(ctx,mid,female,front,side,id,color){
   ctx.closePath();ctx.fillStyle=fill;
   ctx.fill();if(line){ctx.strokeStyle=ink;ctx.lineJoin='round';ctx.lineWidth=line;ctx.stroke()}
  };
- const trim=sport?'#f6daa0':lit;
+ const trim=camp?(female?'#fff1d4':'#e4d7b1'):sport?'#f6daa0':lit;
  function waist(){
   ctx.save();ctx.translate(side?151:mid,belt);
   const h=top-belt;
@@ -2572,8 +2644,20 @@ function lowerOutfit(ctx,mid,female,front,side,id,color){
    poly(set.metal,[ki+6,knee-17,k,knee-8,ko-5,knee-17,k,knee-2]);
    for(const dy of [42,65])poly(set.strap,[ci,knee+dy,co,knee+dy-10,co,knee+dy,ci,knee+dy+10],2);
   }
+  if(camp){
+   if(female){
+    poly('#fff0d6',[w-18,top,w-10,top,r-7,hem-19,r-16,hem-4,r-37,hem-2,r-20,hem-15]);
+    poly('#ff8172',[l+12,hem-21,l+22,hem-28,r-28,hem-22,l+18,hem-18]);
+   }else{
+    poly(shade,[w-20,top+3,w-11,top+2,r-10,hem-14,r-20,hem-14]);
+    for(let z=0;z<4;z++)poly('#e1d9bc',[r-17,top+10+z*12,r-14,top+10+z*12,r-14,top+16+z*12,r-17,top+16+z*12]);
+    poly(lit,[l+20,top+26,r-18,top+14,r-33,top+27,r-20,top+29,l+17,top+41]);
+    for(let u=l+8;u<r-9;u+=12)poly(trim,[u,hem-20,u+7,hem-20,u+7,hem-17,u,hem-17]);
+    poly('#b02d39',[r-24,top+6,r-10,top+6,r-10,top+19,r-24,top+19]);
+   }
+  }
   if(short&&!sport)poly(shade,[l+8,hem-35,r-26,hem-23,r-6,hem-32,r,hem-13,l,hem-14]);
-  poly(id==='cuffed'?lit:shade,[l-4,hem-15,r+5,hem-15,r+5,hem,l-4,hem],3);
+  poly(camp?(female?'#fcdfbb':lit):id==='cuffed'?lit:shade,[l-4,hem-15,r+5,hem-15,r+5,hem,l-4,hem],3);
   poly(trim,[l+2,hem-12,r-2,hem-12,r-2,hem-8,l+2,hem-8]);
   ctx.restore();
  }
@@ -2635,12 +2719,12 @@ function profileFace(img,face,female,front,side){
  faceSheets.set(img,{key,sheet});
  return sheet;
 }
-const shoeStyles={bare:'Barefoot',sneaker:'Low-tops',high:'High-tops',hiker:'Hiking boots',tall:'Tall boots',thorn:'Briar boots',tide:'Storm boots',dust:'Ranger boots',fox:'Foxfire boots',sun:'Solar boots',abyss:'Abyss boots'};
+const shoeStyles={bare:'Barefoot',sneaker:'Low-tops',high:'High-tops',hiker:'Hiking boots',tall:'Tall boots',camp:'Tube socks & sneakers',thorn:'Briar boots',tide:'Storm boots',dust:'Ranger boots',fox:'Foxfire boots',sun:'Solar boots',abyss:'Abyss boots'};
 const shoeColors={leather:['Leather','#231720','#512e2a','#945337','#d48b52'],...bottomColors};
-function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
- const set=biomeSets[id];
- const [,ink,shadow,cloth,light]=set?.shoe||shoeColors[Object.hasOwn(shoeColors,color)?color:'leather'];
- const low=id==='sneaker',tall=id==='tall'||!!set,hike=id==='hiker',boot=tall||hike;
+function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0,covered=false){
+ const camp=id==='camp',set=camp?null:biomeSets[id];
+ const [,ink,shadow,cloth,light]=camp?biomeSets.camp.shoe:set?.shoe||shoeColors[Object.hasOwn(shoeColors,color)?color:'leather'];
+ const low=camp||id==='sneaker',tall=id==='tall'||!!set,hike=id==='hiker',boot=tall||hike;
  const sole=boot?'#332735':'#eee4c9',lace=boot?'#efba65':'#fff3d5';
  const top=low?-66:tall?-166:hike?-109:-94;
  const poly=(c,p,line=0)=>{
@@ -2658,6 +2742,22 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
  ctx.translate(ankle,base);
  ctx.scale(sign*(side?(female ? .92:1):front?(female ? .91:1):(female ? .78:.89)),front?1:.84);
  const w=female?28:32,cuff=w+(tall?(female?14:17):hike?6:2);
+ if(camp&&!covered){
+  // The ribbed cuff follows the calf. Its two halves meet at the ankle joint.
+  const h=front?188:side?190:183,wide=female?42:47;
+  const offset=side?1:front?-9:female?-1:-4;
+  const points=[offset-wide,-h,offset+wide,-h,offset+wide+2,-h+34,w,-94,w,-50,-w,-50,-w,-93,offset-wide-2,-h+38];
+  poly('#fff3da',points,5);
+  ctx.save();ctx.clip();
+  poly('#bcaeaa',[offset-wide,-h,offset-wide+13,-h,-w+12,-80,-w+15,-48,-55,-45]);
+  for(const [dy,c] of [[9,'#c41e36'],[25,'#203566'],[41,'#c41e36']]){
+   const y=-h+dy;
+   poly(c,[-70,y,0,y+4,70,y,70,y+9,0,y+13,-70,y+9]);
+  }
+  poly('#bcaeaa',[-w,-79,10,-69,-w,-73]);
+  ctx.restore();
+ }
+ const toe=front?(female?49:53):w+4,inner=front?w+5:w+3;
  const rim=boot?shadow:cloth;
  const metal=boot?'#ffcf77':'#e9e3d6';
  const piping=boot?'#c58b54':'#faf2d9';
@@ -2759,7 +2859,7 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
    poly(lace,[x,y,x+7,y+2,x-2,y+13,x-8,y+10],2);
   }
  }else{
-  const toe=front?(female?49:53):w+4,inner=front?w+5:w+3;
+
   poly(cloth,[-w-2,-60,w+2,-60,w+3,-42,toe,-26,toe,-8,toe-6,-2,-inner+4,-2,-inner,-13,-inner,-30,-w,-42],5);
   poly(shadow,[-w,-57,-w+12,-53,-w+11,-32,2,-20,toe-4,-22,toe-5,-10,-inner+2,-11,-inner+2,-30]);
   if(front){
@@ -2796,6 +2896,16 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
   }else{
    poly(mid,[-w,-37,0,-28,w,-37,w,-23,0,-17,-w,-23],3);
    poly(set.metal,[-w,-35,0,-23,w,-35,0,-18]);
+  }
+ }
+ if(camp){
+  if(side){
+   poly('#213662',[-25,-43,-3,-40,17,-30,52,-34,34,-23,5,-19,-12,-29]);
+   poly('#d3293e',[-27,-53,-8,-50,-10,-42,-29,-45]);
+   poly('#bd2038',[-31,-9,56,-7,103,-13,99,-9,52,-4,-30,-6]);
+  }else{
+   poly('#213662',[-inner,-12,0,-9,toe,-13,toe,-9,0,-5,-inner,-9]);
+   poly('#ca273e',[-13,-60,12,-60,12,-53,-13,-53]);
   }
  }
  ctx.restore();
@@ -2874,7 +2984,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
  const piece=(x,y,w,h)=>ctx.drawImage(img,x,y,w,h,x,y,w,h);
  const shod=shoe!=='bare'&&Object.hasOwn(shoeStyles,shoe);
  const footEnd=shod?base-(front?48:40):base+5;
- const footwear=(sign,section)=>profileShoe(ctx,shoe,shoeColor,mid,base,front,side,female,sign,section);
+ const footwear=(sign,section)=>profileShoe(ctx,shoe,shoeColor,mid,base,front,side,female,sign,section,!!outfit&&outfit.hem>outfit.knee);
  const outfit=bottom!=='original'&&Object.hasOwn(bottomStyles,bottom)?lowerOutfit(ctx,mid,female,front,side,bottom,bottomColor):null;
  const clothed=shirt!=='base'&&Object.hasOwn(shirtStyles,shirt);
  function upper(limit){
@@ -2885,7 +2995,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
    const width=front?(female?96:104):(female?80:86);
    // Keep the face, neckline, lower arms and waistband. Omit the base top.
    ctx.beginPath();
-   if(shirt==='tank'){
+   if(shirt==='tank'||(shirt==='camp'&&!female)){
     ctx.rect(mid-210,0,420,neck+68);
     ctx.rect(mid-210,neck+68,210-width+10,limit-neck-68);
     ctx.rect(mid+width-10,neck+68,210-width+10,limit-neck-68);
@@ -3393,7 +3503,7 @@ function wearBiomePiece(id,slot){
 }
 function biomeShop(){
  const look=characterSelection(),locked=GAME_PREVIEW||phase==='fight'||P.pending;
- return `<section class="panel caravan-section" id="biome-wardrobe"><h3>Biome outfits</h3>
+ return `<section class="panel caravan-section" id="biome-wardrobe"><h3>Outfits</h3>
  <p class="shop-market-note">Permanent cosmetics for both models. Mix pieces in Character Creator. Each costs ${biomePrice} Soul Shards.</p>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px">
  ${Object.entries(biomeSets).map(([id,set])=>`<article style="padding:10px;border:1px solid ${set.metal}77;border-radius:10px;background:linear-gradient(160deg,${set.shirt[2]},#161226 65%)">
