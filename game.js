@@ -1756,7 +1756,7 @@ function modelPreview(dir,control){
  panel.querySelector('profile-motion')?.setAttribute('pose',dir);
  for(const button of panel.querySelectorAll('[data-pose-button]'))button.setAttribute('aria-pressed',String(button===control));
 }
-const shirtStyles={base:'Original',tank:'Tank',tee:'Tee',stripe:'Ringer',field:'Field shirt',thorn:'Briar mantle',tide:'Storm mantle'};
+const shirtStyles={base:'Original',tank:'Tank',tee:'Tee',stripe:'Ringer',field:'Field shirt',thorn:'Briar mantle',tide:'Storm mantle',dust:'Ranger vest',fox:'Foxfire robe',sun:'Solar cuirass',abyss:'Abyss scales'};
 const biomeSets={
  thorn:{place:'Hollow Woods',name:'Briarwarden',lore:'Oak-leaf mantle, thorn embroidery and hammered brass.',metal:'#faca65',gem:'#cafa80',strap:'#754131',
   shirt:['Moss','#101e1b','#18392b','#367044','#87ad54'],
@@ -1765,12 +1765,55 @@ const biomeSets={
  tide:{place:'Drowned Highlands',name:'Stormtide',lore:'Sea-glass clasps, woven tartan and silver wave trim.',metal:'#c8eafa',gem:'#52ffef',strap:'#42315b',
   shirt:['Storm','#11182e','#202c52','#305787','#529aba'],
   bottom:['Slate','#121827','#252842','#404569','#717fa2'],
-  shoe:['Reef','#101628','#252641','#374574','#688bb5']}
+  shoe:['Reef','#101628','#252641','#374574','#688bb5']},
+ dust:{place:'Veiled Frontier',name:'Dusk Ranger',lore:'A rust-red neckerchief, tooled leather and turquoise compass studs.',metal:'#ffcd77',gem:'#62f7df',strap:'#842f23',
+  shirt:['Sienna','#24111b','#542524','#a75029','#ef9953'],
+  bottom:['Saddle','#20111d','#3f2732','#684138','#bc7651'],
+  shoe:['Rawhide','#1b101a','#502326','#8f4224','#e59453']},
+ fox:{place:'Spirit Isles',name:'Foxfire',lore:'Vermilion silk, ivory fox masks and braided cords tied over a violet sash.',metal:'#ffdfab',gem:'#ff6153',strap:'#492354',
+  shirt:['Vermilion','#300e25','#81152e','#df3040','#ff9a71'],
+  bottom:['Wisteria','#211127','#411e48','#683864','#be6f96'],
+  shoe:['Lacquer','#230e24','#61152a','#aa2333','#ff8363']},
+ sun:{place:'Forgotten Pantheon',name:'Dawnforged',lore:'Ivory plates edged in gold, winged sun seals and lapis inlays.',metal:'#ffda61',gem:'#60ceff',strap:'#233880',
+  shirt:['Alabaster','#372031','#a66a31','#eacb8b','#fffbe2'],
+  bottom:['Lapis','#161629','#202e65','#3b539d','#99bcff'],
+  shoe:['Electrum','#321c26','#8b4e22','#d59b3a','#fff5a6']},
+ abyss:{place:'The Endless Deep',name:'Abysscaller',lore:'Overlapping violet scales, luminous tendrils and the watchful eye of the deep.',metal:'#52ecd9',gem:'#ff8be8',strap:'#391f63',
+  shirt:['Abyss','#100e24','#221843','#5b3594','#aa74df'],
+  bottom:['Ink','#0c0c22','#151635','#30285b','#8155b3'],
+  shoe:['Trench','#0b0c22','#211843','#4e3183','#ac65de']}
 };
 function biomeTrim(ctx,poly,set,x,y,size){
  ctx.save();ctx.translate(x,y);ctx.scale(size/20,size/20);
  const {metal,gem,strap}=set;
- if(set===biomeSets.thorn){
+ if(set===biomeSets.dust){
+  poly(metal,[0,-21,5,-7,15,-13,9,-5,21,0,6,5,0,21,-5,6,-15,13,-9,4,-21,0,-6,-5],3);
+  poly(strap,[0,-11,10,0,0,11,-10,0]);
+  poly(gem,[0,-7,5,0,0,7,-5,0]);
+ }else if(set===biomeSets.fox){
+  poly('#fff4d6',[-19,-20,-6,-12,6,-12,19,-20,15,4,0,20,-15,4],3);
+  for(const d of [-1,1]){
+   ctx.save();ctx.scale(d,1);
+   poly('#c01c36',[9,-9,16,-16,13,-4]);
+   poly(strap,[3,4,14,-3,10,5]);
+   poly('#f84536',[4,9,12,6,7,11]);
+   ctx.restore();
+  }
+  poly(strap,[-4,10,4,10,0,15]);
+ }else if(set===biomeSets.sun){
+  for(let r=0;r<8;r++){
+   poly(metal,[-4,-10,0,-22,4,-10],1);
+   ctx.rotate(Math.PI/4);
+  }
+  poly(metal,[-11,-6,0,-12,11,-6,11,6,0,12,-11,6],2);
+  poly(strap,[-7,0,0,-9,7,0,0,9]);
+  poly(gem,[-4,-1,0,-6,3,-1,0,4]);
+ }else if(set===biomeSets.abyss){
+  poly(metal,[-21,0,-10,-11,0,-13,11,-10,21,0,10,10,0,13,-10,10],3);
+  poly(strap,[-16,0,-5,-7,6,-7,16,0,6,8,-6,8]);
+  poly(gem,[0,-10,6,-2,4,7,0,11,-6,1]);
+  poly('#180e28',[0,-7,2,1,0,8,-2,0]);
+ }else if(set===biomeSets.thorn){
   poly(metal,[-1,18,-16,5,-10,3,-17,-10,-5,-6,0,-20,7,-6,17,-10,11,4,16,5],3);
   poly('#285239',[0,13,-10,5,-4,4,-10,-4,-2,0,0,-12,3,0,10,-4,5,6]);
   poly(gem,[-2,14,0,-7,2,10,0,20]);
@@ -1788,7 +1831,43 @@ function biomeMantle(ctx,poly,set,female,front,bust,waist){
  poly(ink,[-160,0,160,0,160,71,84,88,0,front?123:145,-84,88,-160,71]);
  for(const d of [-1,1]){
   ctx.save();ctx.scale(d,1);
-  if(forest){
+  if(set===biomeSets.dust){
+   poly(cloth,[0,0,147,0,146,66,99,80,86,69,42,105,0,125],4);
+   poly(shade,[55,34,145,12,141,56,94,68,83,54,58,69]);
+   for(let x=86;x<144;x+=11){
+    const y=59-(x-86)*.2;
+    poly(lit,[x,y,x+7,y,x+2,y+30,x-3,y+15],2);
+   }
+   poly(strap,[0,0,63,3,80,35,51,60,0,front?138:95],4);
+   poly('#ee6641',[2,86,64,29,38,65,0,front?117:83]);
+   poly(metal,[0,front?124:87,40,72,0,front?136:94]);
+  }else if(set===biomeSets.fox){
+   poly(cloth,[0,0,144,0,146,86,116,95,82,73,0,126],4);
+   for(let j=0;j<3;j++){
+    const x=83+j*20,y=57-j*8;
+    poly(metal,[x-6,y,x,y-8,x+7,y,x,y+8]);
+   }
+   poly(strap,[0,51,63,0,92,9,0,front?128:92]);
+   poly('#fff4d6',[0,54,58,4,72,7,0,front?106:77]);
+   poly(lit,[83,78,107,93,145,75,145,82,107,101]);
+  }else if(set===biomeSets.sun){
+   for(let j=2;j>=0;j--){
+    const y=18+j*24;
+    poly(j===1?cloth:lit,[0,y,142,y-23,127,y+10,62,y+46,0,y+61],4);
+    poly(shade,[0,y+48,75,y+27,127,y+5,116,y+17,0,y+61]);
+    poly(metal,[0,y+47,76,y+23,131,y+3,120,y+11,0,y+55]);
+   }
+   poly(strap,[0,36,57,8,100,19,48,44,0,78],3);
+  }else if(set===biomeSets.abyss){
+   for(let row=2;row>=0;row--)for(let i=0;i<5;i++){
+    const x=31*i,y=18+row*33-i*5;
+    poly((row+i)%2?cloth:shade,[x-17,y,x+16,y,x+15,y+27,x,y+48,x-15,y+27],3);
+    poly(lit,[x-12,y+19,x,y+35,x+12,y+19,x,y+41]);
+    if((row+i)%2)poly(metal,[x-3,y+15,x,y+8,x+3,y+15,x,y+24]);
+   }
+   poly(metal,[28,98,52,127,42,158,55,181,39,169,35,157,44,128,22,106]);
+   poly(gem,[46,143,52,152,45,160,42,151]);
+  }else if(forest){
    for(let j=3;j>=0;j--){
     const x=j*33,y=(front?95:119)-j*14;
     poly(j%2?cloth:shade,[x-18,17,x+25,3,x+42,y-24,x+29,y+6,x+4,y-16],4);
@@ -1881,6 +1960,15 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
    if(set){
     poly(set.strap,[-40,35,-24,7,2,-1,24,10,39,34,32,63,-4,76,-36,63],4);
     poly(set.metal,[-34,50,0,65,34,49,32,57,0,71,-34,58]);
+    if(set===biomeSets.dust){
+     for(let x=-27;x<=27;x+=9)poly(set.metal,[x,54,x+6,56,x+2,73]);
+    }else if(set===biomeSets.fox){
+     poly('#fff4d6',[-33,19,0,51,32,20,19,42,0,60,-21,43]);
+    }else if(set===biomeSets.sun){
+     for(const y of [14,28,42])poly('#fff3cb',[-32,y,0,y+16,32,y,28,y+10,0,y+25,-28,y+10],2);
+    }else if(set===biomeSets.abyss){
+     for(const x of [-24,24])poly(set.gem,[x,17,x+4,29,x,47,x-4,29]);
+    }
     biomeTrim(ctx,poly,set,0,35,23);
    }
    if(field){
@@ -2309,7 +2397,7 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
  }
  ctx.restore();
 }
-const bottomStyles={original:'Original',jeans:'Jeans',cargo:'Cargo pants',sport:'Sport shorts',cuffed:'Cuffed shorts',thorn:'Briar trousers',tide:'Storm trousers'};
+const bottomStyles={original:'Original',jeans:'Jeans',cargo:'Cargo pants',sport:'Sport shorts',cuffed:'Cuffed shorts',thorn:'Briar trousers',tide:'Storm trousers',dust:'Ranger chaps',fox:'Foxfire leggings',sun:'Solar greaves',abyss:'Abyss leggings'};
 const bottomColors={denim:['Denim','#10192d','#203659','#345886','#668fb7'],...shirtColors};
 function lowerOutfit(ctx,mid,female,front,side,id,color){
  const set=biomeSets[id];
@@ -2449,7 +2537,29 @@ function lowerOutfit(ctx,mid,female,front,side,id,color){
    poly(bright,[x-16,y+19,x,y+32,x+16,y+18,x,y+38]);
    biomeTrim(ctx,poly,set,x,y,15);
    const k=(ki+ko)/2;
-   if(set===biomeSets.tide){
+   if(set===biomeSets.dust){
+    for(let i=0;i<3;i++){
+     const dx=k-21+i*16;
+     poly(set.metal,[dx,knee-45,dx+7,knee-51,dx+12,knee-45,dx+6,knee-38]);
+    }
+   }else if(set===biomeSets.fox){
+    for(const y of [knee-51,knee-35]){
+     poly(set.metal,[ki,y-5,k,y+5,ko,y-6,ko,y+1,k,y+13,ki,y+2]);
+     poly(mid,[ki,y,k,y+8,ko,y,k,y+11]);
+    }
+   }else if(set===biomeSets.sun){
+    poly(set.strap,[ki,knee-66,k,knee-48,ko,knee-66,ko,knee-34,k,knee-20,ki,knee-34],3);
+    for(let j=-1;j<2;j++){
+     const u=k+j*17;
+     poly(set.metal,[u-6,knee-53,u+6,knee-53,u+5,knee-35,u,knee-28,u-5,knee-35]);
+    }
+   }else if(set===biomeSets.abyss){
+    for(let j=0;j<3;j++){
+     const u=k-22+j*22;
+     poly(mid,[u-11,knee-56,u+11,knee-56,u+10,knee-37,u,knee-24,u-10,knee-37],3);
+     poly(set.metal,[u-7,knee-44,u,knee-36,u+7,knee-44,u,knee-30]);
+    }
+   }else if(set===biomeSets.tide){
     for(const y of [knee-58,knee-44]){
      poly(mid,[ki,y,k,y+7,ko,y-6,ko,y+1,k,y+15,ki,y+7]);
      poly(bright,[ki,y,k,y+7,ko,y-6,k,y+10]);
@@ -2525,7 +2635,7 @@ function profileFace(img,face,female,front,side){
  faceSheets.set(img,{key,sheet});
  return sheet;
 }
-const shoeStyles={bare:'Barefoot',sneaker:'Low-tops',high:'High-tops',hiker:'Hiking boots',tall:'Tall boots',thorn:'Briar boots',tide:'Storm boots'};
+const shoeStyles={bare:'Barefoot',sneaker:'Low-tops',high:'High-tops',hiker:'Hiking boots',tall:'Tall boots',thorn:'Briar boots',tide:'Storm boots',dust:'Ranger boots',fox:'Foxfire boots',sun:'Solar boots',abyss:'Abyss boots'};
 const shoeColors={leather:['Leather','#231720','#512e2a','#945337','#d48b52'],...bottomColors};
 function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
  const set=biomeSets[id];
@@ -2590,6 +2700,29 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
   poly(deep,[-cuff,top+4,cuff,top+4,w-1,-81,0,-66,-w+2,-81],4);
   poly(mid,[-cuff+4,top+10,0,top+20,cuff-5,top+10,w-7,-100,0,-78,-w+8,-100]);
   for(const y of [top+6,-107])poly(set.metal,[-w-4,y,0,y+11,w+4,y,w+3,y+6,0,y+18,-w-3,y+6]);
+  if(set===biomeSets.fox){
+   for(const y of [-148,-126,-104]){
+    poly('#fff4d6',[-w,y,w,y+13,w,y+19,-w,y+6]);
+    poly(set.gem,[w,y,-w,y+13,-w,y+19,w,y+6]);
+   }
+  }else if(set===biomeSets.sun){
+   for(const d of [-1,1]){
+    ctx.save();ctx.scale(d,1);
+    poly('#fff2cf',[0,-127,w,-151,w-5,-112,3,-86],3);
+    poly(set.metal,[4,-121,w,-137,w-3,-128,4,-111]);
+    ctx.restore();
+   }
+  }else if(set===biomeSets.abyss){
+   for(const d of [-1,1]){
+    ctx.save();ctx.scale(d,1);
+    poly(set.metal,[8,-136,24,-144,32,-132,18,-106,24,-95,11,-102,23,-132,16,-134]);
+    poly(set.gem,[20,-148,24,-154,28,-148,24,-143]);
+    ctx.restore();
+   }
+  }else if(set===biomeSets.dust){
+   poly(set.strap,[-w,-151,0,-131,w,-151,w,-120,0,-97,-w,-120],3);
+   poly(set.metal,[-w,-121,0,-109,w,-121,0,-103]);
+  }
   biomeTrim(ctx,poly,set,0,-125,19);
   poly(bright,[-w,-92,0,-75,w,-92,0,-68]);
  }
