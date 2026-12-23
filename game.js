@@ -1910,6 +1910,21 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
   ctx.closePath();ctx.fillStyle=fill;ctx.fill();
   if(outline){ctx.lineJoin='round';ctx.lineWidth=1.3;ctx.strokeStyle=ink;ctx.stroke()}
  }
+ // Tapered strands use the same local transform as the lock they belong to.
+ const sheen={ebony:'#9994ae',chestnut:'#e09560',copper:'#ffd187',honey:'#fff1ba',silver:'#ffffff'}[color]||light;
+ const rearView=!front&&!side;
+ function strand(c,x,y,u,v,a,b,width=1){
+  const n=Math.hypot(b-y,a-x)||1;
+  shape(c,[x,y,u,v,a,b,u+(b-y)*width/n,v-(a-x)*width/n]);
+ }
+ function fringe(){
+  strand(dark,-13,10,-9,5,-1,3,1.6);
+  strand(light,-12,8,-7,3,-3,3,1.5);
+  strand(sheen,-10,6,-7,4,-5,4);
+  strand(light,1,4,5,2,11,6,1.6);
+  strand(base,-3,9,1,6,4,6);
+  strand(dark,9,5,12,7,14,10);
+ }
  const bob=style==='bob',wild=style==='wild',tail=style==='tail';
  function pony(){
   ctx.save();ctx.translate(side?-12:0,10);
@@ -1919,6 +1934,13 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
   shape(dark,[-3,0,-8,4,-9,12,-6,23,-8,29,-3,27,1,23,3,16,2,8,4,3],true);
   shape(base,[-4,3,-7,8,-6,15,-3,21,-4,25,-1,21,0,14,-1,6]);
   shape(light,[-5,6,-6,10,-4,14,-3,9]);
+  strand(base,-5,5,-8,12,-5,23,2);
+  strand(light,-1,6,1,14,-2,22,1.5);
+  strand(ink,-7,26,-3,22,-3,14);
+  strand(sheen,-5,8,-5,11,-4,12);
+  strand(base,-6,26,-3,25,0,21);
+  shape(light,[-3,6,-1,10,-1,17,-3,23,-3,16,-5,13]);
+  strand(dark,-6,12,-3,17,-5,22,1.6);
   ctx.restore();
  }
  if(tail&&side)pony();
@@ -1929,6 +1951,27 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
  for(let i=edge.length-2;i>=0;i-=2)cap.push(edge[i],edge[i+1]);
  shape(dark,cap,true);
  shape(base,[-14,11,-11,5,-5,1,3,-1,10,2,14,7,9,5,5,6,0,9,-6,10,-3,7,-11,10,-14,16]);
+ // Shade the nape and temples beneath the outer locks.
+ ctx.save();ctx.beginPath();
+ for(let k=0;k<cap.length;k+=2)ctx.lineTo(cap[k],cap[k+1]);
+ ctx.closePath();ctx.clip();
+
+ if(rearView){
+  for(const d of [-1,1]){
+   ctx.save();ctx.scale(d,1);
+   strand(base,1,5,5,12,3,21,3);
+   strand(base,6,6,11,14,7,24,3);
+   strand(base,10,7,15,13,12,21,2);
+   strand(light,6,9,9,13,8,16);
+   strand(ink,12,14,11,21,6,27,1.5);
+   strand(ink,1,17,3,21,1,28);
+   ctx.restore();
+  }
+ }else{
+  strand(base,-14,11,-13,16,-10,21,1.6);
+  strand(ink,-12,10,-10,15,-11,18);
+ }
+ ctx.restore();
  if(bob){
   if(!front){
    shape(dark,[-15,10,-17,23,-19+motion,32,-11,34,-5,32,0,34,...(side?[0,15,-4,10]:[12,33,18,32,15,10])],true);
@@ -1947,7 +1990,15 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
  }else if(tail&&front){
   shape(dark,[-13,9,-9,2,-6,1,-10,7,-4,4,0,0,-2,6,7,1,11,5,6,4,0,8,-7,6]);
  }else if(tail&&!front){
-  if(!side)pony();
+  if(!side){
+   for(const d of [-1,1]){
+    ctx.save();ctx.scale(d,1);
+    strand(light,2,9,9,5,13,9,1.5);
+    strand(base,3,12,11,17,12,22,2);
+    ctx.restore();
+   }
+   pony();
+  }
   shape(dark,[-6,9,-4,16,0,20,3,16,4,9]);
   ctx.translate(side?-12:0,10);
   shape('#ba7839',[-4,-1,3,-1,4,2,-4,3],true);
@@ -1965,6 +2016,10 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
     ctx.save();ctx.translate(x,11);ctx.transform(1,0,motion*.048,1,0,0);
     shape(base,[-2,0,2,3,3,12,0,19,3,27,0,37,0,29,-3,20,0,12]);
     shape(light,[-1,16,1,14,0,20,2,25,-1,23]);
+    strand(light,-1,1,2,9,0,14,1.5);
+    strand(ink,-1,17,-3,22,0,28);
+    strand(light,1,25,2,29,0,34);
+    strand(sheen,-1,17,-1,20,0,21);
     ctx.restore();
    }
    ctx.restore();
@@ -1977,6 +2032,11 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
     shape(dark,[-7,0,-5,-6,0,-8,6,-6,9,-1,8,5,3,8,-4,7,-7,4],true);
     shape(base,[-5,0,-2,-5,3,-6,7,-2,6,3,3,5,1,3,4,1,2,-2,-1,-2,-4,4]);
     shape(light,[-4,-2,0,-6,4,-4,0,-4]);
+    strand(ink,-3,4,1,6,6,2,1.5);
+    strand(light,6,-2,7,2,3,4,1.5);
+    strand(base,-3,3,-2,-1,2,0,1.4);
+    strand(sheen,-2,-4,0,-5,2,-5);
+    shape(light,[-4,1,-2,-3,2,-4,1,-2,-2,-1]);
     shape('#e5af56',[-7,2,-2,7,-4,8,-8,4]);
    }else if(style==='braids'){
     ctx.translate(side?-11:16,side?21:23);
@@ -1987,6 +2047,9 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
      shape(dark,[-4,-3,2,-2,4,2,1,6,-3,4,-5,1],true);
      shape(base,[-3,-2,2,0,3,3,-1,2,-3,0]);
      shape(light,[-3,-1,1,0,0,1,-3,0]);
+     strand(ink,-3,1,0,3,3,3);
+     strand(base,2,-1,4,1,3,3);
+     strand(sheen,-3,-1,-1,0,0,1);
      ctx.restore();
     }
     shape(base,[-2,25,2,25,4,32,0,30,-3,32],true);
@@ -1996,6 +2059,9 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
     shape(dark,[12,7,17,12,17,22,20,31,16,39,19,47,14,44,11,49,9,39,13,30,12,23],true);
     shape(base,[14,13,15,21,18,31,13,38,14,44,11,38,15,30]);
     shape(light,[14,23,17,29,16,32]);
+    strand(base,15,16,18,22,17,28);
+    strand(light,16,31,11,38,13,44,1.3);
+    strand(ink,17,34,15,40,17,45);
    }
    ctx.restore();
   }
@@ -2030,6 +2096,10 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
    shape(dark,[0,1,6,-3,13,0,17,7,15,20,11,13,12,18,5,13,0,6],true);
    shape(base,[1,3,5,-1,12,2,15,7,13,13,11,7,8,6,10,13,4,9]);
    shape(light,[3,3,6,1,10,3,7,3,5,6]);
+   strand(dark,2,3,6,6,9,11,1.7);
+   strand(light,9,3,13,6,14,12,1.6);
+   strand(sheen,3,4,5,2,7,2);
+   strand(base,12,8,15,11,15,16);
    ctx.restore();
   }
  }else if(style==='curls'){
@@ -2051,6 +2121,9 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
    shape(ink,[-3,1,-1,-1,1,-1,-1,0,0,3,4,3,2,5,-2,4]);
    if(i%3!==1)shape(light,[-5,-1,-3,-4,1,-5,3,-3,0,-3,-2,-2,-3,0]);
    if(i%3===1)shape(light,[1,0,3,-1,4,0,2,2]);
+   strand(base,-5,0,-4,4,0,5,1.3);
+   strand(light,1,-2,3,0,1,2,1.3);
+   if(i%4===0)strand(sheen,-4,-2,-2,-4,1,-4,1.5);
    ctx.restore();
   }
   if(front||side){
@@ -2059,9 +2132,83 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
   }
 
  }
- if(!Object.hasOwn(hairStyles,style)||style==='curls'){ctx.restore();return}
- shape(light,[-11,6,-7,2,0,1,-4,3,-3,4,-8,4]);
- shape(light,[1,2,5,1,9,4,5,3,3,4]);
+ if(style==='crop'){
+  fringe();
+  strand(base,-13,16,-12,11,-7,9,2);
+  strand(dark,-8,8,-3,4,4,2);
+  strand(light,-2,7,1,4,6,4);
+  strand(base,5,7,9,6,12,10);
+ }else if(wild){
+  strand(dark,-14,4,-7,2,-6,-2,1.5);
+  strand(light,-13,6,-7,3,-5,0,2);
+  strand(sheen,-10,5,-8,3,-6,3);
+  strand(dark,-6,10,1,5,4,-2,2);
+  strand(light,0,8,5,3,11,0,2);
+  strand(sheen,4,4,6,2,8,2);
+  strand(dark,6,10,12,6,16,5,2);
+  strand(base,0,10,4,8,6,5,1.6);
+ }else if(bob){
+  if(front||side){
+   fringe();
+   shape(light,[-10,9,-6,5,2,3,-1,6,-5,6]);
+   strand(dark,0,5,4,6,5,11,1.6);
+  }
+  if(side){
+   shape(dark,[-10,14,-9,21,-12,30,-8,26,-6,13]);
+   shape(light,[-12,13,-10,18,-13,26,-12,20,-14,18]);
+   strand(base,-6,14,-3,22,-6,30,2);
+  }
+  for(const d of side?[1]:[-1,1]){
+   ctx.save();ctx.scale(d,1);
+   const x=side?-13:14;
+   strand(base,x,9,x+2,23,x,31,1.6);
+   strand(light,x,13,x+1,17,x,21,1.3);
+   if(rearView){
+    strand(dark,2,2,7,14,6,30,2);
+    strand(light,5,5,10,11,10,23,1.8);
+    strand(sheen,8,11,9,14,9,17);
+    strand(dark,11,17,12,25,15,31,1.6);
+   }
+   ctx.restore();
+  }
+ }else if(tail){
+  if(!rearView){
+   shape(light,[-13,8,-7,3,1,1,-2,3,-6,5]);
+   strand(base,-14,14,-10,7,1,2,1.8);
+   strand(light,-11,9,-7,4,2,1,1.5);
+   strand(sheen,-8,6,-5,4,-3,4);
+   strand(light,1,2,9,3,13,9,1.6);
+   strand(dark,0,1,7,4,9,8);
+  }
+ }else if(style==='quiff'){
+  strand(dark,-12,8,-5,1,9,-2,2);
+  strand(light,-10,8,-3,3,9,0,1.7);
+  strand(sheen,1,-2,7,-4,11,-4);
+  strand(base,4,6,13,3,16,-1,2);
+  strand(ink,-11,12,-5,7,2,7);
+ }else if(style==='hawk'){
+  strand(dark,-5,6,0,4,1,-4,1.6);
+  strand(light,2,9,6,3,10,1,2);
+  strand(sheen,1,3,2,0,2,-3);
+  strand(base,-9,6,-6,5,-5,0,1.8);
+  if(rearView){
+   strand(light,-3,11,0,16,0,23,2);
+   strand(dark,5,11,2,17,1,25,2);
+  }
+ }else if(style==='waves'||style==='braids'||style==='buns'){
+  if(!rearView)fringe();
+  strand(ink,-1,1,0,4,-1,6);
+  strand(light,1,3,5,1,10,5,1.5);
+  if(rearView&&style!=='waves'){
+   for(const d of [-1,1]){
+    ctx.save();ctx.scale(d,1);
+    strand(base,1,6,3,15,12,20,2);
+    strand(light,5,7,8,12,12,14);
+    strand(ink,1,8,0,16,0,24);
+    ctx.restore();
+   }
+  }
+ }
  ctx.restore();
 }
 const bottomStyles={original:'Original',jeans:'Jeans',cargo:'Cargo pants',sport:'Sport shorts',cuffed:'Cuffed shorts'};
