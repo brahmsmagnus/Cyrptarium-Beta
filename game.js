@@ -1777,17 +1777,69 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
   ctx.restore();ctx.save();
   ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);ctx.translate(80,234);ctx.scale(scale,scale);ctx.translate(-mid,-base);
   piece(mid-210,hip,420,base-hip+5);
- }else if(!side){
-  const waist=front?female?570:565:404;
-  const split=front?female?620:640:female?477:500;
+ }else if(front){
+  // Contact, weight transfer, passing and heel strike. Keep the head level
+  // while the hips move over the supporting foot.
+  const sway=9*Math.sin(t),rise=-5*Math.cos(2*t+Math.PI/2);
+  const split=female?604:632,knee=782;
+  const clip=points=>{
+   ctx.beginPath();for(const [x,y] of points)ctx.lineTo(x,y);
+   ctx.closePath();ctx.clip();
+  };
+  const contours=sign=>[
+   [female?78:94,393],[female?82:94,437],[female?98:110,481],
+   [female?115:131,543],[female?100:110,588],[female?111:126,683]
+  ].map(([x,y])=>[mid+sign*x,y]);
+  function swing(sign){
+   const reach=-sign*Math.cos(t),pivot=mid+sign*(female?98:117);
+   ctx.save();
+   ctx.translate(pivot+sway,392+rise);
+   ctx.scale(1+.06*reach,1+.043*reach);
+   ctx.transform(1,0,-sign*(.021+.044*reach),1,0,0);
+   ctx.translate(-pivot,-392);
+   clip([[pivot-sign*15,390],...contours(sign),[mid+sign*210,683],[mid+sign*210,390]]);
+   piece(mid-210,390,420,295);
+   ctx.restore();
+  }
+  for(const sign of [-1,1]){
+   const a=t+(sign<0?Math.PI:0),depth=Math.cos(a);
+   const lift=Math.max(0,-Math.sin(a));
+   const ankle=base-29*(1-depth)-53*lift;
+   const bend=knee+rise-15*(1-depth)-51*lift;
+   const inside=-sign*(female?25:32);
+   const joint=inside*.58-sign*8*lift;
+   // Shared endpoints keep the knee connected. Move the foot as one piece.
+   const anchors=[[split,sway,split+rise],[knee,joint,bend],
+    [944,inside,ankle-82],[base+5,inside,ankle+5]];
+   for(let j=1;j<anchors.length;j++){
+    const [y0,x0,h0]=anchors[j-1],[y1,x1,h1]=anchors[j];
+    const shear=(x1-x0)/(y1-y0),stretch=(h1-h0)/(y1-y0);
+    ctx.save();
+    ctx.transform(1,0,shear,stretch,x0-y0*shear,h0-y0*stretch);
+    const w=j===1?(female?108:122):150;
+    piece(sign<0?mid-w:mid,y0-1,w,y1-y0+2);
+    ctx.restore();
+   }
+  }
+  const rear=Math.cos(t)>0?1:-1;
+  swing(rear);
+  ctx.save();ctx.translate(sway,rise);
+  clip([[mid-210,0],[mid+210,0],[mid+210,401],...contours(1),
+   ...contours(-1).reverse(),[mid-210,401]]);
+  piece(mid-210,0,420,split+2);
+  ctx.restore();
+  swing(-rear);
+ }else if(back){
+  const waist=404;
+  const split=female?477:500;
   const sway=8*Math.cos(t);
   ctx.save();ctx.translate(sway,bob);piece(mid-210,0,420,waist);ctx.restore();
   // Isolate hands from the hip before foreshortening each leg.
-  const radius=front?(female?105:117):94;
+  const radius=94;
   for(const sign of [-1,1]){
    const angle=t+(sign<0?Math.PI:0),lift=Math.max(0,Math.sin(angle));
-   const y=base-43*lift-13*(1+(back?1:-1)*Math.cos(angle));
-   const knee=front?790:618,shift=sign*lift*9;
+   const y=base-43*lift-13*(1+Math.cos(angle));
+   const knee=618,shift=sign*lift*9;
    ctx.save();
    ctx.translate(sway,bob);
    const arm=sign<0?mid-210:mid+radius;
@@ -1813,7 +1865,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
    const stride=walk?(u<.5?1-4*u:Math.cos(2*Math.PI*u)):0;
    const lift=walk&&u>.5?-Math.sin(2*Math.PI*u):0;
    const foot=base-62*lift,ankle=114*stride;
-   const knee=ankle*.5+lift*80+12,ky=610-34*lift+bob;
+   const knee=ankle*.5+lift*59+12,ky=610-34*lift+bob;
    ctx.save();
    if(far)ctx.filter='brightness(.68)';
    // Two connected transforms with an identical knee anchor.
@@ -1821,10 +1873,16 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
     ctx.save();const shear=(xb-xa)/(b-a),height=(yb-ya)/(b-a);
     ctx.transform(1,0,shear,height,xa-a*shear,ya-a*height);
     if(a===467){
-     sprite(135,467,155,144);
-     // Remove the resting hand on the original thigh.
-     ctx.fillStyle=female?'#ffb581':'#f6ad70';ctx.fillRect(188,478,63,51);
-     ctx.fillStyle='#1b2141';ctx.fillRect(184,466,68,female?11:33);
+     // The source hand overlaps both the shorts and thigh. Reconstruct
+     // that whole band with a continuous outline and tapered shadows.
+     sprite(135,538,155,73);
+     const hem=female?474:495;
+     paint('#1b1017',[[158,466],[276,466],[272,510],[265,539],[161,539],[165,493]]);
+     paint('#c87548',[[171,hem],[268,hem],[265,513],[257,540],[170,540]]);
+     paint('#f8a86b',[[177,hem],[265,hem],[260,514],[251,540],[176,540]]);
+     paint('#de8e56',[[187,hem],[197,hem],[204,540],[196,540]]);
+     paint('#101329',[[158,465],[276,465],[274,hem+4],[211,hem+2],[166,hem+5]]);
+     paint('#222849',[[164,465],[269,465],[268,hem-2],[215,hem-4],[170,hem]]);
     }else sprite(130,609,165,227);
     ctx.restore();
    }
@@ -1846,8 +1904,8 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
     ctx.restore();return;
    }
 
-   const contour=female?[[166,254],[182,233],[211,232],[226,253],[222,322],[216,351],[233,413],[233,453],[254,482],[251,521],[216,531],[199,504],[202,448],[178,373],[171,325]]:[[157,244],[174,214],[206,207],[231,229],[234,264],[229,320],[218,350],[230,451],[248,475],[248,514],[220,525],[188,515],[190,452],[165,370]];
-   poly(contour);ctx.clip();sprite(148,200,112,335);ctx.restore();
+   const contour=female?[[166,254],[182,233],[211,230],[231,253],[222,322],[216,351],[233,413],[233,453],[254,482],[251,521],[216,531],[199,504],[202,448],[178,373],[171,325]]:[[157,244],[174,214],[206,207],[231,229],[234,264],[229,320],[218,350],[230,451],[248,475],[248,514],[220,525],[188,515],[190,452],[165,370]];
+   poly(contour);ctx.fillStyle="#eda16b";ctx.fill();ctx.clip();sprite(148,200,112,335);poly(contour);ctx.lineWidth=9;ctx.strokeStyle="#241018";ctx.stroke();ctx.restore();
   }
   arm(true);leg(true);leg(false);
   ctx.save();ctx.translate(0,bob);
@@ -1870,6 +1928,8 @@ function modelFrame(ctx,img,female,dir,phase,still=false){
   paint('#11142c',[[172,belt],[242,belt+15],[242,470],[166,470],[160,449],[160,425]]);
   paint('#222849',[[174,belt+9],[241,belt+23],[241,470],[170,470],[163,449],[163,427]]);
   paint('#191e3c',[[169,belt+18],[179,belt+36],[181,452],[194,470],[167,470],[161,444],[161,429]]);
+  if(female)paint('#242949',[[200,251],[225,252],[237,277],[226,306],[202,287]]);
+  if(female)paint('#242949',[[229,254],[237,260],[240,285],[229,285]]);
   ctx.restore();arm(false);
  }
  ctx.restore();
