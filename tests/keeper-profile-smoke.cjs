@@ -268,7 +268,7 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("P.soulshards=14;go('Shop')");
  assert(!run("buyBiomePiece('thorn','shirt')"));
  assert.equal(run("shardWallet()"),14);
- assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,47);
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,48);
  assert.match(run("shopPanel()"),/<h3>Outfits<\/h3>/);
  assert.match(run("shopPanel()"),/Camp Hollow ’84/);
  assert(!run("chooseCharacter('shirt','camp')"));
@@ -339,4 +339,19 @@ console.log('PASS: retired appearance removed without changing identity, team or
  const legacy=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
  assert(legacy("characterSelection().headwear==='none'&&chooseCharacter('model','male')&&characterSelection().facewear==='none'"));
  console.log('PASS: model accessories, separate shop purchases, legacy ownership and removal');
+}
+
+{
+ const test=session(),run=test.run;
+ run("P.soulshards=30;go('Shop')");
+ assert(run("buyBiomePiece('survivor','shirt')"));
+ assert(!run("chooseCharacter('headwear','survivor')"));
+ assert(run("buyBiomePiece('survivor','headwear')&&wearBiomePiece('survivor','headwear')"));
+ assert.equal(run("shardWallet()"),0);
+ const saved=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ assert.equal(saved("characterSelection().headwear"),'survivor');
+ assert(saved("chooseCharacter('model','female')&&chooseCharacter('headwear','survivor')"));
+ run("P.profile={wardrobe:{'survivor-shirt':true}}");
+ assert(run("ownsBiomePiece('survivor','headwear')"));
+ console.log('PASS: Final Survivor headband purchase, reload and prior shirt ownership');
 }
