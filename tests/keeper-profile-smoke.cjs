@@ -86,3 +86,19 @@ console.log('PASS: retired appearance removed without changing identity, team or
  }
  console.log('PASS: both models move in five previews and respect paused motion');
 }
+
+{
+ const test=session(),run=test.run;
+ assert.equal(run('characterSelection().hair'),'none');
+ assert(run("chooseCharacter('hair','bob')"));
+ assert(run("chooseCharacter('color','copper')"));
+ assert(run("chooseCharacter('model','female')"));
+ assert.equal(run('characterSelection().hair'),'none');
+ assert(run("chooseCharacter('hair','tail')"));
+ assert.equal(run("chooseCharacter('color','invalid')"),false);
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('characterSelection().hair'),'tail');
+ assert(reload.run("chooseCharacter('model','male')"));
+ assert.match(reload.run("characterControls('left')"),/data-hair="bob" data-color="copper"/);
+ console.log('PASS: independent hairstyles and colors survive reload');
+}
