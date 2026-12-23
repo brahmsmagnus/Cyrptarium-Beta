@@ -264,11 +264,11 @@ console.log('PASS: retired appearance removed without changing identity, team or
 {
  const test=session(),run=test.run;
  assert(!run("chooseCharacter('shirt','thorn')"));
- assert(!run("buyBiomePiece('thorn','shirt')"));
+ assert(!run("buyBiomePiece('camp','shirt')"));
  run("P.soulshards=14;go('Shop')");
- assert(!run("buyBiomePiece('thorn','shirt')"));
+ assert(!run("buyBiomePiece('camp','shirt')"));
  assert.equal(run("shardWallet()"),14);
- assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,48);
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,30);
  assert.match(run("shopPanel()"),/<h3>Outfits<\/h3>/);
  assert.match(run("shopPanel()"),/Camp Hollow ’84/);
  assert(!run("chooseCharacter('shirt','camp')"));
@@ -277,10 +277,10 @@ console.log('PASS: retired appearance removed without changing identity, team or
   assert(run("shopPanel()").includes('data-set="'+id+'"'));
   assert(!run("chooseCharacter('shirt','"+id+"')"));
  }
- run('P.soulshards=675');
+ run('P.soulshards=405');
  assert(!run("buyBiomePiece('invalid','shirt')"));
  assert(!run("buyBiomePiece('thorn','invalid')"));
- for(const id of [...collection,'camp','thorn','tide','dust','fox','sun','abyss'])for(const slot of ['shirt','bottom','shoe']){
+ for(const id of [...collection,'camp'])for(const slot of ['shirt','bottom','shoe']){
   const before=run('shardWallet()');
   assert(run("buyBiomePiece('"+id+"','"+slot+"')"));
   assert(!run("buyBiomePiece('"+id+"','"+slot+"')"));
@@ -290,21 +290,21 @@ console.log('PASS: retired appearance removed without changing identity, team or
  }
  const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
  assert.equal(reload.run('shardWallet()'),0);
- assert.equal(reload.run('characterSelection().shirt'),'abyss');
+ assert.equal(reload.run('characterSelection().shirt'),'camp');
  assert(reload.run("chooseCharacter('model','female')"));
  for(const slot of ['shirt','bottom','shoe']){
-  assert(reload.run("chooseCharacter('"+slot+"','thorn')"));
-  for(const id of [...collection,'camp','dust','fox','sun','abyss']){
+
+  for(const id of [...collection,'camp']){
    assert(reload.run("creatorOptions('"+slot+"')").includes('data-id="'+id+'"'));
    assert(reload.run("chooseCharacter('"+slot+"','"+id+"')"));
   }
  }
  const failure=session();
  failure.run("go('Shop');P.soulshards=15;localStorage.setItem=()=>{throw Error('quota')}");
- assert(!failure.run("buyBiomePiece('tide','shoe')"));
+ assert(!failure.run("buyBiomePiece('camp','shoe')"));
  assert.equal(failure.run('shardWallet()'),15);
- assert(!failure.run("ownsBiomePiece('tide','shoe')"));
- console.log('PASS: biome shop price, unlocks, duplicate protection, equip, shared ownership and rollback');
+ assert(!failure.run("ownsBiomePiece('camp','shoe')"));
+ console.log('PASS: outfit shop price, unlocks, duplicate protection, equip, shared ownership and rollback');
 }
 
 {
@@ -354,4 +354,38 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("P.profile={wardrobe:{'survivor-shirt':true}}");
  assert(run("ownsBiomePiece('survivor','headwear')"));
  console.log('PASS: Final Survivor headband purchase, reload and prior shirt ownership');
+}
+
+{
+ const test=session(),run=test.run;
+ const sets=['thorn','tide','dust','fox','sun','abyss'];
+ run("go('Shop');P.soulshards=100");
+ const shop=run("shopPanel()"),journal=run("achievementPanel()");
+ for(const [i,id] of sets.entries()){
+  assert(!shop.includes('data-set="'+id+'"'));
+  assert(journal.includes('data-set="'+id+'"'));
+  run('P.stage='+(i+1)*4);
+  for(const slot of ['shirt','bottom','shoe']){
+   assert(!run("buyBiomePiece('"+id+"','"+slot+"')"));
+   assert(!run("ownsBiomePiece('"+id+"','"+slot+"')"));
+  }
+  for(const other of ['replay:true','fabled:true','fieldId:1','realmRun:1','report:{endless:true}']){
+   run("P.pending={"+other+"}");
+   assert(!run("ownsBiomePiece('"+id+"','shirt')"));
+  }
+  run("P.pending={area:"+i+",replay:false,result:true}");
+  assert(run("victoryPanel(P.pending)").includes('outfit unlocked'));
+  assert.equal(run("achievementEntries().filter(a=>a.outfit&&a.claimed).length"),i+1);
+  run("next();go('Shop')");
+  assert.equal(run("P.stage"),(i+1)*4+1);
+  for(const slot of ['shirt','bottom','shoe'])assert(run("chooseCharacter('"+slot+"','"+id+"')"));
+ }
+ assert.equal(run("shardWallet()"),100);
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ assert(reload("chooseCharacter('model','female')"));
+ for(const id of sets)for(const slot of ['shirt','bottom','shoe'])assert(reload("chooseCharacter('"+slot+"','"+id+"')"));
+ run("P.stage=1;P.profile={wardrobe:{'abyss-bottom':true}}");
+ assert(run("chooseCharacter('bottom','abyss')"));
+ assert(!run("chooseCharacter('shirt','abyss')"));
+ console.log('PASS: six automatic campaign achievements, boss victories, exclusions, past progress and purchased pieces');
 }

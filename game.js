@@ -1524,7 +1524,40 @@ const ACHIEVEMENTS=[
  ['regional-sage','Regional Sage','Exploration','fieldMastered',1,150,'Reach maximum mastery in one region.'],
  ['cryptid-naturalist','Cryptid Naturalist','Discovery','fieldComplete',10,160,'Complete all research objectives for 10 original species.']
 ].map(([id,name,category,metric,target,reward,description])=>({id,name,category,metric,target,reward,description}));
-const ACHIEVEMENT_GLYPHS={Combat:'⚔',Discovery:'◈',Bloodlines:'✧',Exploration:'♜'};
+// Campaign boss wins are saved as pending until the capture screen advances
+// the stage. Use both states so existing saves and fresh victories agree.
+const campaignOutfits=['thorn','tide','dust','fox','sun','abyss'];
+function campaignBossOutfit(p){
+ if(!p||p.replay||p.fabled||p.realmRun!=null||p.fieldId!=null||p.report?.endless||P.stage%4!==0)return null;
+ return campaignOutfits[P.stage/4-1]||null;
+}
+function campaignOutfitEarned(id){
+ const region=campaignOutfits.indexOf(id);
+ return region>=0&&(P.stage>(region+1)*4||campaignBossOutfit(P.pending)===id);
+}
+function campaignOutfitEntries(){
+ return campaignOutfits.map((outfit,i)=>{
+  const claimed=campaignOutfitEarned(outfit);
+  return {id:'campaign-'+outfit,outfit,category:'Campaign outfits',name:biomeSets[outfit].name,
+   description:'Defeat the stage '+(i+1)*4+' boss in '+regions[i][0]+'.',
+   target:4,progress:claimed?4:Math.max(0,P.stage-1-i*4),claimed,ready:false,reward:0};
+ });
+}
+function campaignOutfitCard(a){
+ return `<article class="achievement-card ${a.claimed?'is-claimed':''}">
+  <span class="achievement-emblem" aria-hidden="true">${a.claimed?'✓':'♜'}</span>
+  <div class="achievement-content"><h4>${a.name}</h4><p>${a.description}</p>
+   <biome-preview data-set="${a.outfit}" role="img" aria-label="${a.name} on both models" style="display:flex;max-width:180px"></biome-preview>
+   <p>Top, bottoms and boots for both models. ${a.claimed?'Available in Character Creator.':'Unlocks automatically.'}</p>
+  </div>
+  <div class="achievement-reward"><strong>${a.claimed?'Unlocked':a.progress+'/4 stages'}</strong></div>
+ </article>`;
+}
+function campaignOutfitReceipt(p){
+ const id=campaignBossOutfit(p);
+ return id?`<div class="result-levelups"><span>✓ ${biomeSets[id].name} outfit unlocked for both models</span></div>`:'';
+}
+const ACHIEVEMENT_GLYPHS={'Campaign outfits':'♜',Combat:'⚔',Discovery:'◈',Bloodlines:'✧',Exploration:'♜'};
 let achievementFilter='all';
 function achievementMetrics(){
  const owned=roster().map(v=>v.o),discovered=discoveredIds(),peaks=P.achievements?.peaks||{},records=regions.map((_,i)=>realmRecord(i));
@@ -1536,7 +1569,7 @@ function recordAchievementPeaks(o){
  const peaks=(achievementState().peaks??={});
  for(const [key,value] of Object.entries({form:formIndex(o),level:o.l||1,bond:bondOf(o),anomaly:o.anomaly?1:0}))peaks[key]=Math.max(Number(peaks[key])||0,value);
 }
-function achievementEntries(){const metrics=achievementMetrics(),claimed=new Set(P.achievements?.claimed||[]);return ACHIEVEMENTS.map(a=>({...a,progress:Math.min(a.target,Math.max(0,metrics[a.metric]||0)),claimed:claimed.has(a.id),ready:!claimed.has(a.id)&&(metrics[a.metric]||0)>=a.target}))}
+function achievementEntries(){const metrics=achievementMetrics(),claimed=new Set(P.achievements?.claimed||[]);return ACHIEVEMENTS.map(a=>({...a,progress:Math.min(a.target,Math.max(0,metrics[a.metric]||0)),claimed:claimed.has(a.id),ready:!claimed.has(a.id)&&(metrics[a.metric]||0)>=a.target})).concat(campaignOutfitEntries())}
 function readyAchievements(){return achievementEntries().filter(a=>a.ready)}
 function claimAchievements(id=null){
  const ready=readyAchievements().filter(a=>id===null||a.id===id);if(!ready.length)return false;
@@ -1547,7 +1580,7 @@ function achievementResults(){
  if(!rows.length)return '<p class="panel achievement-empty">No achievements in this view yet.</p>';
  return Object.keys(ACHIEVEMENT_GLYPHS).map(group=>{
   const list=rows.filter(a=>a.category===group);if(!list.length)return '';
-  return `<section class="achievement-group"><h3>${group}</h3>${list.map(a=>{const progress=a.claimed?a.target:a.progress;return `<article class="achievement-card ${a.ready?'is-ready':a.claimed?'is-claimed':''}"><span class="achievement-emblem" aria-hidden="true">${a.claimed?'✓':ACHIEVEMENT_GLYPHS[group]}</span><div class="achievement-content"><h4>${a.name}</h4><p>${a.description}</p>${a.claimed||a.ready?'<button type="button" class="achievement-title-link" onclick="openProfileSection(\'titles\')">✦ Title unlocked · '+safe(PROFILE_TITLE_NAMES[a.id]||a.name)+'</button>':''}<div class="achievement-progress"><div class="meter" role="progressbar" aria-label="${a.name} progress" aria-valuemin="0" aria-valuemax="${a.target}" aria-valuenow="${progress}"><i style="width:${100*progress/a.target}%"></i></div><small>${progress}/${a.target}</small></div></div><div class="achievement-reward"><strong>◈ ${a.reward}</strong><button type="button" class="${a.ready?'primary':''}" aria-label="${a.claimed?'Claimed':a.ready?'Claim':'Locked'} ${a.name}" ${a.ready?'':'disabled'} onclick="claimAchievements('${a.id}')">${a.claimed?'Claimed':a.ready?'Claim':'Locked'}</button></div></article>`}).join('')}</section>`
+  return `<section class="achievement-group"><h3>${group}</h3>${list.map(a=>{if(a.outfit)return campaignOutfitCard(a);const progress=a.claimed?a.target:a.progress;return `<article class="achievement-card ${a.ready?'is-ready':a.claimed?'is-claimed':''}"><span class="achievement-emblem" aria-hidden="true">${a.claimed?'✓':ACHIEVEMENT_GLYPHS[group]}</span><div class="achievement-content"><h4>${a.name}</h4><p>${a.description}</p>${a.claimed||a.ready?'<button type="button" class="achievement-title-link" onclick="openProfileSection(\'titles\')">✦ Title unlocked · '+safe(PROFILE_TITLE_NAMES[a.id]||a.name)+'</button>':''}<div class="achievement-progress"><div class="meter" role="progressbar" aria-label="${a.name} progress" aria-valuemin="0" aria-valuemax="${a.target}" aria-valuenow="${progress}"><i style="width:${100*progress/a.target}%"></i></div><small>${progress}/${a.target}</small></div></div><div class="achievement-reward"><strong>◈ ${a.reward}</strong><button type="button" class="${a.ready?'primary':''}" aria-label="${a.claimed?'Claimed':a.ready?'Claim':'Locked'} ${a.name}" ${a.ready?'':'disabled'} onclick="claimAchievements('${a.id}')">${a.claimed?'Claimed':a.ready?'Claim':'Locked'}</button></div></article>`}).join('')}</section>`
  }).join('');
 }
 function achievementPanel(){
@@ -1665,7 +1698,7 @@ const PROFILE_TITLE_NAMES={
 let profileSettingsOpen=false,profileSection='portraits',profilePortraitFilter='unlocked',profilePortraitQuery='',profilePortraitPage=0,profileFavoriteQuery='',profileFavoritePage=0,profileTitleFilter='all',profileNotice='';
 function cleanKeeperName(value){return Array.from(String(value??'').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').trim().replace(/\s+/g,' ')).slice(0,PROFILE_NAME_LIMIT).join('').trim()}
 function profileTitles(){
- return [{id:PROFILE_DEFAULT_TITLE,title:'Wanderer of the Veil',category:'Starter',description:'Available from the beginning.',target:1,progress:1,unlocked:true},...achievementEntries().map(a=>({...a,title:PROFILE_TITLE_NAMES[a.id]||a.name,unlocked:a.claimed||a.ready,progress:a.claimed?a.target:a.progress}))];
+ return [{id:PROFILE_DEFAULT_TITLE,title:'Wanderer of the Veil',category:'Starter',description:'Available from the beginning.',target:1,progress:1,unlocked:true},...achievementEntries().filter(a=>!a.outfit).map(a=>({...a,title:PROFILE_TITLE_NAMES[a.id]||a.name,unlocked:a.claimed||a.ready,progress:a.claimed?a.target:a.progress}))];
 }
 function keeperProfile(){
  const raw=P.profile||{},avatar=Number.isInteger(raw.avatar)&&hasDiscovered(raw.avatar)&&D[raw.avatar]?raw.avatar:null;
@@ -4161,8 +4194,11 @@ function shopAidCard(t){
 }
 const biomePrice=15;
 const biomeSlots={shirt:shirtStyles,bottom:bottomStyles,shoe:shoeStyles,headwear:{veil:'Veil hood',survivor:'Survivor headband'},facewear:{agent:'Agency sunglasses'}};
-function soldPiece(id,slot){
+function validOutfitPiece(id,slot){
  return Object.hasOwn(biomeSets,id)&&Object.hasOwn(biomeSlots,slot)&&Object.hasOwn(biomeSlots[slot],id);
+}
+function soldPiece(id,slot){
+ return !campaignOutfits.includes(id)&&validOutfitPiece(id,slot);
 }
 // Honor bundled accessories and grant the headband to existing Survivor shirt owners.
 function bundledAccessory(id,slot){
@@ -4170,7 +4206,7 @@ function bundledAccessory(id,slot){
  return soldPiece(id,slot)&&(slot==='headwear'||slot==='facewear')&&w?.[id+'-shirt']===true&&w[id+'-'+slot]===undefined;
 }
 function ownsBiomePiece(id,slot){
- return soldPiece(id,slot)&&(P.profile?.wardrobe?.[id+'-'+slot]===true||bundledAccessory(id,slot));
+ return validOutfitPiece(id,slot)&&(campaignOutfitEarned(id)||P.profile?.wardrobe?.[id+'-'+slot]===true||bundledAccessory(id,slot));
 }
 function availableLook(slot,id){
  return !Object.hasOwn(biomeSets,id)||ownsBiomePiece(id,slot);
@@ -4208,7 +4244,7 @@ function biomeShop(){
  return `<section class="panel caravan-section" id="biome-wardrobe"><h3>Outfits</h3>
  <p class="shop-market-note">Permanent cosmetics for both models. Mix pieces in Character Creator. Each costs ${biomePrice} Soul Shards.</p>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px">
- ${Object.entries(biomeSets).sort(([a],[b])=>Number(!!outfitCollection[b])-Number(!!outfitCollection[a])).map(([id,set])=>`<article style="padding:10px;border:1px solid ${set.metal}77;border-radius:10px;background:linear-gradient(160deg,${set.shirt[2]},#161226 65%)">
+ ${Object.entries(biomeSets).filter(([id])=>!campaignOutfits.includes(id)).sort(([a],[b])=>Number(!!outfitCollection[b])-Number(!!outfitCollection[a])).map(([id,set])=>`<article style="padding:10px;border:1px solid ${set.metal}77;border-radius:10px;background:linear-gradient(160deg,${set.shirt[2]},#161226 65%)">
  <small style="color:${set.metal}">${set.place}</small><h3 style="margin:4px 0">${set.name}</h3>
  <biome-preview data-set="${id}" aria-label="${set.name} on both models" role="img" style="display:flex;justify-content:center"></biome-preview>
  <p style="font-size:14px;line-height:1.3">${set.lore}</p>
@@ -5770,7 +5806,7 @@ function resultCombatRecap(report){
 }
 function victoryPanel(p){
  const r=p.report,region=r?.area??p.area??current(),title=p.fabled?'Fabled victory':p.realmRun?'Expedition victory':p.fieldId?'Field hunt victory':'Victory',alive=r?.allies?.filter(u=>u.survived).length??0,levels=r?.growth?.filter(u=>u.after>u.before)||[];
- return `<section class="result-hero victory-result" style="--result-art:url('${biomePath(region)}')"><div class="result-header"><span class="result-emblem" aria-hidden="true">♛</span><div><small>${r?safe(r.mode):regions[region][0]}</small><h2>${title}</h2><p>${r?safe(r.title)+' · '+r.round+' rounds':regions[region][0]+' · Hunt completed'}</p></div></div>${r?`<div class="result-metrics"><div><small>Essence earned</small><strong>◈ +${r.total}</strong></div><div><small>XP / creature</small><strong>+${r.xp??r.growth?.[0]?.xp??70}</strong></div><div><small>Survivors</small><strong>${alive}/${r.allies.length}</strong></div></div><div class="result-rewards"><span>Battle reward · ◈${r.base}</span>${r.endlessBonus?`<span>Endless bonus · ◈${r.endlessBonus}</span>`:''}<span>Bond · up to +${r.bond??5} per deployed creature</span>${r.shards?'<span class="shard-reward">✦ +'+r.shards+' Soulshards</span>':''}${r.realmBonus?`<span>Realm completion · +${r.realmBonus} Essence${r.realmShardBonus?' + ✦'+r.realmShardBonus+' Soulshards':''} after resolving capture</span>`:''}</div>${levels.length?`<div class="result-levelups">${levels.map(u=>`<span>↑ ${D[u.i].name} · Lv.${u.before} → ${u.after}</span>`).join('')}</div>`:''}`:'<p class="result-legacy">Your battle rewards were already applied.</p>'}</section>${foodRewardReceipt(r)}${fieldVictoryReceipt(r)}${resultAchievementLink()}`
+ return `<section class="result-hero victory-result" style="--result-art:url('${biomePath(region)}')"><div class="result-header"><span class="result-emblem" aria-hidden="true">♛</span><div><small>${r?safe(r.mode):regions[region][0]}</small><h2>${title}</h2><p>${r?safe(r.title)+' · '+r.round+' rounds':regions[region][0]+' · Hunt completed'}</p></div></div>${r?`<div class="result-metrics"><div><small>Essence earned</small><strong>◈ +${r.total}</strong></div><div><small>XP / creature</small><strong>+${r.xp??r.growth?.[0]?.xp??70}</strong></div><div><small>Survivors</small><strong>${alive}/${r.allies.length}</strong></div></div><div class="result-rewards"><span>Battle reward · ◈${r.base}</span>${r.endlessBonus?`<span>Endless bonus · ◈${r.endlessBonus}</span>`:''}<span>Bond · up to +${r.bond??5} per deployed creature</span>${r.shards?'<span class="shard-reward">✦ +'+r.shards+' Soulshards</span>':''}${r.realmBonus?`<span>Realm completion · +${r.realmBonus} Essence${r.realmShardBonus?' + ✦'+r.realmShardBonus+' Soulshards':''} after resolving capture</span>`:''}</div>${levels.length?`<div class="result-levelups">${levels.map(u=>`<span>↑ ${D[u.i].name} · Lv.${u.before} → ${u.after}</span>`).join('')}</div>`:''}`:'<p class="result-legacy">Your battle rewards were already applied.</p>'}</section>${campaignOutfitReceipt(p)}${foodRewardReceipt(r)}${fieldVictoryReceipt(r)}${resultAchievementLink()}`
 }
 function defeatPanel(report){
  const r=report,region=r?.area??area,alive=r?.allies?.filter(u=>u.survived).length??0,defeated=r?.enemies?.filter(u=>!u.survived).length??0;
