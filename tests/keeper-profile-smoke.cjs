@@ -191,17 +191,17 @@ console.log('PASS: retired appearance removed without changing identity, team or
 
 {
  const test=session(),run=test.run;
- for(const group of ['face','hair','shirt','bottom','shoe','scene']){
+ for(const group of ['face','hair','headwear','facewear','shirt','bottom','shoe','scene']){
   const html=run("characterControls('right','"+group+"')");
-  assert.equal(html.match(/data-group-button=/g).length,6);
+  assert.equal(html.match(/data-group-button=/g).length,8);
   assert(html.includes('data-group-button="'+group+'" aria-pressed="true"'));
   assert(html.includes('pose="right"'));
-  assert.equal((html.match(/<look-sample/g)||[]).length,group==='scene'?0:group==='hair'?9:5);
+  assert.equal((html.match(/<look-sample/g)||[]).length,group==='scene'?0:group==='hair'?9:['headwear','facewear'].includes(group)?6:5);
  }
  assert(run("chooseCharacter('shoe','hiker')"));
  assert.match(run("creatorOptions('shoe')"),/Hiking boots/);
  assert.match(run("creatorOptions('shoe')"),/creator-colors/);
- console.log('PASS: six creator categories, active preview and contextual palette');
+ console.log('PASS: eight creator categories, active preview and contextual palette');
 }
 
 {
@@ -268,7 +268,7 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("P.soulshards=14;go('Shop')");
  assert(!run("buyBiomePiece('thorn','shirt')"));
  assert.equal(run("shardWallet()"),14);
- assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,45);
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,47);
  assert.match(run("shopPanel()"),/<h3>Outfits<\/h3>/);
  assert.match(run("shopPanel()"),/Camp Hollow ’84/);
  assert(!run("chooseCharacter('shirt','camp')"));
@@ -305,4 +305,38 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert.equal(failure.run('shardWallet()'),15);
  assert(!failure.run("ownsBiomePiece('tide','shoe')"));
  console.log('PASS: biome shop price, unlocks, duplicate protection, equip, shared ownership and rollback');
+}
+
+{
+ const test=session(),run=test.run;
+ for(const female of [false,true]){
+  assert(run("chooseCharacter('model','"+(female?'female':'male')+"')"));
+  for(const [slot,common,a,b] of [
+   ['headwear',['cap','knit','rain'],['beret','bow'],['fedora','patrol']],
+   ['facewear',['round','square','pilot'],['cat','heart'],['brow','wrap']]
+  ]){
+   for(const id of [...common,...(female?a:b)])assert(run("chooseCharacter('"+slot+"','"+id+"')"));
+   for(const id of female?b:a)assert(!run("chooseCharacter('"+slot+"','"+id+"')"));
+  }
+ }
+ const check=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ assert(check("characterSelection().headwear==='bow'&&characterSelection().facewear==='heart'"));
+ assert(check("chooseCharacter('model','male')&&characterSelection().headwear==='patrol'&&characterSelection().facewear==='wrap'"));
+ run("P.soulshards=60;go('Shop')");
+ assert(!run("buyBiomePiece('veil','facewear')"));
+ assert(run("buyBiomePiece('veil','shirt')"));
+ assert(!run("ownsBiomePiece('veil','headwear')"));
+ assert(run("buyBiomePiece('veil','headwear')&&wearBiomePiece('veil','headwear')"));
+ assert(run("buyBiomePiece('agent','facewear')&&buyBiomePiece('agent','shirt')&&wearBiomePiece('agent','facewear')"));
+ assert.equal(run("shardWallet()"),0);
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert(reload.run("characterSelection().headwear==='veil'&&characterSelection().facewear==='agent'"));
+ run("P.profile={wardrobe:{'agent-shirt':true,'veil-shirt':true},character:{model:'male',looks:{male:{shirt:'agent'},female:{shirt:'veil'}}}}");
+ assert.equal(run("characterSelection().facewear"),'agent');
+ assert(run("chooseCharacter('facewear','none')&&chooseCharacter('model','female')"));
+ assert.equal(run("characterSelection().headwear"),'veil');
+ assert(run("chooseCharacter('headwear','none')"));
+ const legacy=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ assert(legacy("characterSelection().headwear==='none'&&chooseCharacter('model','male')&&characterSelection().facewear==='none'"));
+ console.log('PASS: model accessories, separate shop purchases, legacy ownership and removal');
 }
