@@ -2170,19 +2170,40 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
  ctx.scale(sign*(side?(female ? .92:1):front?(female ? .91:1):(female ? .78:.89)),front?1:.84);
  const w=female?28:32,cuff=w+(tall?(female?14:17):hike?6:2);
  const rim=boot?shadow:cloth;
+ const metal=boot?'#ffcf77':'#e9e3d6';
+ const piping=boot?'#c58b54':'#faf2d9';
+ function stud(x,y){
+  poly(ink,[x-4,y-3,x+4,y-3,x+4,y+4,x-4,y+4]);
+  poly(metal,[x-2,y-2,x+2,y-2,x+2,y+1,x-2,y+1]);
+ }
  if(!low){
   poly(cloth,[-cuff,top,cuff,top,cuff-1,top+21,w,-62,w+3,-36,-w-2,-36,-w,-66,-cuff,top+21],5);
   poly(shadow,[-cuff+3,top+10,-cuff+14,top+14,-w+12,-75,1,-52,-w,-48]);
   poly(light,[cuff-11,top+16,cuff-5,top+15,w-5,-66,w-12,-77]);
   poly(rim,[-cuff-2,top,cuff+2,top,cuff+2,top+14,-cuff-2,top+14],4);
   poly(light,[-cuff+1,top+3,cuff-3,top+3,cuff-3,top+6,-cuff+1,top+6]);
+  // Padded collar, facing seam and heel tab.
+  poly(ink,[-cuff+1,top+13,cuff-1,top+13,cuff-2,top+17,-cuff+1,top+17]);
+  if(side||!front){
+   const x=side?-cuff+3:-6;
+   poly(shadow,[x,top+22,x-3,top-9,x+9,top-9,x+11,top+21],3);
+   poly(light,[x+1,top-6,x+6,top-6,x+7,top+8,x+3,top+8]);
+  }
   if(tall){
+   poly(shadow,[-w+8,top+20,-w+16,top+21,-w+10,-66,-w+4,-64]);
+   poly(light,[w-19,top+21,w-14,top+21,w-20,-92,w-24,-98]);
+   for(let y=top+48;y<-85;y+=10)poly(piping,[-w+7,y,-w+10,y,-w+10,y+5,-w+7,y+5]);
    for(const y of [top+27,-78]){
     const b=y<-100?cuff:w+3;
     poly(shadow,[-b,y,b,y-4,b,y+7,-b,y+11],3);
     poly(lace,[b-22,y-4,b-6,y-5,b-6,y+9,b-22,y+10],2);
     poly(ink,[b-18,y,b-10,y-1,b-10,y+5,b-18,y+5]);
    }
+  }else if(side){
+   poly(shadow,[-w+4,top+21,1,top+18,12,-58,-12,-49,-w+1,-58],3);
+   poly(light,[-w+5,top+24,-7,top+22,-2,top+28,-w+4,top+30]);
+   if(hike){stud(20,-83);stud(23,-69)}
+   else poly(piping,[-14,-69,-5,-77,4,-69,-5,-61]);
   }
  }
  if(side){
@@ -2194,8 +2215,27 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
    for(const x of [-30,-12,31,51,71,89])poly(ink,[x,-8,x+12,-8,x+12,0,x,0]);
    poly(shadow,[70,-16,79,-32,96,-29,105,-22,101,-18]);
   }else poly(lace,[-13,-40,6,-30,31,-47,38,-41,7,-22,-12,-32]);
+  poly(shadow,[-33,-53,-20,-48,-8,-23,-32,-21],2);
+  poly(light,[-30,-46,-23,-42,-20,-30,-29,-32]);
+  poly(ink,[-32,-21,22,-18,59,-19,99,-24,100,-20,60,-15,21,-14,-32,-17]);
+  if(boot){
+   poly(light,[1,-47,18,-54,39,-33,19,-27,12,-34]);
+   poly(shadow,[5,-43,17,-48,30,-34,20,-31]);
+   poly(piping,[-28,-16,65,-13,101,-19,99,-16,64,-10,-27,-13]);
+   if(tall){
+    poly(shadow,[-24,-52,24,-60,31,-47,-22,-39],3);
+    poly(metal,[0,-56,17,-58,19,-43,2,-41],2);
+    poly(ink,[5,-52,13,-53,14,-47,6,-46]);
+   }
+  }else{
+   poly(sole,[66,-23,77,-32,96,-29,104,-22,87,-24]);
+   poly(light,[-31,-10,18,-9,18,-6,-31,-7]);
+   for(const x of [32,44,56])poly(shadow,[x,-8,x+4,-8,x+6,-3,x+2,-3]);
+   if(low)poly(light,[-30,-53,5,-50,15,-55,10,-44,-14,-43]);
+  }
   if(!tall)for(let i=0;i<3;i++){
    const x=24+i*10,y=-58+i*7;
+   stud(x-5,y+9);
    poly(lace,[x,y,x+7,y+2,x-2,y+13,x-8,y+10],2);
   }
  }else{
@@ -2206,11 +2246,23 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0){
    poly(light,[-inner+7,-24,-12,-30,22,-31,toe-7,-23,14,-25,-12,-22]);
    if(!tall){
     poly(shadow,[-16,top+7,16,top+7,22,-34,-18,-34]);
-    for(let y=top+14;y<-32;y+=12)poly(lace,[-16,y,14,y-2,16,y+4,-16,y+6],1.5);
+    for(let y=top+13;y<-34;y+=14){
+     stud(-17,y);stud(17,y);
+     poly(lace,[-17,y-2,16,y+6,16,y+10,-17,y+2]);
+     poly(lace,[16,y-2,-16,y+6,-16,y+10,16,y+2]);
+    }
    }
   }else{
    poly(rim,[-10,-59,10,-59,10,-24,-10,-24],3);
    poly(light,[-5,-53,5,-53,5,-31,-5,-31]);
+  }
+  if(front){
+   poly(boot?shadow:sole,[-inner+4,-19,-13,-26,17,-27,toe-5,-20,toe-3,-13,-inner+4,-11]);
+   poly(boot?light:cloth,[-19,-21,4,-25,24,-22,12,-21,-7,-20]);
+   if(tall)poly(shadow,[-w,-58,w,-49,w,-40,-w,-50],3);
+  }else{
+   poly(shadow,[-w,-39,-13,-30,14,-30,w,-39,w,-28,9,-20,-12,-20,-w,-27]);
+   poly(piping,[-w,-34,-10,-26,9,-26,w,-34,w,-30,9,-22,-10,-22,-w,-30]);
   }
   poly(sole,[-inner,-15,0,-12,toe,-16,toe,-6,toe-7,0,-inner+6,0,-inner,-5],4);
   if(boot)for(let x=-inner+7;x<toe-8;x+=17)poly(ink,[x,-7,x+9,-7,x+9,0,x,0]);
@@ -2522,41 +2574,81 @@ function chooseCharacter(key,value,control){
  save();
  const panel=$('character-creator');
  if(panel){
-  panel.innerHTML=characterControls(panel.dataset?.pose);
-  if(control)panel.querySelector?.('[data-option="'+(key==='bottomColor'?'bottom-':key==='shoeColor'?'shoe-':'')+value+'"]')?.focus({preventScroll:true});
+  const group=panel.dataset?.group||'face';
+  const motion=panel.querySelector?.('profile-motion');
+  if(motion&&key!=='model'&&key!=='scene'){
+   motion.dataset[key]=value;
+   if(habitatMotionReduced())motion.start?.();
+   panel.querySelector('.creator-options').innerHTML=creatorOptions(group);
+  }else panel.innerHTML=characterControls(panel.dataset?.pose,group);
+  if(control)panel.querySelector?.('[data-option="'+value+'"]')?.focus({preventScroll:true});
  }
  return true;
 }
-function characterControls(pose='idle'){
+const creatorGroups={
+ face:['Face',faceShapes],hair:['Hair',hairStyles,'color',hairColors,'none'],
+ shirt:['Tops',shirtStyles,'dye',shirtColors,'base'],
+ bottom:['Bottoms',bottomStyles,'bottomColor',bottomColors,'original'],
+ shoe:['Shoes',shoeStyles,'shoeColor',shoeColors,'bare'],scene:['Scenes']
+};
+function creatorOptions(group){
+ const look=characterSelection();
+ const [title,styles,key,palette,plain]=creatorGroups[group];
+ if(group==='scene'){
+  return `<div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===look.scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${pixelArtUrl('assets/care/enclosures/'+id+'.webp')}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===look.scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
+ }
+ const colors=key&&look[group]!==plain;
+ return `<div class="creator-selection" aria-live="polite"><strong>${styles[look[group]]}</strong>${colors?'<span>'+palette[look[key]][0]+'</span>':''}</div>
+ <div class="creator-cards" role="group" aria-label="${title} options">${Object.entries(styles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${look[group]===id}" onclick="chooseCharacter('${group}','${id}',this)"><look-sample aria-hidden="true" data-group="${group}" data-id="${id}"></look-sample>${label}</button>`).join('')}</div>
+ ${colors?`<div class="creator-colors" role="group" aria-label="${title} color">${Object.entries(palette).map(([id,[label,,dark,shade,light]])=>`<button type="button" data-option="${id}" title="${label}" aria-label="${label}" aria-pressed="${look[key]===id}" onclick="chooseCharacter('${key}','${id}',this)"><i style="background:linear-gradient(135deg,${light} 25%,${shade} 25% 72%,${dark} 72%)"></i></button>`).join('')}</div>`:''}`;
+}
+function creatorGroup(group,button){
+ if(!Object.hasOwn(creatorGroups,group))return;
+ const panel=button.closest('#character-creator');
+ panel.dataset.group=group;
+ for(const b of panel.querySelectorAll('[data-group-button]'))b.setAttribute('aria-pressed',String(b===button));
+ panel.querySelector('.creator-options').innerHTML=creatorOptions(group);
+}
+// Share the two sprite sheets. Draw each sample once when its category opens.
+const sampleSheets={};
+if(typeof window.customElements!=='undefined')customElements.define('look-sample',class extends HTMLElement{
+ connectedCallback(){
+  const {group,id}=this.dataset,side=group==='shoe'||(group==='hair'&&id==='tail');
+  const file=side?'turnaround.png':'character-models.webp';
+  if(!sampleSheets[file]){
+   const image=new Image();
+   image.src='assets/profile/'+file;
+   sampleSheets[file]=image;
+  }
+  const img=sampleSheets[file];
+  const paint=()=>{
+   if(!this.isConnected||!img.naturalWidth)return;
+   const look={...characterSelection(),[group]:id};
+   const frame=document.createElement('canvas'),tile=document.createElement('canvas');
+   frame.width=320;frame.height=480;tile.width=tile.height=112;
+   modelFrame(frame.getContext('2d'),img,look.model==='female',side?'right':'idle',0,true,
+    group==='hair'?look.hair:'none',look.color,group==='shirt'?look.shirt:'base',look.dye,
+    group==='bottom'?look.bottom:'original',look.bottomColor,group==='face'?look.face:'classic',group==='shoe'?id:'bare',look.shoeColor);
+   const [x,y,size]={face:[101,3,118],hair:side?[77,0,148]:[91,0,138],shirt:[69,88,182],bottom:[44,212,232],shoe:[93,345,130]}[group];
+   const ctx=tile.getContext('2d');ctx.imageSmoothingEnabled=false;
+   ctx.drawImage(frame,x,y,size,size,0,0,112,112);this.replaceChildren(tile);
+  };
+  if(img.complete)paint();else img.addEventListener('load',paint,{once:true});
+ }
+});
+function characterControls(pose='idle',group='face'){
+ if(!Object.hasOwn(creatorGroups,group))group='face';
  if(!Object.hasOwn(modelDirections,pose))pose='idle';
  const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor}=characterSelection();
  const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
- return `<div class="character-stage" style="background-image:url('${image(scene[0])}')">
+ return `<div class="creator-preview"><div class="character-stage" style="background-image:url('${image(scene[0])}')">
  <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
  <profile-motion data-shoe="${shoe}" data-shoe-color="${shoeColor}" data-face="${face}" data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
  <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
- <div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
- <h4>Face shape</h4>
- <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Face shape">${Object.entries(faceShapes).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${face===id}" onclick="chooseCharacter('face','${id}',this)">${label}</button>`).join('')}</div>
- <h4>Hairstyle</h4>
- <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Hairstyle">${Object.entries(hairStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${hair===id}" onclick="chooseCharacter('hair','${id}',this)">${label}</button>`).join('')}</div>
- ${hair==='none'?'':`<h4>Hair color</h4>
- <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Hair color">${Object.entries(hairColors).map(([id,[label,,,shade]])=>`<button type="button" data-option="${id}" aria-pressed="${color===id}" onclick="chooseCharacter('color','${id}',this)"><span style="display:block;margin:0 auto 3px;border:1px solid #eed9ab88;border-radius:5px;height:12px;width:23px;background:${shade}"></span>${label}</button>`).join('')}</div>`}
- <h4>Shirt</h4>
- <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Shirt">${Object.entries(shirtStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${shirt===id}" onclick="chooseCharacter('shirt','${id}',this)">${label}</button>`).join('')}</div>
- ${shirt==='base'?'':`<h4>Shirt color</h4>
- <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Shirt color">${Object.entries(shirtColors).map(([id,[label,,,shade]])=>`<button type="button" data-option="${id}" aria-pressed="${dye===id}" onclick="chooseCharacter('dye','${id}',this)"><span style="display:block;margin:0 auto 3px;border:1px solid #eed9ab88;border-radius:5px;height:12px;width:23px;background:${shade}"></span>${label}</button>`).join('')}</div>`}
- <h4>Pants and shorts</h4>
- <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Pants and shorts">${Object.entries(bottomStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${bottom===id}" onclick="chooseCharacter('bottom','${id}',this)">${label}</button>`).join('')}</div>
- ${bottom==='original'?'':`<h4>Pants and shorts color</h4>
- <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Pants and shorts color">${Object.entries(bottomColors).map(([id,[label,,,shade]])=>`<button type="button" data-option="bottom-${id}" aria-pressed="${bottomColor===id}" onclick="chooseCharacter('bottomColor','${id}',this)"><span style="display:block;margin:0 auto 3px;border:1px solid #eed9ab88;border-radius:5px;height:12px;width:23px;background:${shade}"></span>${label}</button>`).join('')}</div>`}
- <h4>Footwear</h4>
- <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Footwear">${Object.entries(shoeStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${shoe===id}" onclick="chooseCharacter('shoe','${id}',this)">${label}</button>`).join('')}</div>
- ${shoe==='bare'?'':`<h4>Footwear color</h4>
- <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Footwear color">${Object.entries(shoeColors).map(([id,[label,,,shade]])=>`<button type="button" data-option="shoe-${id}" aria-pressed="${shoeColor===id}" onclick="chooseCharacter('shoeColor','${id}',this)"><span style="display:block;margin:0 auto 3px;border:1px solid #eed9ab88;border-radius:5px;height:12px;width:23px;background:${shade}"></span>${label}</button>`).join('')}</div>`}
- <h4>Backgrounds</h4>
- <div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${image(id)}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
+ </div><div class="creator-tools"><div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
+ <div class="creator-groups" role="group" aria-label="Customize">${Object.entries(creatorGroups).map(([id,[label]])=>`<button type="button" data-group-button="${id}" aria-pressed="${id===group}" onclick="creatorGroup('${id}',this)">${label}</button>`).join('')}</div>
+ <div class="creator-options">${creatorOptions(group)}</div></div>`;
 }
 function characterMenu(){
  return '<details class="panel character-menu"><summary>Character Creator</summary><div id="character-creator">'+characterControls()+'</div></details>';
