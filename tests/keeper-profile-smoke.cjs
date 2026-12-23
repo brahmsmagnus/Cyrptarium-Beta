@@ -120,3 +120,26 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert.match(reload.run("characterControls('up')"),/data-shirt="field" data-dye="wine" data-hair="tail"/);
  console.log('PASS: independent shirt styles, colors and hair survive reload');
 }
+
+{
+ const test=session(),run=test.run;
+ assert.equal(run('characterSelection().bottom'),'original');
+ assert(!run("chooseCharacter('bottom','invalid')"));
+ assert(!run("chooseCharacter('bottomColor','invalid')"));
+ assert(run("chooseCharacter('bottom','cargo')"));
+ assert(run("chooseCharacter('bottomColor','wine')"));
+ assert(run("chooseCharacter('dye','pine')"));
+ assert(run("chooseCharacter('shirt','field')"));
+ assert(run("chooseCharacter('model','female')"));
+ assert.equal(run('characterSelection().bottom'),'original');
+ assert(run("chooseCharacter('bottom','sport')"));
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('characterSelection().bottom'),'sport');
+ assert(reload.run("chooseCharacter('model','male')"));
+ assert.match(reload.run("characterControls('left')"),/data-bottom="cargo" data-bottom-color="wine" data-shirt="field" data-dye="pine"/);
+ for(const id of ['jeans','cargo','sport','cuffed']){
+  assert(run("chooseCharacter('bottom','"+id+"')"));
+  assert(run("characterControls()").includes('data-bottom="'+id+'"'));
+ }
+ console.log('PASS: pants, shorts and independent garment colors survive model changes and reload');
+}
