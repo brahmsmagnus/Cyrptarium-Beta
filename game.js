@@ -1777,60 +1777,106 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
   if(line){ctx.lineJoin='round';ctx.lineWidth=line;ctx.strokeStyle=ink;ctx.stroke()}
  };
  ctx.save();
+ const gold='#efbe68',seam=ring?'#fff1c8':lit;
  if(part==='sleeve'||part==='far'){
   if(!tank){
-   ctx.translate(201,female?233:211);
-   ctx.scale(female ? .91:1,1);
-   poly(part==='far'?shade:cloth,[-44,88,-47,45,-39,13,-18,-4,9,-5,32,9,40,32,34,82,0,91],6);
-   poly(shade,[-41,78,-42,32,-28,12,-30,49,-17,74,29,66,31,82,-20,89]);
-   poly(trim,[-42,78,31,72,31,81,-41,87]);
-   if(part!=='far')poly(lit,[-28,15,-12,0,9,0,26,13,5,8,-15,10]);
+   ctx.translate(201,female?229:206);
+   const w=female?39:46,h=female?85:98;
+   ctx.scale(w/44,h/96);
+   poly(part==='far'?shade:cloth,[-46,87,-50,47,-46,24,-36,8,-19,-3,4,-6,23,1,38,15,44,36,41,65,38,87,13,94,-16,96],6);
+   poly(shade,[-45,84,-47,43,-39,21,-34,45,-23,65,4,70,-13,75,31,71,37,57,35,84,-11,93]);
+   if(part!=='far'){
+    poly(lit,[-36,25,-27,10,-12,3,7,1,26,12,6,9,-16,14,-25,25,-27,38]);
+    poly(lit,[-31,54,3,64,-20,62]);
+    poly(shade,[33,22,39,43,30,68,22,58,30,46]);
+   }
+   poly(trim,[-45,77,-16,82,37,74,36,86,-14,93,-44,88],3);
+   poly(seam,[-38,81,-14,85,18,81,-14,88,-38,85]);
+   if(field){
+    poly(shade,[-22,31,13,27,16,54,0,68,-19,57],3);
+    poly(gold,[-12,51,0,34,10,49,0,43,-5,53,3,57,-3,59]);
+   }
   }
  }else if(part==='side'){
-  const y=female?216:193,b=female?424:414,x=female?292:282;
-  poly(cloth,[159,y+31,180,y-9,221,y-12,249,y+9,x,274,x,303,259,330,251,361,256,b,162,b-9,168,353,147,270],6);
-  poly(shade,[154,268,194,241,226,310,254,320,244,337,207,328,201,383,230,b-17,169,b-14,174,350]);
-  poly(lit,[225,y+3,244,y+11,x-6,278,257,267]);
-  poly(trim,[175,y-6,222,y-15,250,y+7,238,y+12,218,y-3,180,y+6],3);
-  poly(shade,[167,b-20,252,b-11,252,b-2,165,b-10]);
-  if(ring)poly(trim,[224,282,x-2,282,x-2,298,222,298]);
-  if(field)poly(shade,[220,y-14,247,y-1,251,y+34,231,y+20],4);
+  const y=female?211:189,b=female?424:415;
+  const edge=female?[256,238,277,258,291,279,292,297,282,316,260,334,252,361,255,385]:
+   [258,222,274,251,284,281,280,303,267,317,258,354,257,380];
+  poly(cloth,[151,269,153,y+34,170,y+7,187,y-7,218,y-9,239,y+3,...edge,260,b-6,238,b,190,b-4,156,b-11,160,388,169,364,164,336],6);
+  poly(shade,[155,267,182,239,209,251,225,300,244,316,273,315,256,328,238,332,220,325,231,342,219,366,239,382,211,376,234,398,166,399,174,365,168,334]);
+  poly(lit,[226,y+9,245,y+25,267,259,249,248,235,246]);
+  poly(lit,[234,388,252,370,248,388,255,403,247,401]);
+  poly(shade,[162,b-23,191,b-17,226,b-12,256,b-17,257,b-8,234,b-3,164,b-13]);
+  poly(trim,[174,y+5,183,y-9,220,y-12,243,y+2,240,y+13,215,y+2,187,y+4],3);
+  if(ring){
+   poly(trim,[209,268,281,268,288,282,218,282]);
+   poly(trim,[218,288,288,288,288,294,219,294]);
+  }
+  if(field){
+   poly(shade,[215,y-12,240,y-5,251,y+26,232,y+16],4);
+   poly(shade,[252,267,278,265,281,302,268,310,253,302],3);
+   poly(lit,[252,268,278,266,279,275,265,281,252,277]);
+  }
  }else{
-  const neck=front?(female?317:295):(female?210:196);
-  const hem=front?(female?578:565):(female?423:412);
-  ctx.translate(mid,neck);ctx.scale((front?(female?87:99):(female?73:80))/90,(hem-neck)/260);
-  const cut=front?(tank?56:field?49:29):12;
-  const half=(d)=>{
-   ctx.save();ctx.scale(d,1);
-   const end=front?134:139, swing=reach*d*7;
-   const edge=tank?[69,6,70,57,80,100,98,126]:
-    [114,12,141,42,145,end+swing,105,end+12+swing,99,115];
-   poly(cloth,[-2,cut,28,cut*.65,46,-4,...edge,91,176,99,255,-2,260],5);
-   poly(shade,[96,108,91,170,96,248,52,247,84,232,70,221,81,213,77,179,69,152,43,143,78,144]);
-   poly(lit,[46,3,tank?65:108,18,tank?64:127,38,61,23,41,41]);
-   if(!tank){
-    poly(shade,[99,111,110,64,112,end-15,141,end-15+swing,142,end+swing,106,end+9+swing]);
-    poly(trim,[105,end-1+swing,142,end-12+swing,143,end+swing,106,end+10+swing]);
-   }
-   ctx.restore();
+  // Sheet-space measurements for shoulder, chest, waist and hem.
+  const [neck,hem,shoulder,bust,waist,hip]=front?
+   (female?[316,580,126,102,80,96]:[293,566,158,113,91,99]):
+   (female?[208,425,105,80,67,84]:[194,418,133,92,77,86]);
+  ctx.translate(mid,neck);ctx.scale(1,(hem-neck)/260);
+  const cut=front?(tank?47:field?43:24):10;
+  const half=d=>{
+   const end=(front?133:146)+reach*d*6,w=shoulder;
+   return [...(tank?[female?66:77,5,female?68:79,38,bust-10,85,bust-2,103,bust,118]:
+    [w-31,10,w-14,20,w-4,36,w,58,w+3,end-12,bust+6,end,bust,115]),
+    bust-2,132,waist+3,169,waist,201,hip-2,229,hip,250,hip-24,257];
   };
-  half(-1);half(1);
-  poly(cloth,[-12,cut+2,12,cut+2,14,257,-14,257]);
-  poly(shade,[-96,240,-30,248,45,242,95,244,96,253,0,258,-96,253]);
-  poly(trim,[-46,-4,-26,cut*.62,0,cut,26,cut*.62,46,-4,54,0,36,cut*.76,0,cut+11,-36,cut*.76,-54,0],3);
-  if(ring)poly(trim,[-96,84,96,84,96,104,-96,104]);
+  const path=[-44,-4,-28,cut*.66,0,cut,28,cut*.66,44,-4,...half(1),0,260];
+  const left=half(-1);
+  for(let i=left.length-2;i>=0;i-=2)path.push(-left[i],left[i+1]);
+  poly(cloth,path,6);
+  ctx.clip();
+  for(const d of [-1,1]){
+   ctx.save();ctx.scale(d,1);
+   const w=shoulder,end=(front?133:146)+reach*d*6;
+   poly(shade,[bust,76,bust+6,132,hip+5,260,hip-29,250,hip-19,230,waist-29,219,waist-13,216,waist-22,188,waist-10,159,43,145,bust-33,144,bust-11,123]);
+   poly(lit,[46,2,w-28,16,w-13,32,w-31,24,68,19,56,31]);
+   poly(lit,[waist-26,180,waist-11,161,waist-16,182,waist-13,193]);
+   poly(shade,[waist-6,201,waist-42,188,waist-26,199,waist-12,206]);
+   if(!tank){
+    poly(shade,[bust-4,113,w-30,49,w-29,76,w-19,100,w-2,87,w+5,end,bust+5,end]);
+    poly(lit,[w-19,34,w-9,45,w-6,73,w-14,55]);
+    poly(trim,[bust+3,end-14,w+4,end-26,w+5,end-11,bust+6,end],3);
+    poly(seam,[bust+10,end-10,w-1,end-20,w-1,end-17,bust+10,end-7]);
+   }else poly(trim,[60,0,71,0,bust+8,109,bust-3,120,bust-17,101,66,51],3);
+   ctx.restore();
+  }
+  poly(shade,[-hip,234,-44,246,12,244,hip-20,227,hip,239,hip,261,-hip,262]);
+  poly(cloth,[-hip,243,-37,251,23,248,hip,240,hip,250,12,256,-hip,251]);
+  poly(lit,[-hip+12,245,-42,251,-28,254,-hip+12,249]);
+  if(front){
+   const y=female?130:111;
+   poly(shade,[-bust+9,y-11,-58,y,-24,y+3,0,y-3,32,y+4,60,y,bust-9,y-12,67,y+8,24,y+13,-1,y+8,-46,y+13,-73,y+8]);
+   poly(lit,[-74,67,-38,54,-50,63,-31,66,-64,70]);
+  }else poly(shade,[-79,66,-30,84,0,81,53,74,31,86,0,91,-42,88]);
+  // Broken highlights along the gathered fabric above the hem.
+  poly(lit,[-waist+14,225,-32,229,-14,226,-30,233,-52,232]);
+  poly(shade,[waist-6,212,30,225,54,214,44,210]);
+  poly(lit,[waist-12,206,47,209,62,202]);
+  if(ring)for(const y of [78,101])poly(trim,[-bust,y-4,0,y,bust,y-4,bust,y+1,0,y+6,-bust,y+1]);
+  poly(trim,[-49,-6,-26,cut*.62,0,cut,26,cut*.62,49,-6,55,1,36,cut*.76,0,cut+12,-36,cut*.76,-55,1],3);
   if(field&&front){
-   poly(shade,[-6,46,6,46,6,256,-6,256]);
-   for(let y=63;y<245;y+=38)poly('#f7c776',[-3,y,3,y,3,y+6,-3,y+6]);
+   poly(shade,[-7,43,7,43,7,256,-7,256]);
+   poly(lit,[-7,45,-4,45,-4,253,-7,253]);
+   for(let y=62;y<245;y+=36)poly(gold,[-3,y,3,y,3,y+6,-3,y+6]);
    for(const d of [-1,1]){
     ctx.save();ctx.scale(d,1);
     poly(shade,[4,48,43,-8,66,5,51,58,30,39],4);
     poly(lit,[43,0,58,7,50,42,47,15]);
     poly(shade,[22,88,74,88,74,128,48,141,22,128],3);
     poly(cloth,[23,89,73,89,73,101,47,111,23,101],3);
+    poly(gold,[45,99,51,99,51,105,45,105]);
     ctx.restore();
    }
-  }else if(field)poly(shade,[-90,63,0,73,90,63,90,72,0,85,-90,72]);
+  }else if(field)poly(shade,[-90,53,0,68,90,53,90,65,0,80,-90,65]);
  }
  ctx.restore();
 }
@@ -1920,12 +1966,38 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
  ctx.translate(-mid,-base);
  // Crop in sheet coordinates. No resampling of the underlying assets on disk.
  const piece=(x,y,w,h)=>ctx.drawImage(img,x,y,w,h,x,y,w,h);
+ const clothed=shirt!=='base'&&Object.hasOwn(shirtStyles,shirt);
+ function upper(limit){
+  ctx.save();
+  if(clothed){
+   const neck=front?(female?316:293):(female?208:194);
+   const hem=front?(female?580:566):(female?425:418);
+   const width=front?(female?91:104):(female?73:86);
+   // Keep the face, neckline, lower arms and waistband. Omit the base top.
+   ctx.beginPath();
+   if(shirt==='tank'){
+    ctx.rect(mid-210,0,420,neck+68);
+    ctx.rect(mid-210,neck+68,210-width+10,limit-neck-68);
+    ctx.rect(mid+width-10,neck+68,210-width+10,limit-neck-68);
+   }else{
+   for(const [x,y] of [[-210,0],[210,0],[210,neck-3],[45,neck-3],[45,neck+15],[0,neck+55],[-45,neck+15],[-45,neck-3],[-210,neck-3]])ctx.lineTo(mid+x,y);
+   ctx.closePath();
+   ctx.rect(mid-210,neck+96,210-width,limit-neck-96);
+   ctx.rect(mid+width,neck+96,210-width,limit-neck-96);
+   }
+   ctx.rect(mid-width,hem-17,width*2,limit-hem+17);
+   ctx.clip();
+  }
+  piece(mid-210,0,420,limit);
+  ctx.restore();
+ }
  if(!walk&&!side){
   ctx.translate(mid,hip);ctx.scale(1+breath*.6,1+breath);ctx.translate(-mid,-hip);
-  piece(mid-210,0,420,hip);dress('body');hair();
+  upper(hip);dress('body');hair();
   ctx.restore();ctx.save();
   ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);ctx.translate(80,234);ctx.scale(scale,scale);ctx.translate(-mid,-base);
-  piece(mid-210,hip,420,base-hip+5);
+  const overlap=clothed?3:0;
+  piece(mid-210,hip-overlap,420,base-hip+5+overlap);
  }else if(!side){
   // Both views share the same gait. Reverse projected depth when walking away.
   const view=front?1:-1,unit=front?1:.83;
@@ -1996,7 +2068,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
   ctx.save();torso();ctx.save();
   clip([[mid-210,0],[mid+210,0],[mid+210,shoulder+6],...contour(1),
    ...contour(-1).reverse(),[mid-210,shoulder+6]]);
-  piece(mid-210,0,420,split+2);ctx.restore();
+  upper(split+2);ctx.restore();
   dress('body');hair();
   ctx.restore();
  }else{
@@ -2055,6 +2127,8 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
   }
   arm(true);leg(true);leg(false);
   ctx.save();ctx.translate(0,bob);
+  ctx.save();
+  if(clothed){ctx.beginPath();ctx.rect(120,0,190,female?221:200);ctx.rect(120,403,190,70);ctx.clip()}
   // Replace the baked-in arm with a continuous back contour. Leave the
   // chest, abdomen and hip silhouette from the turnaround visible.
   ctx.save();
@@ -2076,7 +2150,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
   paint('#191e3c',[[169,belt+18],[179,belt+36],[181,452],[194,470],[167,470],[161,444],[161,429]]);
   if(female)paint('#242949',[[200,251],[225,252],[237,277],[226,306],[202,287]]);
   if(female)paint('#242949',[[229,254],[237,260],[240,285],[229,285]]);
-  dress('side');ctx.restore();arm(false);
+  ctx.restore();dress('side');ctx.restore();arm(false);
 
   ctx.save();ctx.translate(221-mid,bob);hair();ctx.restore();
  }
