@@ -268,14 +268,19 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("P.soulshards=14;go('Shop')");
  assert(!run("buyBiomePiece('thorn','shirt')"));
  assert.equal(run("shardWallet()"),14);
- assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,21);
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,45);
  assert.match(run("shopPanel()"),/<h3>Outfits<\/h3>/);
  assert.match(run("shopPanel()"),/Camp Hollow ’84/);
  assert(!run("chooseCharacter('shirt','camp')"));
- run('P.soulshards=315');
+ const collection=["survivor","agent","blood","hunter","veil","explorer","watch","signal"];
+ for(const id of collection){
+  assert(run("shopPanel()").includes('data-set="'+id+'"'));
+  assert(!run("chooseCharacter('shirt','"+id+"')"));
+ }
+ run('P.soulshards=675');
  assert(!run("buyBiomePiece('invalid','shirt')"));
  assert(!run("buyBiomePiece('thorn','invalid')"));
- for(const id of ['camp','thorn','tide','dust','fox','sun','abyss'])for(const slot of ['shirt','bottom','shoe']){
+ for(const id of [...collection,'camp','thorn','tide','dust','fox','sun','abyss'])for(const slot of ['shirt','bottom','shoe']){
   const before=run('shardWallet()');
   assert(run("buyBiomePiece('"+id+"','"+slot+"')"));
   assert(!run("buyBiomePiece('"+id+"','"+slot+"')"));
@@ -289,7 +294,7 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(reload.run("chooseCharacter('model','female')"));
  for(const slot of ['shirt','bottom','shoe']){
   assert(reload.run("chooseCharacter('"+slot+"','thorn')"));
-  for(const id of ['camp','dust','fox','sun','abyss']){
+  for(const id of [...collection,'camp','dust','fox','sun','abyss']){
    assert(reload.run("creatorOptions('"+slot+"')").includes('data-id="'+id+'"'));
    assert(reload.run("chooseCharacter('"+slot+"','"+id+"')"));
   }
