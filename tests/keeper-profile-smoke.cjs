@@ -196,10 +196,29 @@ console.log('PASS: retired appearance removed without changing identity, team or
   assert.equal(html.match(/data-group-button=/g).length,6);
   assert(html.includes('data-group-button="'+group+'" aria-pressed="true"'));
   assert(html.includes('pose="right"'));
-  assert.equal((html.match(/<look-sample/g)||[]).length,group==='scene'?0:5);
+  assert.equal((html.match(/<look-sample/g)||[]).length,group==='scene'?0:group==='hair'?9:5);
  }
  assert(run("chooseCharacter('shoe','hiker')"));
  assert.match(run("creatorOptions('shoe')"),/Hiking boots/);
  assert.match(run("creatorOptions('shoe')"),/creator-colors/);
  console.log('PASS: six creator categories, active preview and contextual palette');
+}
+
+{
+ const test=session(),run=test.run;
+ for(const [model,own,other] of [['male',['quiff','hawk','curtain'],'waves'],['female',['buns','braids','waves'],'quiff']]){
+  assert(run("chooseCharacter('model','"+model+"')"));
+  const html=run("creatorOptions('hair')");
+  assert(!html.includes('data-id="'+other+'"'));
+  assert(!run("chooseCharacter('hair','"+other+"')"));
+  for(const id of ['curls',...own]){
+   assert(html.includes('data-id="'+id+'"'));
+   assert(run("chooseCharacter('hair','"+id+"')"));
+  }
+ }
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('characterSelection().hair'),'waves');
+ assert(reload.run("chooseCharacter('model','male')"));
+ assert.equal(reload.run('characterSelection().hair'),'curtain');
+ console.log('PASS: exclusive hairstyles, shared curls and separate saved styles');
 }
