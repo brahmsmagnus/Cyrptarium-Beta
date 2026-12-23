@@ -469,7 +469,7 @@ const relicEffect=(u,key)=>relicDef(u?.e)?.effect?.key===key?relicDef(u.e).effec
 const RELIC_STATS={atkPct:'ATK',hpPct:'HP',armor:'Armor',resist:'Resist',speedPct:'Speed',crit:'Crit chance',dodge:'Dodge chance',abilityPct:'Ability power'};
 function relicBonusLabels(id){const item=relicDef(id);return Object.entries(item?.stats||{}).map(([key,value])=>({name:RELIC_STATS[key],value:'+'+Math.round(key.endsWith('Pct')?value*100:value)+(key.endsWith('Pct')||['crit','dodge'].includes(key)?'%':'')}))}
 const habitats=[['Woodland Grove',['Cryptid','Fae']],['Spirit Hollow',['Spectral','Yokai','Anomalous']],['Moonlit Lagoon',['Abyssal']],['Sunfall Canyon',['Mythic','Celestial','Infernal']]];
-const today=()=>new Date().toDateString(), fresh=()=>({date:today(),wins:0,captures:0,training:0,claimed:[]});let P={money:150,stage:1,wins:0,owned:{0:{l:1,x:0,m:0,e:-1},1:{l:1,x:0,m:0,e:-1},2:{l:1,x:0,m:0,e:-1}},team:[{i:0,r:4,c:3},{i:1,r:6,c:2},{i:2,r:5,c:4}],pending:null,relics:[],habitats:{},daily:fresh()};try{let p=JSON.parse(localStorage.getItem('cryptarium-beta-standalone'));if(p?.owned&&p.team){delete p.profile?.look;P=p}}catch{}let storage=true;function save(){if(GAME_PREVIEW)return;try{localStorage.setItem('cryptarium-beta-standalone',JSON.stringify(P))}catch{storage=false}}function daily(){if(P.daily.date!==today())P.daily=fresh()}
+const today=()=>new Date().toDateString(), fresh=()=>({date:today(),wins:0,captures:0,training:0,claimed:[]});let P={money:150,stage:1,wins:0,owned:{0:{l:1,x:0,m:0,e:-1},1:{l:1,x:0,m:0,e:-1},2:{l:1,x:0,m:0,e:-1}},team:[{i:0,r:4,c:3},{i:1,r:6,c:2},{i:2,r:5,c:4}],pending:null,relics:[],habitats:{},daily:fresh()};try{let p=JSON.parse(localStorage.getItem('cryptarium-beta-standalone'));if(p?.owned&&p.team){delete p.profile?.look;P=p}}catch{}let storage=true;function save(){if(GAME_PREVIEW)return false;try{localStorage.setItem('cryptarium-beta-standalone',JSON.stringify(P));storage=true;return true}catch{storage=false;return false}}function daily(){if(P.daily.date!==today())P.daily=fresh()}
 const personalities=[['Bold',1,1.12],['Stalwart',1.15,1],['Swift',.95,1.08],['Calm',1.08,1.04],['Wild',.95,1.18]];
 const rollTrait=()=>Math.floor(Math.random()*personalities.length);
 function blood(o){if(!Number.isInteger(o.trait))o.trait=rollTrait();if(typeof o.anomaly!=='boolean')o.anomaly=false;return o}
@@ -2871,6 +2871,14 @@ function characterSelection(){
   color:Object.hasOwn(hairColors,look?.color)?look.color:'ebony',
   scene:characterScenes.find(([key,,wins])=>key===choice?.scene&&P.wins>=wins)||characterScenes[0]};
 }
+function saveCharacter(automatic=false){
+ const saved=save();
+ const status=$('character-save-status');
+ if(status)status.textContent=GAME_PREVIEW?'Saving is off in preview mode.':!saved?
+  'Save failed. Check browser storage and try again.':
+  automatic?'Autosaved':'Character saved on this device.';
+ return saved;
+}
 function chooseCharacter(key,value,control){
  const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin}=characterSelection();
  if(key==='model'&&!['male','female'].includes(value))return false;
@@ -2883,7 +2891,6 @@ function chooseCharacter(key,value,control){
  }else if(key==='model'||key==='scene')character[key]=value;
  else return false;
  P.profile={...P.profile,character};
- save();
  const panel=$('character-creator');
  if(panel){
   const group=panel.dataset?.group||'face';
@@ -2895,6 +2902,7 @@ function chooseCharacter(key,value,control){
   }else panel.innerHTML=characterControls(panel.dataset?.pose,group);
   if(control)panel.querySelector?.('[data-option="'+value+'"]')?.focus({preventScroll:true});
  }
+ saveCharacter(true);
  return true;
 }
 const creatorGroups={
@@ -2960,6 +2968,10 @@ function characterControls(pose='idle',group='face'){
  <profile-motion data-skin="${skin}" data-shoe="${shoe}" data-shoe-color="${shoeColor}" data-face="${face}" data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
  <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
+ <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+  <button type="button" style="flex:0 0 50%;padding:5px;color:#ffda91;border-color:#c99b57" onclick="saveCharacter()" ${GAME_PREVIEW?'disabled':''}>Save Character</button>
+  <small id="character-save-status" role="status" aria-live="polite">${GAME_PREVIEW?'Saving is off in preview mode.':storage?'Autosave on':'Storage unavailable'}</small>
+ </div>
  </div><div class="creator-tools"><div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
  <div class="creator-groups" role="group" aria-label="Customize">${Object.entries(creatorGroups).map(([id,[label]])=>`<button type="button" data-group-button="${id}" aria-pressed="${id===group}" onclick="creatorGroup('${id}',this)">${label}</button>`).join('')}</div>
  <div class="creator-options">${creatorOptions(group)}</div></div>`;
