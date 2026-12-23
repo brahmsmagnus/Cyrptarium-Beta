@@ -1954,7 +1954,93 @@ function drawProfileHair(ctx,style,color,mid,female,side,front,motion){
  shape(light,[1,2,5,1,9,4,5,3,3,4]);
  ctx.restore();
 }
-function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine"){
+const bottomStyles={original:'Original',jeans:'Jeans',cargo:'Cargo pants',sport:'Sport shorts',cuffed:'Cuffed shorts'};
+const bottomColors={denim:['Denim','#10192d','#203659','#345886','#668fb7'],...shirtColors};
+function lowerOutfit(ctx,mid,female,front,side,id,color){
+ const [,ink,shade,fabric,lit]=bottomColors[Object.hasOwn(bottomColors,color)?color:'denim'];
+ const cargo=id==='cargo',sport=id==='sport',short=sport||id==='cuffed';
+ const top=side?467:front?(female?604:632):(female?465:487);
+ const knee=front?782:side?610:618;
+ const hem=short?top+Math.round((knee-top)*(sport?(female ? .39:.53):.77)):front?945:765;
+ const width=side?(female?112:118):front?(female?104:116):(female?91:98);
+ const belt=front?(female?556:539):(female?394:382);
+ const poly=(fill,p,line=0)=>{
+  ctx.beginPath();for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);
+  ctx.closePath();ctx.fillStyle=fill;
+  ctx.fill();if(line){ctx.strokeStyle=ink;ctx.lineJoin='round';ctx.lineWidth=line;ctx.stroke()}
+ };
+ const trim=sport?'#f6daa0':lit;
+ function waist(){
+  ctx.save();ctx.translate(side?151:mid,belt);
+  const h=top-belt;
+  for(const d of side?[1]:[-1,1]){
+   ctx.save();ctx.scale(d,1);
+   const w=width,a=side?14:-3,b=side?w-10:w-(female?17:21);
+   poly(ink,[a,0,b,0,w+4,h-14,w+4,h+6,side?-3:a,h+6,side?-3:a,h-20]);
+   poly(fabric,[a+3,5,b-3,5,w-1,h-12,w-1,h+6,side?2:a,h+6,side?3:a,h-21]);
+   poly(shade,[a+2,4,b-2,4,b,16,a+1,16]);
+   poly(trim,[b-22,4,b-14,4,b-12,18,b-19,18]);
+   if(!sport){
+    poly(shade,[b-5,21,w-3,h-15,w-2,h+2,w-19,h-3,w-30,38]);
+    if(front||side)poly(lit,[b-5,21,b-20,35,b-38,39,b-20,41,b-4,26]);
+    else poly(shade,[15,23,b-8,23,b-7,h-6,41,h+3,15,h-8],3);
+   }
+   ctx.restore();
+  }
+  if(front){
+   poly(shade,[-4,15,5,15,5,h-4,0,h+4,-4,h-4]);
+   poly('#eac17c',[-5,6,5,6,5,14,-5,14]);
+   if(sport)poly(trim,[-2,14,-15,34,-8,35,0,19,9,40,14,37,3,14]);
+  }
+  ctx.restore();
+ }
+ // Draw the same garment through the thigh and shin transforms, with a
+ // narrow overlap at their shared knee. Keep the source foot below the cuff.
+ function leg(sign,lower=false){
+  if(short&&lower)return;
+  ctx.save();ctx.translate(side?151:mid,0);ctx.scale(sign,1);
+  ctx.beginPath();ctx.rect(-45,lower?knee-2:top-8,215,lower?hem-knee+9:knee-top+10);ctx.clip();
+  const w=width;
+  const [ki,ko,ci,co,ai,ao]=side?
+   (female?[19,99,0,83,14,72]:[15,109,-5,90,10,79]):
+   front?(female?[24,93,28,111,49,104]:[29,110,29,126,52,116]):
+   (female?[6,75,10,89,23,75]:[12,92,16,105,34,94]);
+  const room=cargo?(female?6:10):0;
+  const l=short?(side?9:sport?6:11):ai-room;
+  const r=short?w+(female?(sport?-1:-6):sport?4:0):ao+room;
+  const start=side?1:-1;
+  const outside=short?[w+3,top+29,r,hem]:[w+room,top+46,ko+room,knee-13,ko+room+3,knee+12,co+room,knee+54,co+room-2,knee+79,r-3,hem-23,r,hem];
+  const inside=short?[start+2,top+30]:[l+2,hem-24,ci-room,knee+57,ki-room,knee+6,ki-room-2,knee-19];
+  poly(fabric,[start,top-13,w,top-13,...outside,l,hem,...inside,start,top+26],5);
+  ctx.clip();
+  poly(shade,[start-4,top,13,top+31,10,top+48,...(short?[21,hem]:[ki+9,knee-23,ki+33,knee-16,ki+11,knee+7,ci+17,knee+51,l+11,hem]),-42,hem,-42,top]);
+  poly(lit,[w-21,top+5,w-9,top+18,w-14,top+42,w-26,top+58,w-20,top+24]);
+  if(sport){
+   poly(shade,[w-8,top+15,w-7,top+38,r-2,hem,r-32,hem,w-25,top+34]);
+   poly(trim,[w-20,top-6,w-12,top-6,r-10,hem,r-19,hem]);
+  }else{
+   poly(shade,[w-1,top+17,w-23,top+35,w-5,top+32,w-10,top+43,w+5,top+56]);
+   if(cargo){
+    const x=side?21:w-55,y=top+46;
+    poly(shade,[x,y,x+54,y,x+54,y+57,x+6,y+61],4);
+    poly(fabric,[x,y,x+54,y,x+54,y+16,x+25,y+24,x,y+17],3);
+    poly('#dbb576',[x+22,y+11,x+29,y+11,x+29,y+17,x+22,y+17]);
+   }
+  }
+  if(!short){
+   poly(shade,[ko+room,knee-32,ko-32,knee-11,ko,knee-16,ko-17,knee+8,co+room,knee+55,co+room+10,knee-14]);
+   poly(lit,[ki+11,knee-8,ko-19,knee-16,ki+24,knee-2]);
+   poly(lit,[co-13,knee+31,co-6,knee+51,r-13,hem-20,r-20,hem-24]);
+   poly(shade,[l,hem-39,r-10,hem-25,l+17,hem-24,l+26,hem-16,l,hem-14]);
+  }
+  if(short&&!sport)poly(shade,[l+8,hem-35,r-26,hem-23,r-6,hem-32,r,hem-13,l,hem-14]);
+  poly(id==='cuffed'?lit:shade,[l-4,hem-15,r+5,hem-15,r+5,hem,l-4,hem],3);
+  poly(trim,[l+2,hem-12,r-2,hem-12,r-2,hem-8,l+2,hem-8]);
+  ctx.restore();
+ }
+ return {top,knee,hem,waist,leg};
+}
+function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim"){
  const side=dir==='left'||dir==='right',front=!side&&dir!=='up';
  const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
  const base=front?1026:830,scale=(front ? .25 : .287)*(style==='wild' ? .974 : style==='none' ? 1 : .99);
@@ -1971,6 +2057,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
  ctx.translate(-mid,-base);
  // Crop in sheet coordinates. No resampling of the underlying assets on disk.
  const piece=(x,y,w,h)=>ctx.drawImage(img,x,y,w,h,x,y,w,h);
+ const outfit=bottom!=='original'&&Object.hasOwn(bottomStyles,bottom)?lowerOutfit(ctx,mid,female,front,side,bottom,bottomColor):null;
  const clothed=shirt!=='base'&&Object.hasOwn(shirtStyles,shirt);
  function upper(limit){
   ctx.save();
@@ -1998,11 +2085,21 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
  }
  if(!walk&&!side){
   ctx.translate(mid,hip);ctx.scale(1+breath*.6,1+breath);ctx.translate(-mid,-hip);
-  upper(hip);dress('body');hair();
+  upper(hip);if(!outfit)dress('body');hair();
   ctx.restore();ctx.save();
   ctx.scale(ctx.canvas.width/160,ctx.canvas.height/240);ctx.translate(80,234);ctx.scale(scale,scale);ctx.translate(-mid,-base);
   const overlap=clothed?3:0;
-  piece(mid-210,hip-overlap,420,base-hip+5+overlap);
+  if(outfit){
+   const edge=front?(female?111:125):99;
+   ctx.save();ctx.beginPath();
+   ctx.rect(mid-210,hip-3,210-edge,100);
+   ctx.rect(mid+edge,hip-3,210-edge,100);
+   ctx.rect(mid-210,outfit.hem-6,420,base-outfit.hem+12);ctx.clip();
+   piece(mid-210,hip-3,420,base-hip+8);ctx.restore();
+   for(const sign of [-1,1]){outfit.leg(sign);outfit.leg(sign,true)}
+   ctx.translate(mid,hip);ctx.scale(1+breath*.6,1+breath);ctx.translate(-mid,-hip);
+   outfit.waist();dress('body');
+  }else piece(mid-210,hip-overlap,420,base-hip+5+overlap);
  }else if(!side){
   // Both views share the same gait. Reverse projected depth when walking away.
   const view=front?1:-1,unit=front?1:.83;
@@ -2065,7 +2162,9 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
     ctx.save();
     ctx.transform(1,0,shear,stretch,x0-y0*shear,h0-y0*stretch);
     const w=j===1?width:150;
-    piece(sign<0?mid-w:mid,y0-2,w,y1-y0+3);
+    const from=outfit?Math.max(y0-2,outfit.hem-6):y0-2;
+    if(from<y1+1)piece(sign<0?mid-w:mid,from,w,y1+1-from);
+    if(outfit&&j<3)outfit.leg(sign,j===2);
     ctx.restore();
    }
   }
@@ -2074,7 +2173,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
   clip([[mid-210,0],[mid+210,0],[mid+210,shoulder+6],...contour(1),
    ...contour(-1).reverse(),[mid-210,shoulder+6]]);
   upper(split+2);ctx.restore();
-  dress('body');hair();
+  outfit?.waist();dress('body');hair();
   ctx.restore();
  }else{
   const ox=female?887:0,sy=female?16:0;
@@ -2094,7 +2193,9 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
    for(const [a,b,xa,xb,ya,yb] of [[467,610,0,knee,467+bob,ky],[610,830,knee,ankle,ky,foot]]){
     ctx.save();const shear=(xb-xa)/(b-a),height=(yb-ya)/(b-a);
     ctx.transform(1,0,shear,height,xa-a*shear,ya-a*height);
-    if(a===467){
+    if(outfit&&outfit.hem>610){
+     if(a===610)sprite(130,outfit.hem-7,165,836-outfit.hem);
+    }else if(a===467){
      // The source hand overlaps both the shorts and thigh. Reconstruct
      // that whole band with a continuous outline and tapered shadows.
      sprite(135,538,155,73);
@@ -2106,6 +2207,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
      paint('#101329',[[158,465],[276,465],[274,hem+4],[211,hem+2],[166,hem+5]]);
      paint('#222849',[[164,465],[269,465],[268,hem-2],[215,hem-4],[170,hem]]);
     }else sprite(130,609,165,227);
+    if(outfit)outfit.leg(1,a===610);
     ctx.restore();
    }
    ctx.restore();
@@ -2155,7 +2257,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
   paint('#191e3c',[[169,belt+18],[179,belt+36],[181,452],[194,470],[167,470],[161,444],[161,429]]);
   if(female)paint('#242949',[[200,251],[225,252],[237,277],[226,306],[202,287]]);
   if(female)paint('#242949',[[229,254],[237,260],[240,285],[229,285]]);
-  ctx.restore();dress('side');ctx.restore();arm(false);
+  ctx.restore();outfit?.waist();dress('side');ctx.restore();arm(false);
 
   ctx.save();ctx.translate(221-mid,bob);hair();ctx.restore();
  }
@@ -2190,7 +2292,7 @@ if(typeof window.customElements!=='undefined')customElements.define('profile-mot
   const run=now=>{
    if(!this.visible||!this.isConnected)return;
    if(now-last>=32){
-    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye);
+    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye,this.dataset.bottom,this.dataset.bottomColor);
     this.classList.add('ready');last=now;
    }
    if(!stopped)this.tick=requestAnimationFrame(run);
@@ -2208,20 +2310,22 @@ function characterSelection(){
  const model=choice?.model==='female'?'female':'male';
  const look=choice?.looks?.[model];
  return {model,hair:Object.hasOwn(hairStyles,look?.hair)?look.hair:'none',
+  bottom:Object.hasOwn(bottomStyles,look?.bottom)?look.bottom:'original',
+  bottomColor:Object.hasOwn(bottomColors,look?.bottomColor)?look.bottomColor:'denim',
   shirt:Object.hasOwn(shirtStyles,look?.shirt)?look.shirt:'base',
   dye:Object.hasOwn(shirtColors,look?.dye)?look.dye:'pine',
   color:Object.hasOwn(hairColors,look?.color)?look.color:'ebony',
   scene:characterScenes.find(([key,,wins])=>key===choice?.scene&&P.wins>=wins)||characterScenes[0]};
 }
 function chooseCharacter(key,value,control){
- const {model,scene,hair,color,shirt,dye}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor}=characterSelection();
  if(key==='model'&&!['male','female'].includes(value))return false;
  if(key==='scene'&&!characterScenes.some(([id,,wins])=>value===id&&P.wins>=wins))return false;
  const character={model,scene:scene[0],looks:{...P.profile?.character?.looks}};
- const options={hair:hairStyles,color:hairColors,shirt:shirtStyles,dye:shirtColors};
+ const options={hair:hairStyles,color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
  if(Object.hasOwn(options,key)){
   if(typeof value!=='string'||!Object.hasOwn(options[key],value))return false;
-  character.looks[model]={hair,color,shirt,dye,[key]:value};
+  character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,[key]:value};
  }else if(key==='model'||key==='scene')character[key]=value;
  else return false;
  P.profile={...P.profile,character};
@@ -2229,17 +2333,17 @@ function chooseCharacter(key,value,control){
  const panel=$('character-creator');
  if(panel){
   panel.innerHTML=characterControls(panel.dataset?.pose);
-  if(control)panel.querySelector?.('[data-option="'+value+'"]')?.focus({preventScroll:true});
+  if(control)panel.querySelector?.('[data-option="'+(key==='bottomColor'?'bottom-':'')+value+'"]')?.focus({preventScroll:true});
  }
  return true;
 }
 function characterControls(pose='idle'){
  if(!Object.hasOwn(modelDirections,pose))pose='idle';
- const {model,scene,hair,color,shirt,dye}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor}=characterSelection();
  const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
  return `<div class="character-stage" style="background-image:url('${image(scene[0])}')">
  <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
- <profile-motion data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
+ <profile-motion data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
  <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
  <div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
@@ -2251,6 +2355,10 @@ function characterControls(pose='idle'){
  <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Shirt">${Object.entries(shirtStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${shirt===id}" onclick="chooseCharacter('shirt','${id}',this)">${label}</button>`).join('')}</div>
  ${shirt==='base'?'':`<h4>Shirt color</h4>
  <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Shirt color">${Object.entries(shirtColors).map(([id,[label,,,shade]])=>`<button type="button" data-option="${id}" aria-pressed="${dye===id}" onclick="chooseCharacter('dye','${id}',this)"><span style="display:block;margin:0 auto 3px;border:1px solid #eed9ab88;border-radius:5px;height:12px;width:23px;background:${shade}"></span>${label}</button>`).join('')}</div>`}
+ <h4>Pants and shorts</h4>
+ <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Pants and shorts">${Object.entries(bottomStyles).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${bottom===id}" onclick="chooseCharacter('bottom','${id}',this)">${label}</button>`).join('')}</div>
+ ${bottom==='original'?'':`<h4>Pants and shorts color</h4>
+ <div class="model-directions" style="grid-template-columns:repeat(auto-fit,minmax(72px,1fr))" role="group" aria-label="Pants and shorts color">${Object.entries(bottomColors).map(([id,[label,,,shade]])=>`<button type="button" data-option="bottom-${id}" aria-pressed="${bottomColor===id}" onclick="chooseCharacter('bottomColor','${id}',this)"><span style="display:block;margin:0 auto 3px;border:1px solid #eed9ab88;border-radius:5px;height:12px;width:23px;background:${shade}"></span>${label}</button>`).join('')}</div>`}
  <h4>Backgrounds</h4>
  <div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${image(id)}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
 }
