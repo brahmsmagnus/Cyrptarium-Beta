@@ -241,3 +241,22 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert.equal(reload.run('characterSelection().hair'),'curls');
  console.log('PASS: eight skin tones, original default and model-specific saves');
 }
+
+{
+ const test=session(),run=test.run;
+ assert.match(run("characterControls('up','hair')"),/onclick="saveCharacter\(\)"/);
+ assert(run("chooseCharacter('hair','curls')"));
+ assert.equal(test.elements['character-save-status'].textContent,'Autosaved');
+ test.saved.delete('cryptarium-beta-standalone');
+ assert(run('saveCharacter()'));
+ assert.equal(test.elements['character-save-status'].textContent,'Character saved on this device.');
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('characterSelection().hair'),'curls');
+ run("localStorage.setItem=()=>{throw Error('storage full')}");
+ assert.equal(run('saveCharacter()'),false);
+ assert.match(test.elements['character-save-status'].textContent,/Save failed/);
+ const preview=session(null,false,null,'bigfoot');
+ assert.equal(preview.run('saveCharacter()'),false);
+ assert.match(preview.elements['character-save-status'].textContent,/preview mode/);
+ console.log('PASS: manual character save, autosave, reload, storage errors and preview mode');
+}
