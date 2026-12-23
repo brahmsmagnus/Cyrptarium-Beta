@@ -102,3 +102,21 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert.match(reload.run("characterControls('left')"),/data-hair="bob" data-color="copper"/);
  console.log('PASS: independent hairstyles and colors survive reload');
 }
+
+{
+ const test=session(),run=test.run;
+ assert.equal(run('characterSelection().shirt'),'base');
+ assert(!run("chooseCharacter('shirt','invalid')"));
+ assert(!run("chooseCharacter('dye','invalid')"));
+ assert(run("chooseCharacter('shirt','field')"));
+ assert(run("chooseCharacter('dye','wine')"));
+ assert(run("chooseCharacter('hair','tail')"));
+ assert(run("chooseCharacter('model','female')"));
+ assert.equal(run('characterSelection().shirt'),'base');
+ assert(run("chooseCharacter('shirt','stripe')"));
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('characterSelection().shirt'),'stripe');
+ assert(reload.run("chooseCharacter('model','male')"));
+ assert.match(reload.run("characterControls('up')"),/data-shirt="field" data-dye="wine" data-hair="tail"/);
+ console.log('PASS: independent shirt styles, colors and hair survive reload');
+}
