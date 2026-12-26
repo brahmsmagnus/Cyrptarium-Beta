@@ -2808,6 +2808,127 @@ const faceShapes={classic:'Original',round:'Round',square:'Square',heart:'Heart'
 // Cache only the current cut of each source sheet. Reuse the existing pose
 // transforms for the face, so the hairline and eyes never drift mid-stride.
 const faceSheets=new WeakMap();
+function faceOffsets(face,female){
+ return {
+  round:female?[6,8,6,-6]:[5,7,5,-6],
+  square:female?[1,7,12,1]:[1,6,11,0],
+  heart:female?[2,-4,-7,2]:[2,-4,-8,2],
+  long:female?[-3,-3,1,9]:[-4,-4,0,10]
+ }[face]||[0,0,0,0];
+}
+const beardStyles={none:'Clean-shaven',stubble:'Stubble',mustache:'Mustache',handlebar:'Handlebar',goatee:'Goatee',boxed:'Short boxed',full:'Full beard'};
+const beardCover=new Set(['hallow','harlequin','fool']);
+
+// Sheet-space jaw coordinates follow the same landmarks as profileFace.
+// The rear view exposes only the nape, with no hair projected onto it.
+function drawFacialHair(ctx,mid,side,face,style,color){
+ if(style==='none'||!Object.hasOwn(beardStyles,style))return;
+ const [,ink,shadow,base,light]=hairColors[Object.hasOwn(hairColors,color)?color:'ebony'];
+ const full=style==='full',boxed=style==='boxed',stubble=style==='stubble';
+ const [upper,lower,tip,length]=faceOffsets(face,false);
+ const jaw=side?156:263,chin=side?180:288,cheek=side?132:217;
+ const extension=side?Math.round(length*.75):length;
+ const knots=[[cheek,0,0],[jaw-11,upper,0],[jaw,lower,extension*.24],[chin-6,tip,extension]];
+ function path(points){
+  ctx.beginPath();
+  for(let i=0;i<points.length;i+=2){
+   let x=points[i],y=points[i+1];
+   for(let j=1;j<knots.length;j++){
+    const [a,u,v]=knots[j-1],[b,w,h]=knots[j];
+    if(y>b&&j<knots.length-1)continue;
+    const t=Math.min(1,Math.max(0,(y-a)/(b-a)));
+    const spread=u+(w-u)*t;
+    if(side)x+=Math.max(0,x-2)/82*spread*(face==='square' ? .6 : .65);
+    else x+=Math.sign(x)*Math.max(0,Math.abs(x)-16)/68*spread*1.64;
+    y+=v+(h-v)*t;
+    break;
+   }
+   ctx.lineTo(x,y);
+  }
+ }
+ function fill(c,points,width=0){
+  path(points);ctx.closePath();ctx.fillStyle=c;ctx.fill();
+  if(width){ctx.strokeStyle=ink;ctx.lineWidth=width;ctx.stroke()}
+ }
+ function strand(c,width,...points){path(points);ctx.strokeStyle=c;ctx.lineWidth=width;ctx.stroke()}
+ ctx.save();ctx.translate(mid,0);ctx.lineJoin='round';
+ if(side){
+  if(stubble||boxed||full){
+   ctx.save();
+   if(stubble)ctx.globalAlpha=.44;
+   fill(shadow,[5,123,12,124,15,139,24,150,37,158,51,159,58,157,58,168,54,176,
+    ...(full?[55,187,48,199,45,195,40,201,27,188,25,192,12,172,7,164]:[49,180,34,180,14,169,5,158]),1,142],stubble?0:3);
+   ctx.clip();
+   fill(base,[9,128,22,152,50,165,59,160,52,179,48,171,42,187,33,171,35,179,18,163]);
+   for(let i=0;i<8;i++){
+    const x=8+i*6,y=143+Math.min(19,i*5);
+    strand(i%2?ink:light,stubble?2:3,x,y,x+3,y+(stubble?4:9));
+    if(full)strand(i%2?base:ink,3,x+1,y+12,x+6,y+25);
+   }
+   ctx.restore();
+  }
+  if(style==='goatee'){
+   fill(shadow,[39,153,46,151,47,160,56,160,59,168,54,184,47,192,36,182,29,175,39,170],3);
+   fill(base,[41,162,52,166,49,182,45,176,42,181]);
+   strand(light,3,48,165,49,173);
+  }
+  if(!stubble){
+   if(full)fill(shadow,[62,145,50,143,29,153,25,165,47,153,64,155],3);
+   fill(shadow,[59,144,64,148,65,153,55,152,46,151,35,158,39,150,50,145],2.5);
+   fill(base,[59,145,62,150,53,148,41,153,49,146]);
+   strand(light,2,54,146,60,148);
+   if(style==='handlebar'){
+    fill(shadow,[47,148,36,154,29,153,27,146,24,150,25,158,33,163,42,160,50,151],2);
+    strand(base,3,29,155,34,158,44,153);
+   }
+  }else strand(shadow,3,43,150,53,147,59,148);
+ }else{
+  for(const d of [-1,1]){
+   ctx.save();ctx.scale(d,1);
+   if(full||boxed||stubble){
+    ctx.save();if(stubble)ctx.globalAlpha=.42;
+    fill(shadow,[0,270,12,268,24,260,36,244,46,218,51,210,48,246,42,262,
+     ...(full?[39,283,33,279,28,296,24,291,14,304,10,301,0,308]:[31,275,17,287,0,290])],stubble?0:3);
+    ctx.clip();
+    fill(base,[0,273,19,267,35,251,43,231,40,257,34,264,33,259,25,278,23,274,9,289,0,284]);
+    for(let i=0;i<8;i++){
+     const x=4+i*6,y=273-Math.round(x*x*.019);
+     strand(i%2?ink:light,stubble?2:3,x,y,x-3,y+(stubble?4:8));
+     if(full)strand(i%2?base:ink,3,x,y+12,x-5,y+24);
+    }
+    ctx.restore();
+   }
+   if(style==='goatee'){
+    fill(shadow,[0,269,12,268,17,256,23,253,21,277,12,290,0,298],3);
+    fill(base,[0,275,15,266,11,282,5,280,0,291]);
+    strand(light,3,11,272,7,280);
+   }
+   if(stubble){
+    ctx.globalAlpha=.55;
+    fill(shadow,[0,246,10,245,19,248,25,256,9,252,0,252]);
+    for(let x=3;x<22;x+=5)strand(ink,2,x,247+x*.18,x+2,251+x*.18);
+   }else{
+    if(full){
+     fill(shadow,[0,246,16,242,33,251,39,259,32,271,21,258,0,253],3);
+     fill(base,[6,246,13,244,28,250,34,264,23,253]);
+    }
+    fill(shadow,[0,248,6,244,16,245,24,251,29,260,16,255,6,253,0,251],2.5);
+    fill(base,[2,249,7,245,15,247,23,254,13,250,8,251]);
+    strand(light,2,6,247,13,248,17,251);
+    if(style==='handlebar'){
+     fill(shadow,[17,249,26,253,32,252,36,244,39,249,37,257,30,263,21,260,13,253],2);
+     strand(base,3,19,254,27,258,34,254);
+    }
+   }
+   ctx.restore();
+  }
+  if(full||boxed||style==='goatee'){
+   fill(base,[-9,263,9,263,6,275,0,full?296:281,-6,275]);
+   strand(light,2,-4,267,0,275);
+  }
+ }
+ ctx.restore();
+}
 function profileFace(img,face,female,front,side){
  if(face==='classic'||!Object.hasOwn(faceShapes,face))return img;
  const key=face+':'+female+':'+front+':'+side;
@@ -2825,12 +2946,7 @@ function profileFace(img,face,female,front,side){
  const chin=front?(female?302:288):side?(female?192:180):(female?172:152);
  const end=chin+(front?16:14);
  // Width changes at the cheek, jaw and chin, followed by chin length.
- const [upper,lower,tip,length]={
-  round:female?[6,8,6,-6]:[5,7,5,-6],
-  square:female?[1,7,12,1]:[1,6,11,0],
-  heart:female?[2,-4,-7,2]:[2,-4,-8,2],
-  long:female?[-3,-3,1,9]:[-4,-4,0,10]
- }[face];
+ const [upper,lower,tip,length]=faceOffsets(face,female);
  const extension=side?Math.round(length*.75):front?length:0;
  const mix=(a,b,t)=>a+(b-a)*t;
  const rows=[[cheek,0,0],[jaw-11,upper,0],[jaw,lower,extension*.24],
@@ -4256,7 +4372,7 @@ function skinPaint(hex,tone){
  const j=Math.round((r*3+g*6+b)/10)*3,p=toneRamp(tone);
  return 'rgb('+p[j]+','+p[j+1]+','+p[j+2]+')';
 }
-function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim",face="classic",shoe="bare",shoeColor="leather",skin="warm",headwear="none",facewear="none"){
+function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim",face="classic",shoe="bare",shoeColor="leather",skin="warm",headwear="none",facewear="none",beard="none"){
  const side=dir==='left'||dir==='right',front=!side&&dir!=='up';
  if(!Object.hasOwn(skinTones,skin))skin="warm";
  img=profileFace(skinSheet(img,skin),face,female,front,side);
@@ -4282,6 +4398,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
    drawProfileHair(ctx,style,color,mid,female,side,front,walk?Math.sin(t-.5):0,fitted);
    ctx.restore();
   }
+  if(!female&&(front||side)&&!beardCover.has(facewear))drawFacialHair(ctx,mid,side,face,beard,color);
   drawAccessory(ctx,facewear,mid,female,front,side,0,true);
   drawAccessory(ctx,headwear,mid,female,front,side,walk?Math.sin(t-.4):0);
  };
@@ -4580,7 +4697,7 @@ if(typeof window.customElements!=='undefined')customElements.define('profile-mot
   const run=now=>{
    if(!this.visible||!this.isConnected)return;
    if(now-last>=32){
-    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye,this.dataset.bottom,this.dataset.bottomColor,this.dataset.face,this.dataset.shoe,this.dataset.shoeColor,this.dataset.skin,this.dataset.headwear,this.dataset.facewear);
+    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye,this.dataset.bottom,this.dataset.bottomColor,this.dataset.face,this.dataset.shoe,this.dataset.shoeColor,this.dataset.skin,this.dataset.headwear,this.dataset.facewear,this.dataset.beard);
     this.classList.add('ready');last=now;
    }
    if(!stopped)this.tick=requestAnimationFrame(run);
@@ -4604,6 +4721,7 @@ function characterSelection(){
  }
  return {model,headwear:accessory('headwear','veil'),facewear:accessory('facewear','agent'),face:Object.hasOwn(faceShapes,look?.face)?look.face:'classic',
   skin:Object.hasOwn(skinTones,look?.skin)?look.skin:"warm",
+  beard:model==="male"&&Object.hasOwn(beardStyles,look?.beard)?look.beard:"none",
   hair:Object.hasOwn(modelHair[model],look?.hair)?look.hair:'none',
   shoe:Object.hasOwn(shoeStyles,look?.shoe)&&availableLook("shoe",look.shoe)?look.shoe:'bare',
   shoeColor:Object.hasOwn(shoeColors,look?.shoeColor)?look.shoeColor:'leather',
@@ -4623,20 +4741,21 @@ function saveCharacter(automatic=false){
  return saved;
 }
 function chooseCharacter(key,value,control){
- const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,beard}=characterSelection();
  if(key==='model'&&!['male','female'].includes(value))return false;
  if(key==='scene'&&!characterScenes.some(([id,,wins])=>value===id&&P.wins>=wins))return false;
  const character={model,scene:scene[0],looks:{...P.profile?.character?.looks}};
- const options={headwear:modelAccessories.headwear[model],facewear:modelAccessories.facewear[model],skin:skinTones,shoe:shoeStyles,shoeColor:shoeColors,face:faceShapes,hair:modelHair[model],color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
+ const options={...(model==='male'?{beard:beardStyles}:{}),headwear:modelAccessories.headwear[model],facewear:modelAccessories.facewear[model],skin:skinTones,shoe:shoeStyles,shoeColor:shoeColors,face:faceShapes,hair:modelHair[model],color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
  if(Object.hasOwn(options,key)){
   if(typeof value!=='string'||!Object.hasOwn(options[key],value)||!availableLook(key,value))return false;
-  character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,[key]:value};
+  character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,...(model==='male'?{beard}:{}),[key]:value};
  }else if(key==='model'||key==='scene')character[key]=value;
  else return false;
  P.profile={...P.profile,character};
  const panel=$('character-creator');
  if(panel){
-  const group=panel.dataset?.group||'face';
+  const group=visibleCreatorGroup(panel.dataset?.group,character.model)?panel.dataset.group:'face';
+  if(panel.dataset)panel.dataset.group=group;
   const motion=panel.querySelector?.('profile-motion');
   if(motion&&key!=='model'&&key!=='scene'){
    motion.dataset[key]=value;
@@ -4650,26 +4769,32 @@ function chooseCharacter(key,value,control){
 }
 const creatorGroups={
  face:['Face &amp; Skin',faceShapes,'skin',skinTones],hair:['Hair',hairStyles,'color',hairColors,'none'],
+ beard:['Facial Hair',beardStyles,'color',hairColors,'none'],
  headwear:['Headwear',sharedHats],facewear:['Facewear',sharedFrames],
  shirt:['Tops',shirtStyles,'dye',shirtColors,'base'],
  bottom:['Bottoms',bottomStyles,'bottomColor',bottomColors,'original'],
  shoe:['Shoes',shoeStyles,'shoeColor',shoeColors,'bare'],scene:['Scenes']
 };
+function visibleCreatorGroup(group,model){
+ return Object.hasOwn(creatorGroups,group)&&(group!=='beard'||model==='male');
+}
 function creatorOptions(group){
  const look=characterSelection();
+ if(!visibleCreatorGroup(group,look.model))return '';
  const [title,shared,key,palette,plain]=creatorGroups[group];
  const styles=group==='hair'?modelHair[look.model]:modelAccessories[group]?.[look.model]||shared;
  if(group==='scene'){
   return `<div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===look.scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${pixelArtUrl('assets/care/enclosures/'+id+'.webp')}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===look.scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
  }
  const colors=key&&look[group]!==plain&&!Object.hasOwn(biomeSets,look[group]);
- const paletteTitle=group==='face'?'Skin tone':title+' color';
+ const paletteTitle=group==='beard'?'Hair and beard color':group==='face'?'Skin tone':title+' color';
  return `<div class="creator-selection" aria-live="polite"><strong>${styles[look[group]]}</strong>${colors?'<span>'+(group==='face'?'Skin · ':'')+palette[look[key]][0]+'</span>':''}</div>
+ ${group==='beard'&&beardCover.has(look.facewear)?'<small>Remove your face mask to see facial hair.</small>':''}
  <div class="creator-cards" role="group" aria-label="${title} options">${Object.entries(styles).filter(([id])=>availableLook(group,id)).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${look[group]===id}" onclick="chooseCharacter('${group}','${id}',this)"><look-sample aria-hidden="true" data-group="${group}" data-id="${id}"></look-sample>${label}</button>`).join('')}</div>
  ${colors?`<div class="creator-colors" role="group" aria-label="${paletteTitle}">${Object.entries(palette).map(([id,[label,,dark,shade,light]])=>`<button type="button" data-option="${key==='skin'?'skin-':''}${id}" title="${label}" aria-label="${label}" aria-pressed="${look[key]===id}" onclick="chooseCharacter('${key}','${id}',this)"><i style="background:linear-gradient(135deg,${light} 25%,${shade} 25% 72%,${dark} 72%)"></i></button>`).join('')}</div>`:''}`;
 }
 function creatorGroup(group,button){
- if(!Object.hasOwn(creatorGroups,group))return;
+ if(!visibleCreatorGroup(group,characterSelection().model))return;
  const panel=button.closest('#character-creator');
  panel.dataset.group=group;
  for(const b of panel.querySelectorAll('[data-group-button]'))b.setAttribute('aria-pressed',String(b===button));
@@ -4694,8 +4819,8 @@ if(typeof window.customElements!=='undefined')customElements.define('look-sample
    frame.width=320;frame.height=480;tile.width=tile.height=112;
    modelFrame(frame.getContext('2d'),img,look.model==='female',side?'right':'idle',0,true,
     ['hair','headwear','facewear'].includes(group)?look.hair:'none',look.color,group==='shirt'?look.shirt:'base',look.dye,
-    group==='bottom'?look.bottom:'original',look.bottomColor,group==='face'?look.face:'classic',group==='shoe'?id:'bare',look.shoeColor,look.skin,group==='headwear'?id:'none',group==='facewear'?id:'none');
-   const [x,y,size]={headwear:[91,0,138],facewear:[104,8,112],face:[101,3,118],hair:side?[77,0,148]:['waves','braids'].includes(id)?[87,0,146]:[91,0,138],shirt:[69,88,182],bottom:[44,212,232],shoe:[93,345,130]}[group];
+    group==='bottom'?look.bottom:'original',look.bottomColor,['face','beard'].includes(group)?look.face:'classic',group==='shoe'?id:'bare',look.shoeColor,look.skin,group==='headwear'?id:'none',group==='facewear'?id:'none',look.beard);
+   const [x,y,size]={beard:[108,24,104],headwear:[91,0,138],facewear:[104,8,112],face:[101,3,118],hair:side?[77,0,148]:['waves','braids'].includes(id)?[87,0,146]:[91,0,138],shirt:[69,88,182],bottom:[44,212,232],shoe:[93,345,130]}[group];
    const ctx=tile.getContext('2d');ctx.imageSmoothingEnabled=false;
    ctx.drawImage(frame,x,y,size,size,0,0,112,112);this.replaceChildren(tile);
   };
@@ -4703,13 +4828,13 @@ if(typeof window.customElements!=='undefined')customElements.define('look-sample
  }
 });
 function characterControls(pose='idle',group='face'){
- if(!Object.hasOwn(creatorGroups,group))group='face';
+ if(!visibleCreatorGroup(group,characterSelection().model))group='face';
  if(!Object.hasOwn(modelDirections,pose))pose='idle';
- const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,beard}=characterSelection();
  const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
  return `<div class="creator-preview"><div class="character-stage" style="background-image:url('${image(scene[0])}')">
  <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
- <profile-motion data-headwear="${headwear}" data-facewear="${facewear}" data-skin="${skin}" data-shoe="${shoe}" data-shoe-color="${shoeColor}" data-face="${face}" data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
+ <profile-motion data-beard="${beard}" data-headwear="${headwear}" data-facewear="${facewear}" data-skin="${skin}" data-shoe="${shoe}" data-shoe-color="${shoeColor}" data-face="${face}" data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
  <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
  <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
@@ -4717,7 +4842,7 @@ function characterControls(pose='idle',group='face'){
   <small id="character-save-status" role="status" aria-live="polite">${GAME_PREVIEW?'Saving is off in preview mode.':storage?'Autosave on':'Storage unavailable'}</small>
  </div>
  </div><div class="creator-tools"><div class="character-pair" role="group" aria-label="Character model">${['male','female'].map(id=>`<button type="button" data-option="${id}" aria-pressed="${model===id}" onclick="chooseCharacter('model','${id}',this)">${id==='male'?'Male':'Female'}</button>`).join('')}</div>
- <div class="creator-groups" role="group" aria-label="Customize">${Object.entries(creatorGroups).map(([id,[label]])=>`<button type="button" data-group-button="${id}" aria-pressed="${id===group}" onclick="creatorGroup('${id}',this)">${label}</button>`).join('')}</div>
+ <div class="creator-groups" role="group" aria-label="Customize">${Object.entries(creatorGroups).filter(([id])=>visibleCreatorGroup(id,model)).map(([id,[label]])=>`<button type="button" data-group-button="${id}" aria-pressed="${id===group}" onclick="creatorGroup('${id}',this)">${label}</button>`).join('')}</div>
  <div class="creator-options">${creatorOptions(group)}</div></div>`;
 }
 function characterMenu(){
@@ -4913,7 +5038,7 @@ if(typeof window.customElements!=='undefined')customElements.define('biome-previ
     canvas.width=320;canvas.height=480;
     canvas.style.cssText='display:block;width:50%;max-width:146px;height:auto;aspect-ratio:2/3;image-rendering:pixelated;background:transparent;border:0;box-shadow:none';
     const look=P.profile?.character?.looks?.[female?'female':'male'];
-    modelFrame(canvas.getContext('2d'),img,female,'idle',0,true,look?.hair??(female?'braids':'quiff'),look?.color,id,'pine',id,'denim',look?.face,id,'leather',look?.skin,carnivalHats[id]||id==='veil'||(id==='survivor'&&!female)?id:'none',carnivalMasks[id]||id==='agent'||id==='hallow'?id:'none');
+    modelFrame(canvas.getContext('2d'),img,female,'idle',0,true,look?.hair??(female?'braids':'quiff'),look?.color,id,'pine',id,'denim',look?.face,id,'leather',look?.skin,carnivalHats[id]||id==='veil'||(id==='survivor'&&!female)?id:'none',carnivalMasks[id]||id==='agent'||id==='hallow'?id:'none',look?.beard);
     this.append(canvas);
    }
   };

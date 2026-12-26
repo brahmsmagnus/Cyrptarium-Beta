@@ -191,17 +191,17 @@ console.log('PASS: retired appearance removed without changing identity, team or
 
 {
  const test=session(),run=test.run;
- for(const group of ['face','hair','headwear','facewear','shirt','bottom','shoe','scene']){
+ for(const group of ['face','hair','beard','headwear','facewear','shirt','bottom','shoe','scene']){
   const html=run("characterControls('right','"+group+"')");
-  assert.equal(html.match(/data-group-button=/g).length,8);
+  assert.equal(html.match(/data-group-button=/g).length,9);
   assert(html.includes('data-group-button="'+group+'" aria-pressed="true"'));
   assert(html.includes('pose="right"'));
-  assert.equal((html.match(/<look-sample/g)||[]).length,group==='scene'?0:group==='hair'?9:['headwear','facewear'].includes(group)?6:5);
+  assert.equal((html.match(/<look-sample/g)||[]).length,group==='scene'?0:group==='hair'?9:group==='beard'?7:['headwear','facewear'].includes(group)?6:5);
  }
  assert(run("chooseCharacter('shoe','hiker')"));
  assert.match(run("creatorOptions('shoe')"),/Hiking boots/);
  assert.match(run("creatorOptions('shoe')"),/creator-colors/);
- console.log('PASS: eight creator categories, active preview and contextual palette');
+ console.log('PASS: nine male creator categories, active preview and contextual palette');
 }
 
 {
@@ -448,4 +448,23 @@ console.log('PASS: retired appearance removed without changing identity, team or
  }
  assert.equal(check("shardWallet()"),100);
  console.log('PASS: retired carnival pieces fall back safely on both models');
+}
+
+{
+ const test=session(),run=test.run;
+ assert.equal(run('characterSelection().beard'),'none');
+ assert(!run("chooseCharacter('beard','bad')"));
+ for(const id of ['stubble','mustache','handlebar','goatee','boxed','full']){
+  assert(run("chooseCharacter('beard','"+id+"')"));
+  assert(run("characterControls('left','beard')").includes('data-beard="'+id+'"'));
+ }
+ assert(run("chooseCharacter('color','copper')&&chooseCharacter('model','female')"));
+ assert(!run("chooseCharacter('beard','full')"));
+ assert(!run("characterControls('right','beard')").includes('data-group-button="beard"'));
+ assert.equal(run("characterSelection().beard"),'none');
+ assert(run("chooseCharacter('model','male')"));
+ const reload=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ assert(reload("characterSelection().beard==='full'&&characterSelection().color==='copper'"));
+ assert(reload("chooseCharacter('beard','none')"));
+ console.log('PASS: male-only facial hair, shared color, model switching, reload and removal');
 }
