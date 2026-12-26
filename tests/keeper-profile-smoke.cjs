@@ -268,16 +268,16 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("P.soulshards=14;go('Shop')");
  assert(!run("buyBiomePiece('camp','shirt')"));
  assert.equal(run("shardWallet()"),14);
- assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,43);
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,67);
  assert.match(run("shopPanel()"),/<h3>Outfits<\/h3>/);
  assert.match(run("shopPanel()"),/Camp Hollow ’84/);
  assert(!run("chooseCharacter('shirt','camp')"));
- const collection=["varsity","metal","alive","hallow","survivor","agent","blood","hunter","veil","explorer","watch","signal"];
+ const collection=["ringmaster","harlequin","oracle","puppet","fool","varsity","metal","alive","hallow","survivor","agent","blood","hunter","veil","explorer","watch","signal"];
  for(const id of collection){
   assert(run("shopPanel()").includes('data-set="'+id+'"'));
   assert(!run("chooseCharacter('shirt','"+id+"')"));
  }
- run('P.soulshards=585');
+ run('P.soulshards=810');
  assert(!run("buyBiomePiece('invalid','shirt')"));
  assert(!run("buyBiomePiece('thorn','invalid')"));
  for(const id of [...collection,'camp'])for(const slot of ['shirt','bottom','shoe']){
@@ -404,4 +404,25 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(reload("chooseCharacter('model','female')&&chooseCharacter('facewear','hallow')"));
  assert(reload("chooseCharacter('facewear','none')"));
  console.log('PASS: Summer Camp Horror shop and separate Hallow mask for both models');
+}
+
+{
+ const test=session(),run=test.run;
+ run("go('Shop');P.soulshards=360");
+ assert.equal(run("shopPanel().split('Midnight Carnival').length-1"),5);
+ assert(!run("buyBiomePiece('oracle','facewear')"));
+ for(const id of ['ringmaster','harlequin','oracle','puppet','fool']){
+  for(const slot of ['shirt','bottom','shoe','headwear','facewear']){
+   if(id==='oracle'&&slot==='facewear')continue;
+   assert(!run("chooseCharacter('"+slot+"','"+id+"')"));
+   assert(run("buyBiomePiece('"+id+"','"+slot+"')"));
+   assert(run("wearBiomePiece('"+id+"','"+slot+"')"));
+  }
+ }
+ assert.equal(run("shardWallet()"),0);
+ const check=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ assert(check("characterSelection().headwear==='fool'&&characterSelection().facewear==='fool'"));
+ assert(check("chooseCharacter('model','female')"));
+ assert(check("chooseCharacter('facewear','puppet')&&chooseCharacter('headwear','oracle')"));
+ console.log('PASS: 24 independent Midnight Carnival pieces, shared purchases and saved accessories');
 }
