@@ -468,3 +468,31 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(reload("chooseCharacter('beard','none')"));
  console.log('PASS: male-only facial hair, shared color, model switching, reload and removal');
 }
+
+{
+ const test=session(),run=test.run;
+ assert(!run("chooseCharacter('makeup','catEye')"));
+ assert(!run("chooseCharacter('lip','rose')"));
+ assert(!run("characterControls('idle','makeup')").includes('data-group-button="makeup"'));
+ assert(run("chooseCharacter('model','female')"));
+ assert.equal(run("characterSelection().makeup"),'none');
+ assert.equal(run("characterSelection().lip"),'match');
+ assert.equal(run("creatorOptions('makeup')").match(/<look-sample/g).length,7);
+ assert(!run("chooseCharacter('makeup','invalid')"));
+ assert(!run("chooseCharacter('lip','invalid')"));
+ for(const id of ['smoky','roseGold','siren','violet','gothic','catEye']){
+  assert(run("chooseCharacter('makeup','"+id+"')"));
+  assert(run("characterControls('right','makeup')").includes('data-makeup="'+id+'"'));
+ }
+ assert.match(run("creatorOptions('makeup')"),/Lip color/);
+ for(const id of ['match','nude','rose','noir','berry','ruby'])assert(run("chooseCharacter('lip','"+id+"')"));
+ assert(run("chooseCharacter('model','male')&&chooseCharacter('beard','boxed')"));
+ assert.equal(run("characterSelection().makeup"),'none');
+ const check=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ assert(check("chooseCharacter('model','female')"));
+ assert(check("characterSelection().makeup==='catEye'&&characterSelection().lip==='ruby'"));
+ assert(check("chooseCharacter('makeup','none')"));
+ assert(!check("creatorOptions('makeup')").includes('Lip color'));
+ assert(check("chooseCharacter('model','male')&&characterSelection().beard==='boxed'"));
+ console.log('PASS: female-only makeup, lip shades, removal, persistence and independent facial hair');
+}
