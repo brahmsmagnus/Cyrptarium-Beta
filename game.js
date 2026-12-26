@@ -4906,13 +4906,14 @@ function skinPaint(hex,tone){
  const j=Math.round((r*3+g*6+b)/10)*3,p=toneRamp(tone);
  return 'rgb('+p[j]+','+p[j+1]+','+p[j+2]+')';
 }
+const KEEPER_IDLE_MS=3400;
 function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim",face="classic",shoe="bare",shoeColor="leather",skin="warm",headwear="none",facewear="none",beard="none",makeup="none",lip="match"){
- const side=dir==='left'||dir==='right',front=!side&&dir!=='up';
+ const side=dir==='left'||dir==='right',front=!side&&dir!=='up'&&dir!=='idleBack';
  if(!Object.hasOwn(skinTones,skin))skin="warm";
  img=profileFace(skinSheet(img,skin),face,female,front,side);
  const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
  const base=front?1026:830,scale=(front ? .25 : .287)*(['ringmaster','harlequin','fool'].includes(headwear) ? .915 : headwear!=='none'||['hawk','quiff','buns','curls'].includes(style) ? .952 : style==='wild' ? .974 : style==='none' ? 1 : .99);
- const t=phase*2*Math.PI,walk=!still&&dir!=='idle';
+ const t=phase*2*Math.PI,walk=!still&&dir!=='idle'&&dir!=='idleBack';
  const bob=still?0:walk?6*Math.sin(t*2):0,breath=still||walk?0:Math.sin(t)*.009;
  const dress=part=>profileShirt(ctx,shirt,dye,mid,female,front,part,walk?Math.cos(t-.24):0,skin);
  const hair=()=>{
@@ -5228,7 +5229,7 @@ if(typeof window.customElements!=='undefined')customElements.define('profile-mot
    if(img!==this.turn&&!img.complete)img.addEventListener('load',()=>this.start(),{once:true});
    return;
   }
-  const stopped=habitatMotionReduced(),period=dir==='idle'?3400:(dir==='down'||dir==='up')?1120:960,begin=performance.now();
+  const stopped=habitatMotionReduced(),period=dir==='idle'?KEEPER_IDLE_MS:(dir==='down'||dir==='up')?1120:960,begin=performance.now();
   let last=-100;
   const run=now=>{
    if(!this.visible||!this.isConnected)return;
@@ -5271,6 +5272,7 @@ function characterSelection(){
   scene:characterScenes.find(([key,,wins])=>key===choice?.scene&&P.wins>=wins)||characterScenes[0]};
 }
 function saveCharacter(automatic=false){
+ if(!P.profile?.character&&!GAME_PREVIEW)P.profile={...P.profile,character:{model:'male',looks:{}}};
  const saved=save();
  const status=$('character-save-status');
  if(status)status.textContent=GAME_PREVIEW?'Saving is off in preview mode.':!saved?
@@ -6623,6 +6625,39 @@ function drawBattleStation(c){
  c.save();c.fillStyle='#09061680';c.beginPath();c.ellipse(x+w/2,y+h-5,w*.48,7,0,0,Math.PI*2);c.fill();
  c.drawImage(stationImage,x,y,w,h);c.restore();
 }
+// Share the creator's turnaround sheet and cache only the current keeper's
+// breathing poses. The two halves of the idle cycle use the same silhouettes.
+let stationKeeper;
+function drawStationKeeper(c,now,moving){
+ const character=P.profile?.character;
+ if(!character||!stationImage?.naturalWidth)return;
+ if(stationKeeper?.character!==character){
+  const file='turnaround.png';
+  let sheet=sampleSheets[file];
+  if(!sheet){
+   sheet=sampleSheets[file]=new Image();
+   sheet.src='assets/profile/'+file;
+  }
+  if(!sheet.complete)sheet.addEventListener('load',requestBattleDraw,{once:true});
+  stationKeeper={character,sheet,look:characterSelection(),frames:new Map()};
+ }
+ const {sheet,look,frames}=stationKeeper;
+ if(!sheet.complete||!sheet.naturalWidth)return;
+ const level=moving?Math.round(8*Math.sin(now*2*Math.PI/KEEPER_IDLE_MS)):0;
+ let frame=frames.get(level);
+ if(!frame){
+  frame=document.createElement('canvas');frame.width=160;frame.height=240;
+  modelFrame(frame.getContext('2d'),sheet,look.model==='female','idleBack',Math.asin(level/8)/(2*Math.PI),!moving,
+   look.hair,look.color,look.shirt,look.dye,look.bottom,look.bottomColor,look.face,look.shoe,look.shoeColor,look.skin,
+   look.headwear,look.facewear,look.beard,look.makeup,look.lip);
+  frames.set(level,frame);
+ }
+ const x=battleStation.x+battleStation.w/2,y=battleStation.y+11;
+ c.save();c.fillStyle='#100c2377';c.beginPath();c.ellipse(x,y,10,2.5,0,0,Math.PI*2);c.fill();
+ // The creator anchors the soles at (80,234) in its 160 × 240 frame.
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.drawImage(frame,x-16,y-47,32,48);c.restore();
+}
 function sceneGround(c,now){
  const palette=fabledEvent()?['#202b39','#53616c','#d6eaff']:ARENA_PALETTES[area]||ARENA_PALETTES[0],im=readyBattleArena();
  // Resample the high-resolution environment only when rebuilding the static canvas.
@@ -6961,6 +6996,7 @@ function draw(now=performance.now()){
     drawConditionAura(c,u,entry.marker,entry.layout,now,moving);
     c.restore();
   }
+  drawStationKeeper(c,now,moving);
   paintActorLab(now,moving);
   atmosphere(c,now,true);
   // Effects sit above creatures but never cover their health indicators.
