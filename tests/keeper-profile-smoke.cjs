@@ -268,16 +268,16 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("P.soulshards=14;go('Shop')");
  assert(!run("buyBiomePiece('camp','shirt')"));
  assert.equal(run("shardWallet()"),14);
- assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,62);
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,91);
  assert.match(run("shopPanel()"),/<h3>Outfits<\/h3>/);
  assert.match(run("shopPanel()"),/Camp Hollow ’84/);
  assert(!run("chooseCharacter('shirt','camp')"));
- const collection=["ringmaster","harlequin","oracle","fool","varsity","metal","alive","hallow","survivor","agent","blood","hunter","veil","explorer","watch","signal"];
+ const collection=["miami","vixen","aerobic","racer","goth","nocturne","beach","mall","ringmaster","harlequin","oracle","fool","varsity","metal","alive","hallow","survivor","agent","blood","hunter","veil","explorer","watch","signal"];
  for(const id of collection){
   assert(run("shopPanel()").includes('data-set="'+id+'"'));
   assert(!run("chooseCharacter('shirt','"+id+"')"));
  }
- run('P.soulshards=765');
+ run('P.soulshards=1125');
  assert(!run("buyBiomePiece('invalid','shirt')"));
  assert(!run("buyBiomePiece('thorn','invalid')"));
  for(const id of [...collection,'camp'])for(const slot of ['shirt','bottom','shoe']){
@@ -495,4 +495,27 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(!check("creatorOptions('makeup')").includes('Lip color'));
  assert(check("chooseCharacter('model','male')&&characterSelection().beard==='boxed'"));
  console.log('PASS: female-only makeup, lip shades, removal, persistence and independent facial hair');
+}
+
+{
+ const test=session(),run=test.run;
+ run("go('Shop');P.soulshards=435");
+ assert.equal(run("shopPanel().split('Nightlife ’89').length-1"),8);
+ for(const id of ['miami','vixen','aerobic','racer','goth','nocturne','beach','mall']){
+  const parts=['shirt','bottom','shoe'];
+  if(['mall','aerobic'].includes(id))parts.push('headwear');
+  if(['miami','nocturne','beach'].includes(id))parts.push('facewear');
+  for(const part of parts){
+   const args="('"+id+"','"+part+"')";
+   assert(!run('ownsBiomePiece'+args));
+   assert(run('buyBiomePiece'+args));
+   assert(run('wearBiomePiece'+args));
+   assert(!run('buyBiomePiece'+args));
+  }
+ }
+ assert.equal(run('shardWallet()'),0);
+ const check=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ assert(check("characterSelection().headwear==='mall'&&characterSelection().facewear==='beach'"));
+ assert(check("chooseCharacter('model','female')&&chooseCharacter('headwear','mall')&&chooseCharacter('facewear','miami')"));
+ console.log('PASS: Nightlife ’89 purchases, separate accessories and shared wardrobe after reload');
 }
