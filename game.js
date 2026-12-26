@@ -4907,12 +4907,13 @@ function skinPaint(hex,tone){
  return 'rgb('+p[j]+','+p[j+1]+','+p[j+2]+')';
 }
 const KEEPER_IDLE_MS=3400;
+function keeperFit(style,headwear){return (['ringmaster','harlequin','fool'].includes(headwear) ? .915 : headwear!=='none'||['hawk','quiff','buns','curls'].includes(style) ? .952 : style==='wild' ? .974 : style==='none' ? 1 : .99)}
 function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim",face="classic",shoe="bare",shoeColor="leather",skin="warm",headwear="none",facewear="none",beard="none",makeup="none",lip="match"){
  const side=dir==='left'||dir==='right',front=!side&&dir!=='up'&&dir!=='idleBack';
  if(!Object.hasOwn(skinTones,skin))skin="warm";
  img=profileFace(skinSheet(img,skin),face,female,front,side);
  const mid=front?(female?956:374):side?(female?1108:221):(female?1550:665);
- const base=front?1026:830,scale=(front ? .25 : .287)*(['ringmaster','harlequin','fool'].includes(headwear) ? .915 : headwear!=='none'||['hawk','quiff','buns','curls'].includes(style) ? .952 : style==='wild' ? .974 : style==='none' ? 1 : .99);
+ const base=front?1026:830,scale=(front ? .25 : .287)*keeperFit(style,headwear);
  const t=phase*2*Math.PI,walk=!still&&dir!=='idle'&&dir!=='idleBack';
  const bob=still?0:walk?6*Math.sin(t*2):0,breath=still||walk?0:Math.sin(t)*.009;
  const dress=part=>profileShirt(ctx,shirt,dye,mid,female,front,part,walk?Math.cos(t-.24):0,skin);
@@ -5664,7 +5665,7 @@ function validFormation(list=P.team){
 function formationReject(message){formationMessage=message;const el=$('formation-instruction');if(el)el.textContent=message;return false}
 const formationName=i=>P.owned[i]?.nick||D[i]?.name||'Creature';
 function formationInstruction(){
- if(!formationPicked)return formationMessage||'Tap a creature or select a bench card.';
+ if(!formationPicked)return formationMessage||'Tap a creature or select a bench card.'+(P.profile?.character&&!motionReduced()?' Tap your keeper to cheer.':'');
  const name=formationName(selected),deployed=formationMember(selected);
  return deployed?name+' selected. Tap an empty marker to move, or another creature to swap.'+(isFabled(selected)?' Needs two adjacent hexes.':'')
   :teamSlots()+slotCost(selected)>cap()?name+' selected. Tap a deployed creature to replace it, or bench another creature to free slots.'
@@ -5773,6 +5774,10 @@ function formationTarget(x,y){
 function place(e){
  if(tab!=='Hunt')return;
  const b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)*BOARD_W/b.width,y=(e.clientY-b.top)*BOARD_H/b.height;
+ const station=battleStation;
+ if(P.profile?.character&&x>=station.x&&x<=station.x+station.w&&y>=station.y-34&&y<=station.y+station.h&&!cellAt(x,y)){
+  cheerKeeper();return;
+ }
  const item=relicTargetAt(x,y,b.width,b.height);if(item){inspectBattleRelic(units.indexOf(item.u));return;}
  if(!formationEditable())return;
  const p=formationTarget(x,y);
@@ -6627,7 +6632,50 @@ function drawBattleStation(c){
 }
 // Share the creator's turnaround sheet and cache only the current keeper's
 // breathing poses. The two halves of the idle cycle use the same silhouettes.
-let stationKeeper;
+let stationKeeper,keeperCheerAt=-Infinity;
+const CHEER_MS=1360;
+function cheerKeeper(){
+ if(!P.profile?.character||motionReduced()||phase==='loss')return;
+ keeperCheerAt=performance.now();requestBattleDraw();
+}
+// Keep the creator's shirt, cuffs and wraps on the moving limbs.
+// Coordinates are in the 160 × 240 back view before hat/hair scaling.
+function drawKeeperCheer(c,frame,look,q){
+ const female=look.model==='female',fit=keeperFit(look.hair,look.headwear);
+ const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
+ const lift=smooth(q/.24)*(1-smooth((q-.72)/.28));
+ const pump=Math.sin(Math.PI*clamp((q-.25)/.40,0,1))**2;
+ const shoulder=female?21:26,top=female?56:49,elbow=female?98:94;
+ const edge=female?[[17,56],[17,84],[19,93],[23,103],[27,119],[27,145]]:
+  [[21,49],[21,82],[24,91],[28,101],[31,117],[29,144]];
+ const paint=()=>c.drawImage(frame,-80/fit,234-234/fit,160/fit,240/fit);
+ // Clear the resting forearm outline independently of the sleeve cut.
+ const bodyEdge=female?[[17,56],[17,83],[15,94],[19,104],[23,115],[27,125],[27,145]]:
+  [[21,49],[21,82],[20,94],[22,106],[26,116],[29,124],[29,144]];
+ function armPath(s,path=edge){
+  c.moveTo(s*80,top);
+  for(const [x,y] of path)c.lineTo(s*x,y);
+  c.lineTo(s*80,edge.at(-1)[1]);c.closePath();
+ }
+ c.translate(0,234);c.scale(fit,fit);c.translate(0,-234);
+ c.save();c.beginPath();c.rect(-80/fit,-32,160/fit,275);
+ armPath(-1,bodyEdge);armPath(1,bodyEdge);c.clip('evenodd');paint();c.restore();
+ for(const s of [-1,1]){
+  c.save();c.translate(s*shoulder,top+15);
+  c.rotate(-s*lift*(2.16-.57*pump));c.translate(-s*shoulder,-top-15);
+  for(const lower of [false,true]){
+   c.save();
+   if(lower){
+    const joint=s*(female?28:35);
+    c.translate(joint,elbow);c.rotate(-s*lift*(.74+.46*pump));c.translate(-joint,-elbow);
+   }
+   c.beginPath();armPath(s);c.clip();
+   c.beginPath();c.rect(-80,lower?elbow-4:0,160,lower?80:elbow+4);c.clip();
+   paint();c.restore();
+  }
+  c.restore();
+ }
+}
 function drawStationKeeper(c,now,moving){
  const character=P.profile?.character;
  if(!character||!stationImage?.naturalWidth)return;
@@ -6643,7 +6691,8 @@ function drawStationKeeper(c,now,moving){
  }
  const {sheet,look,frames}=stationKeeper;
  if(!sheet.complete||!sheet.naturalWidth)return;
- const level=moving?Math.round(8*Math.sin(now*2*Math.PI/KEEPER_IDLE_MS)):0;
+ const cheer=(now-keeperCheerAt)/CHEER_MS,cheering=moving&&cheer>=0&&cheer<1;
+ const level=moving&&!cheering?Math.round(8*Math.sin(now*2*Math.PI/KEEPER_IDLE_MS)):0;
  let frame=frames.get(level);
  if(!frame){
   frame=document.createElement('canvas');frame.width=160;frame.height=240;
@@ -6656,7 +6705,10 @@ function drawStationKeeper(c,now,moving){
  c.save();c.fillStyle='#100c2377';c.beginPath();c.ellipse(x,y,10,2.5,0,0,Math.PI*2);c.fill();
  // The creator anchors the soles at (80,234) in its 160 × 240 frame.
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- c.drawImage(frame,x-16,y-47,32,48);c.restore();
+ if(cheering){
+  c.translate(x,y-47);c.scale(.2,.2);drawKeeperCheer(c,frame,look,cheer);
+ }else c.drawImage(frame,x-16,y-47,32,48);
+ c.restore();
 }
 function sceneGround(c,now){
  const palette=fabledEvent()?['#202b39','#53616c','#d6eaff']:ARENA_PALETTES[area]||ARENA_PALETTES[0],im=readyBattleArena();
@@ -7038,6 +7090,7 @@ function relocateStationOccupant(){
  if(dest){member.r=dest.r;member.c=dest.c}
 }
 function setup(rollWeather=true){
+ keeperCheerAt=-Infinity;
  relocateStationOccupant();
  stopBattleSounds();fieldRelicTargets.length=0;fx.length=0;floaters.length=0;if(fabledEvent()){area=0;replay=true;endless=false;weather=2;units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),make(WENDIGO_ID,2,2,1,true)];applySynergies(units);return;}const run=realmActive(),enc=realmEncounter(),field=fieldEncounter();if(run){area=run.region;replay=true;endless=false;}else if(field){area=field.region;replay=true;endless=false;}if(enc)weather=enc.weather;else if(field)weather=field.weather;else if(rollWeather)weather=Math.floor(Math.random()*climates.length);let a=regions[area][1],k=(P.stage-1)%a.length,ids=Array.from({length:Math.min(cap(),a.length)},(_,j)=>a[(k+j)%a.length]);if(enc)ids=enc.ids.slice();else if(field)ids=field.ids.slice();else if(endless)ids=Array.from({length:Math.min(cap(),6)},(_,j)=>(P.depth*7+j*11)%BASE_COUNT);if(!enc&&boss())ids=[regions[area][2],...ids.filter(i=>i!==regions[area][2])].slice(0,cap());units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),...ids.map((i,k)=>make(i,1+Math.floor(k/3),1+(k%3)*2,1,boss()&&k===0))];applySynergies(units);if(enc&&run.boon)for(const u of units.filter(u=>!u.team))mana(u,12)}
 function status(u,key){const v=u.conditions[key];return v&&round<=v.until?v:null}
@@ -7154,6 +7207,7 @@ function battleSnapshot(win,base=0,endlessBonus=0,growth=[]){
 function finish(win){
  clearInterval(timer);if(phase!=='fight')return;phase=win?'win':'loss';
  if(win){
+  cheerKeeper();
   daily();P.wins++;P.daily.wins++;const enc=realmEncounter(),run=realmActive(),reward=huntRewards(enc);
   const report=battleSnapshot(true,reward.base,reward.endlessBonus,[]);report.xp=reward.xp;report.bond=reward.bond;report.shards=reward.shards;P.money+=report.total;awardShards(reward.shards);
   P.team.forEach(f=>{const o=P.owned[f.i],from=o.l,bond=bondOf(o);xp(f.i,reward.xp);gainBond(o,reward.bond);report.growth.push({i:f.i,before:from,after:o.l,xp:reward.xp,bond:bondOf(o)-bond})});
@@ -7162,7 +7216,7 @@ function finish(win){
   const fieldProgress=fieldVictoryRecord(report,enemies);if(fieldProgress)report.fieldProgress=fieldProgress;
   const foodDrop=grantBattleFood(enemies.map(u=>u.i),report,enc);if(foodDrop)report.foodDrop=foodDrop;
   P.pending={ids:enemies.map(u=>u.i),replay,area,result:null,capture:Object.fromEntries(enemies.map(u=>[u.i,captureInfo(u)])),variants:Object.fromEntries(enemies.map(u=>[u.i,variantOf(u)])),report,...(fabledEvent()?{fabled:true}:enc&&run?{realmRun:run.id,realmStep:run.step}:fieldEncounter()?{fieldId:fieldEncounter().id}:{})};delete P.defeatReport;choice=P.pending.ids[0];seal=0;
- }else{P.defeatReport=battleSnapshot(false)}
+ }else{keeperCheerAt=-Infinity;P.defeatReport=battleSnapshot(false)}
  save();showBattleResult()
 }
 function resultAchievementLink(){const n=readyAchievements().length;return n?`<button class="result-achievement-link" onclick="go('Achievements')">♜ Achievements · ${n} reward${n===1?'':'s'} ready</button>`:''}
@@ -7187,7 +7241,8 @@ function showBattleResult(){
  const now=performance.now(),resultPhase=phase,pending=P.pending;
  let end=now+180;
  for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits])if(list?.length){const last=list.at(-1);end=Math.max(end,last.at+last.duration)}if(u.visualDeathAt!=null)end=Math.max(end,u.visualDeathAt+actorDeathSpan(u))}
- for(const f of fx)end=Math.max(end,f.at+f.duration);for(const u of units)for(const e of u.visualHealth||[])end=Math.max(end,e.at+e.duration);const wait=clamp(end-now,180,units.some(u=>hasActorAnimation(u)&&u.visualDeathAt!=null)?1550:1100);updateCombatHud();ensureAnimation();
+ for(const f of fx)end=Math.max(end,f.at+f.duration);for(const u of units)for(const e of u.visualHealth||[])end=Math.max(end,e.at+e.duration);const settle=clamp(end-now,180,units.some(u=>hasActorAnimation(u)&&u.visualDeathAt!=null)?1550:1100);
+ const wait=phase==='win'?Math.max(settle,keeperCheerAt+CHEER_MS-now):settle;updateCombatHud();ensureAnimation();
  setTimeout(()=>{if(tab==='Hunt'&&phase===resultPhase&&P.pending===pending&&$('board')===board){render();window.scrollTo?.({top:0,behavior:'instant'})}},wait);
 }
 
