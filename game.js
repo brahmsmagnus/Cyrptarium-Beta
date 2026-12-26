@@ -2017,7 +2017,7 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
  if(id==='base'||!Object.hasOwn(shirtStyles,id))return;
  const camp=id==='camp',costume=outfitCollection[id],set=camp||costume?null:biomeSets[id];
  const [,ink,shade,cloth,lit]=camp?(female?['Cream','#361e2a','#c9a993','#f8e7c7','#fff8e1']:['Navy','#110f20','#1b2041','#30396a','#596498']):costume?outfitPalette(id,female,0):set?.shirt||shirtColors[Object.hasOwn(shirtColors,dye)?dye:'pine'];
- const tank=id==='tank'||id==='metal'||(id==='alive'&&female)||id==='survivor'||(camp&&!female),field=id==='field',ring=id==='stripe',trim=camp?'#c42b41':ring?'#ffe2ac':shade;
+ const tank=(female&&['vixen','goth','nocturne','aerobic'].includes(id))||id==='tank'||id==='metal'||(id==='alive'&&female)||id==='survivor'||(camp&&!female),field=id==='field',ring=id==='stripe',trim=camp?'#c42b41':ring?'#ffe2ac':shade;
  const poly=(c,p,line=0)=>{
   ctx.beginPath();
   for(let i=0;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);
@@ -2045,7 +2045,12 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
     poly('#ffad59',[-15,37,-12,27,1,25,10,35,5,43,-12,43]);
     poly('#272338',[-11,43,-3,29,4,43,10,47,-16,47]);
    }
-   if(carnivalOutfits[id]){
+   if(nightlife[id]){
+    const [,,,,,,,a,b]=nightlife[id];
+    poly(a,[-43,64,38,57,39,64,-42,72]);
+    poly(b,[-41,75,36,68,36,82,-40,89]);
+    nightMark(ctx,poly,id,0,34,23);
+   }else if(carnivalOutfits[id]){
     const [,,dark,,highlight]=outfitPalette(id,female,0);
     poly(dark,[-43,72,35,64,36,82,-42,89]);
     for(let k=-36;k<36;k+=12)poly(id==='ringmaster'?'#ebbd57':highlight,[k,70,k+7,69,k+8,87,k+2,91],2);
@@ -2055,7 +2060,7 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
     poly('#f7e1b9',[-44,81,-47,43,-39,19,-26,6,0,-4,22,3,38,20,42,50,37,84,0,90],4);
     for(const y of [62,76])poly(cloth,[-43,y,37,y-6,37,y+2,-43,y+8]);
    }
-   if(costume){
+   if(costume&&!nightlife[id]){
     poly(costume[7],[-41,75,36,67,36,72,-41,81]);
     outfitMark(ctx,poly,id,-2,40,22);
    }
@@ -2096,7 +2101,16 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
    poly(accent,[231,b-29,244,b-27,244,b-14,231,b-15]);
    poly(shade,[236,y+12,278,275,251,333,239,327,263,273]);
    poly(accent,[247,y+30,269,272,258,303,264,271]);
-   if(carnivalOutfits[id])carnivalTrim(ctx,poly,id,female,front,true);
+   if(nightlife[id]){
+    const bottomLine=b-32,accentInk=nightlife[id][8],a=nightlife[id][7];
+    if(id==='beach'||id==='mall'||id==='racer')nightMark(ctx,poly,id,242,282,23);
+    if(female){
+     poly(shade,[236,319,264,323,245,344,235,390,173,378,184,331]);
+     poly(a,[204,312,252,326,277,311,255,333,216,325]);
+     for(let x=189;x<=230;x+=18)poly(lit,[x,335,x+5,335,x+4,380,x-1,380]);
+    }
+    poly(accentInk,[171,bottomLine,253,bottomLine+6,253,bottomLine+13,168,bottomLine+9]);
+   }else if(carnivalOutfits[id])carnivalTrim(ctx,poly,id,female,front,true);
    else if(id==='varsity'){
     poly('#ffedc9',[158,235,178,212,192,221,202,304,169,320]);
     for(const z of [268,284])poly(cloth,[158,z,208,z-5,208,z+4,160,z+9]);
@@ -2574,10 +2588,10 @@ const bottomColors={denim:['Denim','#10192d','#203659','#345886','#668fb7'],...s
 function lowerOutfit(ctx,mid,female,front,side,id,color,sway=0){
  const camp=id==='camp',costume=outfitCollection[id],set=camp||costume?null:biomeSets[id];
  const [,ink,shade,fabric,lit]=camp?(female?['Cherry','#391324','#971c32','#db3342','#ff7364']:['Washed denim','#151929','#35506c','#6187a1','#aac3c7']):costume?outfitPalette(id,female,1):set?.bottom||bottomColors[Object.hasOwn(bottomColors,color)?color:'denim'];
- const cargo=id==='cargo'||id==='hunter'||id==='explorer',sport=id==='sport'||(camp&&female),short=(female&&['metal','varsity','survivor'].includes(id))||camp||sport||id==='cuffed'||(id==='explorer'&&female);
+ const cargo=id==='cargo'||id==='hunter'||id==='explorer',sport=id==='sport'||(camp&&female),short=id==='beach'||(id==='aerobic'&&!female)||(female&&['miami','vixen'].includes(id))||(female&&['metal','varsity','survivor'].includes(id))||camp||sport||id==='cuffed'||(id==='explorer'&&female);
  const top=side?467:front?(female?604:632):(female?465:487);
  const knee=front?782:side?610:618;
- const hem=short?top+Math.round((knee-top)*(id==='varsity' ? .47:id==='metal' ? .42:id==='survivor' ? .5:camp?(female ? .41:.54):sport?(female ? .39:.53):.77)):front?945:765;
+ const hem=short?top+Math.round((knee-top)*(nightlife[id]?(female ? .43:.55):id==='varsity' ? .47:id==='metal' ? .42:id==='survivor' ? .5:camp?(female ? .41:.54):sport?(female ? .39:.53):.77)):front?945:765;
  const width=side?(female?111:115):front?(female?101:110):(female?90:94);
  const belt=front?(female?556:539):(female?394:382);
  const poly=(fill,p,line=0)=>{
@@ -2639,6 +2653,7 @@ function lowerOutfit(ctx,mid,female,front,side,id,color,sway=0){
    poly('#eac17c',[-5,6,5,6,5,14,-5,14]);
    if(sport)poly(trim,[-2,14,-15,34,-8,35,0,19,9,40,14,37,3,14]);
   }
+  if(female&&(id==='goth'||id==='nocturne'))nightSkirt(ctx,poly,id,width,side,h,sway);
   if(female&&['oracle','fool'].includes(id))carnivalSkirt(ctx,poly,id,width,side,h,sway);
   if(female&&id==='varsity'){
    // The pleated shell follows the hips above a pair of fitted shorts.
@@ -2659,7 +2674,7 @@ function lowerOutfit(ctx,mid,female,front,side,id,color,sway=0){
  // Draw the same garment through the thigh and shin transforms, with a
  // narrow overlap at their shared knee. Keep the source foot below the cuff.
  function leg(sign,lower=false){
-  if(female&&id==='metal'){
+  if(female&&(id==='metal'||id==='vixen')){
    // Use the same thigh and shin transforms as the base sprite. Draw the
    // mesh only over existing pixels, before the shorts and boots.
    ctx.save();ctx.translate(side?151:mid,0);ctx.scale(sign,1);
@@ -3065,6 +3080,11 @@ const shoeColors={leather:['Leather','#231720','#512e2a','#945337','#d48b52'],..
 // Shop pieces use the existing shirt, bottom and shoe slots. Each palette
 // lists outline, shadow, fabric and highlight for the two cuts.
 const costumePalettes={
+ peony:['Bubblegum','#35142f','#a74e79','#f38caa','#ffd1c5'],
+ pearl:['Pearl','#30253c','#968fa5','#efe8da','#fffcee'],
+ pool:['Lagoon blue','#10223e','#126585','#26b8c4','#75f3d7'],
+ sunset:['Papaya','#391528','#ae343b','#fa7950','#ffd275'],
+ faded:['Stonewash','#18203c','#41557b','#6895bb','#b8e4e9'],
  rose:['Rose','#301528','#923b52','#dd7587','#ffb7a4'],
  lagoon:['Lagoon','#102027','#145055','#258b88','#75cdb9'],
  earth:['Earth','#26171a','#5b382c','#96653f','#d9a468'],
@@ -3101,7 +3121,20 @@ const carnivalOutfits={
 };
 const carnivalHats={ringmaster:'Ringmaster hat',harlequin:'Bell cap',oracle:'Jeweled scarf',fool:'Party hat'};
 const carnivalMasks={ringmaster:'Gilt domino',harlequin:'Split mask',fool:'Painted grin'};
+const nightlife={
+ miami:['Miami Vice','Pastel tailoring, sea-glass silk and sunset lenses for a stakeout on the strip.','Ocean Drive blazer','Marina shorts / slacks','Gold-bit loafers','peony pearl pearl','pearl pearl earth','#ffcd74','#39dacf'],
+ vixen:['Video Vixen','Silver rivets catch the stage lights. The encore starts at midnight.','Studded bustier / biker jacket','Fishnets / torn jeans','Studded boots','black faded black','coal denim coal','#d4def9','#fa3765'],
+ aerobic:['Neon Fitness','A pulse of electric lime and hot pink from the all-night aerobics studio.','Flash leotard / cutoff','Leggings / running shorts','Pulse trainers','pool lilac pearl','lilac night pool','#eaff63','#ff4096'],
+ racer:['Midnight Racer','Team 89. Checkered leather, split stripes and a patch for every lost race.','Pit lane jacket','Race leathers / jeans','Grid boots','red black red','blue faded night','#ffda54','#fff2d7'],
+ goth:['Underground Goth','Black lace, pewter chains and a silver cross from the club below the cathedral.','Lace corset / poet shirt','Tiered lace / leather','Buckle platforms','night coal black','black night black','#d2c6ef','#ad60ce'],
+ nocturne:['The Vampire Next Door','Velvet, oxblood satin and a ruby that never shows up in mirrors.','Velvet bodice / night jacket','Velvet skirt / trousers','Oxblood boots','wine wine wine','black coal wine','#ffce84','#ff2749'],
+ beach:['Beach After Dark','Hibiscus flowers and a tangerine sunset on the wrong side of the lifeguard rope.','Hibiscus shirt','Cutoffs / swim trunks','Boardwalk slip-ons','pool faded pearl','sunset teal cream','#fff8bb','#ff657c'],
+ mall:['Mall Rat','Acid wash, pastel knits and a last handful of tokens for the arcade.','Slouch knit / windbreaker','Acid-wash jeans','Arcade high-tops','peony faded lilac','pool denim pearl','#ffdc70','#ff4996']
+};
+const nightHats={aerobic:'Pulse sweatband',mall:'Arcade bow / cap'};
+const nightFrames={miami:'Sunset aviators',nocturne:'Ruby rounds',beach:'Boardwalk shades'};
 const outfitCollection={
+ ...nightlife,
  ...carnivalOutfits,
  ...summerOutfits,
  survivor:['Final Survivor','A torn trail tank and leather rig or a charcoal singlet and bandolier. One last trek out.','Survivor tank','Trail shorts / fatigues','Scuffed combat boots','lagoon earth leather','coal fatigue black','#f6d3a2','#dc4a39'],
@@ -3118,10 +3151,338 @@ function outfitPalette(id,female,slot){
 }
 for(const [id,[name,lore,shirt,bottom,shoe,,,metal,gem]] of Object.entries(outfitCollection)){
  shirtStyles[id]=shirt;bottomStyles[id]=bottom;shoeStyles[id]=shoe;
- biomeSets[id]={name,lore,place:carnivalOutfits[id]?'Midnight Carnival':summerOutfits[id]?'Summer Camp Horror':'After dark collection',shirt:outfitPalette(id,true,0),metal,gem};
+ biomeSets[id]={name,lore,place:nightlife[id]?'Nightlife ’89':carnivalOutfits[id]?'Midnight Carnival':summerOutfits[id]?'Summer Camp Horror':'After dark collection',shirt:outfitPalette(id,true,0),metal,gem};
 }
 // Shapes are clipped by the torso pattern. Keep the light on the satin
 // separate from the darker fitted panels and the waist boning.
+function nightMark(ctx,p,id,x,y,size){
+ const [,,,,,,,a,b]=nightlife[id],ink='#191228';
+ ctx.save();ctx.translate(x,y);ctx.scale(size/20,size/20);
+ if(id==='beach'){
+  for(let j=0;j<5;j++){
+   p(j%2?'#ff8780':'#ff375b',[0,0,-12,-13,-8,-21,5,-23,10,-13],1.4);
+   ctx.rotate(Math.PI*.4);
+  }
+  p(a,[-7,-3,2,-8,7,3,-2,8]);
+ }else if(id==='racer'){
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++){
+   const u=i*10-20,v=j*10-15;
+   p((i+j)%2?ink:b,[u,v,u+10,v,u+10,v+10,u,v+10]);
+  }
+ }else if(id==='goth'){
+  p(a,[-4,-21,4,-21,4,-8,14,-8,14,-1,4,-1,4,13,0,22,-4,13,-4,-1,-14,-1,-14,-8,-4,-8],2);
+  p(b,[0,-9,5,-4,0,2,-5,-4]);
+ }else if(id==='nocturne'){
+  p('#170d22',[-23,-13,-10,-9,0,1,11,-9,23,-13,18,5,12,1,0,18,-12,1,-19,5],2);
+  p(a,[0,-13,9,0,0,15,-9,0]);p(b,[0,-7,4,0,0,8,-4,0]);
+ }else if(id==='miami'){
+  p(a,[-18,5,-20,-6,-12,-16,1,-19,13,-15,20,-6,19,5]);
+  for(const k of [3,10,17])p(b,[-21,k,21,k,17,k+4,-17,k+4]);
+ }else{
+  p(b,[-5,-20,14,-20,1,-3,17,-5,-11,21,-4,4,-17,7],2);
+  p(a,[-2,-18,10,-18,-4,-1,-10,1]);
+ }
+ ctx.restore();
+}
+function nightTop(ctx,p,id,female,front,mirror,rect,belt){
+ const [,ink,shade,c,lit]=outfitPalette(id,female,0);
+ const [,,,,,,,a,b]=nightlife[id],black='#170f21',white='#fff5db';
+ const mark=(x,y,r)=>nightMark(ctx,p,id,x,y,r);
+ const stud=(x,y,r,col=a)=>p(col,[x-r,y,x,y-r,x+r,y,x,y+r],2);
+ const jacket=(lining,lapel,trim)=>{
+  if(front)p(lining,[-51,-3,0,34,51,-3,36,126,65,235,-65,235,-36,126],3);
+  mirror(()=>{
+   if(front){
+    p(lapel,[44,-3,87,22,59,46,79,55,13,180,44,63],4);
+    p(trim,[73,56,78,57,16,175,38,109]);
+    p(lit,[50,2,81,21,62,20]);
+    p(trim,[36,183,81,157,81,166,39,190]);
+   }else p(shade,[18,23,93,8,121,65,77,39,2,57]);
+  });
+ };
+ const panel=(main,edge)=>{
+  rect(shade,-95,117,190,123);
+  mirror(()=>{
+   p(main,[0,86,22,58,61,53,84,67,96,103,82,132,43,145,15,139,0,126],4);
+   p(lit,[8,91,25,66,58,60,73,72,41,68,25,77]);
+   p(edge,[0,84,25,54,60,50,85,64,91,77,63,59,30,61,0,95]);
+   p(edge,[0,125,25,138,56,139,87,122,74,139,42,149,16,142]);
+   for(const u of [20,47])p(main,[u,149,u+9,146,u,187,u+7,230,u,230,u-6,191]);
+  });
+ };
+ if(id==='miami'){
+  jacket(female?white:b,female?'#ffb5bb':white,'#9d7596');
+  if(front){
+   rect(b,39,80,45,7,2);p(white,[44,78,50,67,58,75,69,66,77,78]);
+   p(a,[-30,22,0,62,27,24,0,71],2);stud(0,71,8);
+   for(const y of [162,193])stud(20,y,6);
+   if(female)rect(b,-47,199,94,17,2);
+  }else{
+   p(lit,[-72,38,0,56,72,38,0,64]);rect(shade,-3,59,6,149);
+   if(female)mark(0,101,39);
+  }
+  rect(shade,-112,228,224,9);
+ }else if(id==='vixen'){
+  if(female&&front)panel('#34233e',a);
+  else if(!female)jacket('#2a1425',black,a);
+  mirror(()=>{
+   for(let j=0;j<6;j++)stud(46+j*10,11+j*5,5);
+   if(female)for(let j=0;j<4;j++)stud(22+j*13,137-(j-1)**2*2,4);
+  });
+  if(front&&female){
+   for(let i=0;i<5;i++)p(b,[-17,147+i*14,17,159+i*14,17,165+i*14,-17,153+i*14]);
+   stud(0,96,9,b);
+  }else{
+   mark(0,97,front?30:50);
+   for(let j=0;j<9;j++)stud(-48+j*12,148+25*Math.sin(j*.39),4);
+  }
+  belt(218,black);
+ }else if(id==='aerobic'){
+  mirror(d=>{
+   p(d===1?b:'#6339a6',[0,123,151,23,161,97,0,177]);
+   p(a,[0,116,154,15,155,27,0,131]);
+   p('#28e0cb',[0,181,98,125,113,150,0,203]);
+  });
+  mark(0,front?90:80,female?28:40);
+  if(female)mirror(()=>p(b,[0,218,82,187,93,224,0,264]));
+  else{rect(shade,-105,208,210,48);rect(a,-110,214,220,6)}
+ }else if(id==='racer'){
+  mirror(d=>{
+   p(black,[47,0,91,10,61,119,88,235,57,244,35,106]);
+   p(d===1?a:b,[85,8,112,13,69,114,87,213,59,118]);
+   rect(white,95,40,70,23,3);rect(black,94,72,75,11);
+   if(front){
+    rect(d===1?b:black,17,58,52,27,3);
+    rect(d===1?ink:a,23,64,35,6);rect(d===1?ink:a,23,74,21,4);
+    if(d===1)mark(43,114,21);
+    else{rect(a,22,100,37,17,3);rect(ink,28,105,23,6)}
+   }
+  });
+  if(front){
+   rect(ink,-7,23,14,200);rect(b,-3,24,4,192);rect(a,-6,37,12,20,2);
+  }else{
+   for(const x of [-45,5]){
+    rect(b,x,60,40,84,4);rect(ink,x+11,72,18,20);
+   }
+   rect(ink,-34,106,18,24);rect(c,3,106,26,39);mark(0,177,27);
+  }
+  rect(black,-126,female?200:222,252,42);rect(a,-126,female?208:229,252,6);
+ }else if(id==='goth'||id==='nocturne'){
+  const lace=id==='goth';
+  if(female&&front){
+   panel(lace?'#332844':'#922043',lace?'#b7a2ca':'#d14456');
+   rect(black,-62,25,124,13);stud(0,39,10,b);
+   for(let i=0;i<5;i++)p(lace?a:b,[-15,151+i*13,15,161+i*13,15,166+i*13,-15,156+i*13]);
+  }else if(!female)jacket(lace?'#504260':'#b3263c',black,lace?lit:'#8c2645');
+  mirror(()=>{
+   if(lace){
+    for(let i=0;i<5;i++)p('#77698b',[59+i*12,28,80+i*12,35,72+i*12,67,64+i*12,45],2);
+    for(let i=0;i<7;i++)stud(7+i*9,183+21*Math.sin(i*.54),4);
+   }else p('#490f26',[26,6,94,-2,83,49,49,23,16,69],3);
+  });
+  if(front)p(a,[-45,7,0,74,45,7,0,86],2);
+  mark(0,front?91:98,front?19:54);
+  belt(224,black);
+ }else if(id==='beach'){
+  if(front){
+   p(female?'#fa607a':'#103749',[-42,4,0,32,42,4,55,128,26,233,-26,233,-55,128]);
+   if(female)mirror(()=>p(white,[0,119,57,89,55,106,0,137]));
+   else p(a,[-37,21,0,81,38,18,0,92]);
+  }
+  mirror(d=>{
+   p(shade,[42,0,87,25,50,62,66,77,28,138,37,62],3);
+   for(const [x,y,r] of [[103,47,25],[71,112,17],[49,179,19],[119,104,13]]){
+    const v=y+(d<0?15:0);
+    p('#136354',[x-20,v+12,x-23,v-25,x-9,v-14,x,v]);
+    mark(x,v,r);
+   }
+  });
+  if(!front)mark(0,93,43);
+  if(female)mirror(()=>p(b,[0,209,34,200,63,235,15,225,31,259,0,242],3));
+  else for(let j=0;j<4;j++)stud(0,128+j*26,4);
+ }else{
+  if(female){
+   p(shade,[-123,68,84,-9,121,21,-126,103]);
+   for(let j=0;j<3;j++)p([a,'#7edbcc',b][j],[-137,88+j*15,126,5+j*15,126,18+j*15,-137,101+j*15]);
+   for(let x=-96;x<100;x+=13)rect(lit,x,203,4,50);
+   mark(36,133,24);
+  }else{
+   p('#633896',[-155,16,100,102,138,35,168,128,-165,194]);
+   p(b,[-140,74,47,127,-141,159]);p(a,[77,45,146,87,46,97]);
+   if(front){rect(ink,-6,0,12,249);rect(white,-3,10,4,218);rect(a,32,92,44,13,2)}
+   else mark(0,113,43);
+  }
+  rect(shade,-112,221,224,12);rect(lit,-112,238,224,6);
+ }
+}
+function nightLeg(ctx,p,id,female,side,w,top,knee,hem,ki,ko,l,r,legSide){
+ const [,ink,dark,cloth,lit]=outfitPalette(id,female,1);
+ const [,,,,,,,a,b]=nightlife[id],k=(ki+ko)/2,x=side?53:w-20;
+ const band=(y,c)=>p(c,[0,y,w,y-6,w,y+2,0,y+9]);
+ if(id==='miami'){
+  if(female){band(hem-25,'#efa1b8');band(hem-33,lit)}
+  else p(lit,[k-8,top,k+2,top,k,knee,(l+r)/2,hem,k-6,knee]);
+  p(dark,[x-37,top+21,x+8,top+8,x+6,top+15,x-29,top+26]);
+  p(a,[x-3,top+10,x+4,top+10,x+4,top+17,x-3,top+17]);
+ }else if(id==='vixen'||id==='mall'){
+  const faded=id==='mall';
+  if(faded){
+   for(let i=0;i<7;i++){
+    const u=k-18+((i*13+legSide*6)%32),y=top+21+i*33;
+    p(i%2?lit:dark,[u-13,y,u+7,y-5,u+19,y+5,u+2,y+3,u+14,y+13,u-9,y+6]);
+   }
+   p(lit,[l-7,hem-47,r+5,hem-50,r,hem-15,l,hem-12],4);
+   band(hem-26,dark);
+   if(legSide===1)nightMark(ctx,p,id,x-7,top+31,16);
+  }else{
+   band(top+6,ink);
+   for(let i=8;i<w-6;i+=15)p(a,[i,top+5,i+5,top+10,i,top+15,i-5,top+10],1);
+   for(let j=0;j<3;j++){
+    const y=(female?top+27:knee-22)+j*(female?10:18);
+    p(ink,[k-31,y,k+24,y-6,k+4,y+3,k+11,y+6,k-23,y+7]);
+    p(lit,[k-26,y,k+21,y-6,k-12,y+2]);
+   }
+  }
+ }else if(id==='beach'){
+  if(female){
+   band(hem-23,lit);
+   for(let u=12;u<w-8;u+=11)p('#efe5bc',[u,hem-22,u+6,hem-24,u+3,hem-14]);
+   nightMark(ctx,p,id,x-9,top+22,14);
+  }else{
+   p(b,[0,hem-33,w,top+10,w,top+28,0,hem-18]);
+   nightMark(ctx,p,id,k,top+36,24);
+  }
+ }else if(id==='aerobic'){
+  if(female){
+   p(b,[0,top-9,w,top-11,w,top+25,41,top+53,19,top+74]);
+   p('#35d9d2',[x-8,top,x+4,top,ko,knee,ko-17,knee]);
+   for(let i=0;i<3;i++)band(knee-48+i*13,i===1?b:a);
+  }else{
+   p(b,[x-14,top,w,top,w,hem,x-8,hem]);band(hem-22,a);
+  }
+ }else if(id==='racer'){
+  p(female?a:dark,[x-8,top,x+5,top,ko-2,knee,r-6,hem,r-13,hem,ko-16,knee]);
+  if(female){
+   p(ink,[ki,knee-35,ko,knee-30,ko,knee+24,k,knee+41,ki,knee+28],3);
+   for(let y=knee-17;y<=knee+20;y+=12)p(lit,[ki+6,y,ko-7,y+3,ko-7,y+9,ki+6,y+6]);
+  }else p(lit,[ki,knee-21,ko,knee-8,k,knee,ki,knee+19,k-11,knee-4]);
+  nightMark(ctx,p,id,x-8,top+37,18);
+ }else{
+  p(lit,[x-11,top,x-3,top,ko-10,knee-45,ko-17,knee-28]);
+  for(let j=0;j<9;j++){
+   const u=x-j*7,y=top+6+Math.sin(j*.35)*29;
+   p(a,[u-4,y,u,y-5,u+5,y,u,y+5],2);
+  }
+  if(female&&id==='goth')for(let j=0;j<4;j++)band(knee+11*j,j%2?dark:'#716580');
+ }
+}
+function nightSkirt(ctx,p,id,width,side,h,sway){
+ const goth=id==='goth',w=side?74:width+(goth?28:8),end=h+(goth?108:142);
+ const [,ink,dark,c,lit]=outfitPalette(id,true,1);
+ ctx.save();if(side)ctx.translate(55,0);
+ ctx.transform(1,0,goth?sway*.04:sway*.018,1,0,0);
+ p(dark,[-w+18,9,w-18,9,w,end,-w,end],4);
+ if(goth){
+  for(const y of [end,end-40,end-80]){
+   for(let i=0;i<8;i++){
+    const x=-w+i*w/4,u=x*.86;
+    p(i%2?'#47315b':c,[u,y-55,u+w*.22,y-55,x+w*.25,y,x+w*.13,y+10,x,y],2);
+    p(ink,[x,y-3,x+w*.25,y-3,x+w*.21,y+9,x+w*.12,y+15,x+2,y+9]);
+    p('#947089',[x+4,y+1,x+w*.2,y+1,x+w*.12,y+7]);
+    p('#ad8bb8',[x,y-12,x+w*.13,y-5,x+w*.25,y-11,x+w*.13,y+1]);
+   }
+  }
+ }else{
+  p(c,[-w+18,12,w-18,12,w-5,end,-w+7,end]);
+  p(lit,[-w+27,20,-w+39,30,-w+16,end-8]);
+  p(ink,[w-47,end,w-33,end-82,w-20,end]);
+  p('#63152e',[-w+53,30,-w+29,end-17,-w+59,end-22,-w+48,end-35]);
+  p('#b52b4a',[w-26,30,w-10,end-39,w-33,end-75]);
+  for(let j=0;j<5;j++){
+   const x=w-42+j*6,v=29+j*14;
+   p('#f2c885',[x-4,v,x,v-4,x+4,v,x,v+4],2);
+  }
+  p('#bd3755',[-w+8,end-16,w-6,end-16,w-5,end-9,-w+8,end-9]);
+ }
+ ctx.restore();
+}
+function nightShoes(ctx,p,id,female,side,top,w){
+ const [,,,,,,,a,b]=nightlife[id];
+ if(id==='aerobic'){
+  const h=female?-164:-121;
+  for(let y=h;y<-62;y+=16){
+   p(y===h?a:y===h+16?b:'#7842ab',[-w-6,y,w+6,y-5,w+8,y+13,-w-5,y+18],3);
+   p('#fa8cce',[-w,y+2,w-13,y,0,y+5]);
+  }
+ }else if(['vixen','goth','racer','nocturne'].includes(id)){
+  for(let y=top+12;y<-47;y+=30){
+   p('#191328',[-w,y,w,y-5,w,y+11,-w,y+14],2);
+   if(id==='vixen')for(let x=-20;x<=20;x+=13)p(a,[x,y,x+5,y+5,x,y+10,x-5,y+5]);
+   else {p(a,[1,y-3,21,y-3,21,y+12,1,y+12],2);p('#31222a',[5,y,16,y,16,y+7,5,y+7])}
+  }
+  if(id==='goth')p('#140f20',[-31,-16,side?95:30,-15,side?94:30,-3,-31,-3]);
+  if(id==='racer')nightMark(ctx,p,id,0,-62,13);
+ }else if(id==='miami'){
+  p('#57342b',[-23,-43,24,-45,27,-29,-26,-29]);
+  p(a,[-19,-39,17,-40,17,-34,-19,-33],2);
+ }else{
+  nightMark(ctx,p,id,side?-3:0,id==='mall'?-65:-40,13);
+ }
+ if(side)p(b,[8,-32,23,-27,63,-37,29,-21,14,-23]);
+}
+function nightAccessory(ctx,p,seam,mirror,id,female,front,side,sway){
+ const dark='#191328',gold='#ffce68',pink='#fa3999',aqua='#49f5db';
+ if(id==='aerobic'){
+  p(pink,[-17,7,0,5,17,7,17,14,0,12,-17,14],1.3);
+  seam(aqua,1.6,-16,11,0,9,16,11);
+  if(front||side){
+   const u=side?11:-8;
+   p('#edff68',[u,6,u+4,6,u+1,9,u+4,9,u-2,14,u,10,u-3,10],.5);
+  }
+ }else if(id==='mall'&&!female){
+  p('#432573',[-17,11,-17,1,-10,-6,-1,-8,11,-6,17,0,17,11],1.4);
+  p('#7f47ad',[-16,4,-11,-4,0,-7,8,-4,3,1]);
+  seam(aqua,1,-13,1,-7,-4,0,-5);
+  p(pink,[-16,6,16,5,17,10,-17,11],1);
+  if(front){
+   p(dark,[-7,9,-4,4,3,4,7,9]);
+   seam(aqua,2,-9,10,9,10);
+   for(let x=-5;x<=5;x+=3)seam(dark,.9,x,9,x,11);
+  }else{
+   p('#2b215c',side?[-4,8,-17,7,-27,10,-25,13,-15,11,-5,12]:[-17,9,-10,7,10,7,17,9,13,13,0,11,-13,13],1);
+   if(side)seam(aqua,1,-6,9,-17,8,-25,11);
+   else seam(aqua,1,-13,10,0,9,13,10);
+   p(gold,[-6,-5,1,-5,-2,-1,3,-2,-6,5,-4,1,-8,2],.6);
+  }
+ }else if(id==='mall'){
+  seam('#611f56',3,-16,11,-8,4,6,2,16,9);
+  ctx.translate(side?-10:7,2);
+  mirror(()=>{
+   p('#a82a74',[1,0,9,7,12,15+sway,6,12,3,16+sway],1);
+   p(pink,[1,-2,12,-10,14,-4,11,5,2,3],1.2);
+   p('#ffb3c6',[2,-1,11,-8,8,-3]);
+   p('#852355',[2,1,10,-1,9,3]);
+  });
+  p(gold,[-3,-2,3,-4,4,2,0,4,-3,3],1);
+ }else if(front||side){
+  const round=id==='nocturne',beach=id==='beach';
+  const metal=round?'#c18352':beach?'#fff6db':gold;
+  ctx.translate(0,side?17:22);
+  seam(dark,2.4,side?-4:-15,-2,15,-2);
+  seam(metal,1,side?-4:-15,-2,15,-2);
+  if(!side&&!round)seam(metal,1,-6,-4,6,-4);
+  for(const d of side?[1]:[-1,1]){
+   ctx.save();ctx.scale(d,1);if(side){ctx.translate(6,0);ctx.scale(.78,1)}
+   const edge=round?[1,-2,4,-5,10,-5,13,-2,13,2,10,5,4,5,1,2]:beach?[1,-4,14,-5,12,4,4,4,2,2]:[1,-2,4,-4,12,-5,14,-2,13,3,9,6,4,4];
+   p(round?'#58102c':beach?'#12334d':'#832c73',edge,2.6);
+   ctx.strokeStyle=metal;ctx.lineWidth=beach?1.8:1;ctx.stroke();
+   p(round?'#c72644':beach?'#2a8eaa':'#ff6977',[3,0,12,-2,11,2,7,4,4,2]);
+   seam(round?'#ff847b':beach?aqua:'#ffd395',1.2,4,1,8,-3);
+   seam('#fff5df',.7,7,1,10,-2);
+   ctx.restore();
+  }
+ }
+}
 function carnivalTop(ctx,p,id,female,front,mirror,rect,belt){
  const [,ink,shade,cloth,light]=outfitPalette(id,female,0);
  const [,,,,,,,gold,gem]=carnivalOutfits[id],white='#fff2d7',black='#21152e';
@@ -3481,6 +3842,7 @@ function costumeTop(ctx,p,id,female,front,bust,waist){
   p(black,[-32,68,-18,58,-14,64,-28,75]);
   ctx.restore();
  }
+ if(nightlife[id])return nightTop(ctx,p,id,female,front,mirror,rect,belt);
  if(carnivalOutfits[id])return carnivalTop(ctx,p,id,female,front,mirror,rect,belt);
  if(id==='varsity'){
   const y=female?192:231;
@@ -3742,8 +4104,8 @@ function costumeTop(ctx,p,id,female,front,bust,waist){
   if(female)belt(208,dark);else pocket(49,152,dark);
  }
 }
-const sharedHats={none:'None',...carnivalHats,cap:'Camp cap',knit:'Beanie',rain:'Rain hood',survivor:'Survivor headband'};
-const sharedFrames={none:'None',...carnivalMasks,round:'Round',square:'Square',pilot:'Aviators',hallow:'Hallow mask'};
+const sharedHats={none:'None',...carnivalHats,...nightHats,cap:'Camp cap',knit:'Beanie',rain:'Rain hood',survivor:'Survivor headband'};
+const sharedFrames={none:'None',...carnivalMasks,...nightFrames,round:'Round',square:'Square',pilot:'Aviators',hallow:'Hallow mask'};
 const modelAccessories={
  headwear:{
   female:{...sharedHats,beret:'Beret',bow:'Ribbon band',veil:'Veil hood'},
@@ -3772,7 +4134,8 @@ function drawAccessory(ctx,id,mid,female,front,side,sway=0,mask=false){
  function mirror(draw){
   for(const sign of [-1,1]){ctx.save();ctx.scale(sign,1);draw(sign);ctx.restore()}
  }
- if(carnivalOutfits[id])carnivalAccessory(ctx,p,seam,mirror,id,front,side,sway,mask);
+ if(nightHats[id]||nightFrames[id])nightAccessory(ctx,p,seam,mirror,id,female,front,side,sway);
+ else if(carnivalOutfits[id])carnivalAccessory(ctx,p,seam,mirror,id,front,side,sway,mask);
  else if(id==='hallow'){
   const base=female?'#f6e9cb':'#9e5431',shade=female?'#afa0a2':'#572b24';
   const shine=female?'#fffbee':'#eaa461',blood='#952133';
@@ -4060,6 +4423,7 @@ function costumeLeg(ctx,p,id,female,side,w,top,knee,hem,ki,ko,l,r,legSide){
  const [,,,,,,,metal,gem]=outfitCollection[id],k=(ki+ko)/2;
  const [,ink,shade,cloth,lit]=outfitPalette(id,female,1);
  const x=side?54:w-(female?27:33);
+ if(nightlife[id])return nightLeg(ctx,p,id,female,side,w,top,knee,hem,ki,ko,l,r,legSide);
  if(carnivalOutfits[id])return carnivalLeg(ctx,p,id,female,side,w,top,knee,hem,ki,ko,l,r,legSide);
  if(id==='varsity'&&!female){
   p(lit,[x-16,top+12,x-10,top+50,x+2,top+62,x-12,top+56]);
@@ -4172,7 +4536,7 @@ function costumeLeg(ctx,p,id,female,side,w,top,knee,hem,ki,ko,l,r,legSide){
 function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0,covered=false){
  const camp=id==='camp',costume=outfitCollection[id],set=camp||costume?null:biomeSets[id];
  const [,ink,shadow,cloth,light]=camp?biomeSets.camp.shoe:costume?outfitPalette(id,female,2):set?.shoe||shoeColors[Object.hasOwn(shoeColors,color)?color:'leather'];
- const low=camp||id==='sneaker'||id==='agent',tall=id==='ringmaster'||id==='tall'||id==='hallow'||(female&&id==='metal')||!!set||id==='blood'||id==='veil'||(female&&['watch','survivor'].includes(id)),hike=id==='hiker'||id==='metal'||id==='alive'||['explorer','hunter','watch','survivor'].includes(id),boot=tall||hike;
+ const low=id==='beach'||id==='miami'||camp||id==='sneaker'||id==='agent',tall=(female&&['goth','vixen','nocturne'].includes(id))||id==='ringmaster'||id==='tall'||id==='hallow'||(female&&id==='metal')||!!set||id==='blood'||id==='veil'||(female&&['watch','survivor'].includes(id)),hike=['racer','goth','vixen','nocturne'].includes(id)||id==='hiker'||id==='metal'||id==='alive'||['explorer','hunter','watch','survivor'].includes(id),boot=tall||hike;
  const sole=id==='agent'?'#191722':boot?'#332735':'#eee4c9',lace=id==='agent'?'#4a5062':boot?'#efba65':'#fff3d5';
  const top=low?-66:tall?-166:hike?-109:-94;
  const poly=(c,p,line=0)=>{
@@ -4348,7 +4712,8 @@ function profileShoe(ctx,id,color,mid,base,front,side,female,sign,section=0,cove
  }
  if(costume){
   const accent=costume[7],detail=costume[8];
-  if(carnivalOutfits[id])carnivalTrim(ctx,poly,id,female,front,false);
+  if(nightlife[id])nightShoes(ctx,poly,id,female,side,top,w);
+  else if(carnivalOutfits[id])carnivalTrim(ctx,poly,id,female,front,false);
   else if(id==='metal'){
    for(const y of tall?[-141,-98,-65]:[-87,-61]){
     poly(ink,[-w,y,w,y-6,w,y+7,-w,y+14]);
@@ -4469,7 +4834,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
   if(female&&(front||side)&&!fullFaceMasks.has(facewear))drawMakeup(ctx,mid,side,face,makeup,lip);
   if(headwear!=='veil'&&headwear!=='rain'){
    ctx.save();
-   const fitted=headwear!=='none'&&headwear!=='bow'&&headwear!=='fool'&&headwear!=='survivor';
+   const fitted=!(headwear==="aerobic"||(headwear==="mall"&&female))&&headwear!=='none'&&headwear!=='bow'&&headwear!=='fool'&&headwear!=='survivor';
    if(fitted){
     const crown=front?(female?145:122):(female?60:45);
     // Tuck the crown under the brim, leaving room for curls and braids below.
@@ -4502,8 +4867,9 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
  const outfit=bottom!=='original'&&Object.hasOwn(bottomStyles,bottom)?lowerOutfit(ctx,mid,female,front,side,bottom,bottomColor,walk?Math.sin(t):0):null;
  const clothed=shirt!=='base'&&Object.hasOwn(shirtStyles,shirt);
  function armDetails(sign){
-  if(shirt!=='alive'&&shirt!=='hallow'&&shirt!=='varsity'&&shirt!=='metal')return;
-  const wrap=shirt==='alive',sleeve=shirt==='hallow'||shirt==='varsity';
+  const jacket=['miami','racer','mall'].includes(shirt)||(!female&&['vixen','nocturne','goth'].includes(shirt));
+  if(!jacket&&shirt!=='alive'&&shirt!=='hallow'&&shirt!=='varsity'&&shirt!=='metal')return;
+  const wrap=shirt==='alive',sleeve=jacket||shirt==='hallow'||shirt==='varsity';
   const y=side?356:front?486:346;
   const x=side?151:front?(female?94:106):(female?75:84);
   ctx.save();
@@ -4525,7 +4891,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
    ctx.fillStyle=shirt==='varsity'?'#fff4d4':outfitPalette(shirt,female,0)[4];
    ctx.beginPath();ctx.moveTo(18,12);ctx.lineTo(50,18);ctx.lineTo(30,19);ctx.lineTo(24,34);ctx.fill();
    ctx.fillStyle=outfitPalette(shirt,female,0)[3];ctx.fillRect(0,h-17,w,19);
-   ctx.fillStyle=shirt==='varsity'?'#ffe9bc':'#28202b';ctx.fillRect(0,h-11,w,5);
+   ctx.fillStyle=jacket?nightlife[shirt][7]:shirt==='varsity'?'#ffe9bc':'#28202b';ctx.fillRect(0,h-11,w,5);
    ctx.fillStyle='#191523';ctx.fillRect(0,h,w,4);
   }else{
    if(wrap)ctx.globalAlpha=.94;
@@ -4551,7 +4917,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
    const width=front?(female?96:104):(female?80:86);
    // Keep the face, neckline, lower arms and waistband. Omit the base top.
    ctx.beginPath();
-   if(shirt==='metal'||(shirt==='alive'&&female)||shirt==='survivor'||shirt==='tank'||(shirt==='camp'&&!female)){
+   if((female&&['vixen','goth','nocturne','aerobic'].includes(shirt))||shirt==='metal'||(shirt==='alive'&&female)||shirt==='survivor'||shirt==='tank'||(shirt==='camp'&&!female)){
     ctx.rect(mid-210,0,420,neck+68);
     ctx.rect(mid-210,neck+68,210-width+10,limit-neck-68);
     ctx.rect(mid+width-10,neck+68,210-width+10,limit-neck-68);
@@ -5045,7 +5411,7 @@ function shopAidCard(t){
  return `<article class="shop-aid aid-${t.icon}" style="--aid-color:${t.color}" aria-label="${t.name}"><div class="shop-aid-art"><img class="aid-card-illustration" src="assets/shop/cards/${t.icon}.webp?v=${PIXEL_ART_VERSION}" alt="" width="512" height="512" loading="lazy" decoding="async"><span class="aid-rarity">${t.tier}</span></div><div class="shop-aid-copy"><h4>${t.name}</h4><p class="aid-lore">${t.lore}</p><div class="aid-effect"><span class="aid-effect-label">Capture effect</span><strong>${t.desc}</strong></div></div><div class="shop-aid-footer"><span class="aid-owned">${aidStock(t)}</span>${t.id===0?'<div class="shop-free">Always free</div>':`<button type="button" class="shop-buy" onclick="buyAid(${t.id})" ${canBuy?'':'disabled'} aria-label="Buy ${t.name} for ${t.shards?t.shards+' Soulshards':t.cost+' Essence'}"><span class="aid-price">${aidPrice(t)} <small>${currency}</small></span><span>Buy</span></button>`}</div></article>`;
 }
 const biomePrice=15;
-const biomeSlots={shirt:shirtStyles,bottom:bottomStyles,shoe:shoeStyles,headwear:{...carnivalHats,veil:'Veil hood',survivor:'Survivor headband'},facewear:{...carnivalMasks,agent:'Agency sunglasses',hallow:'Hallow mask'}};
+const biomeSlots={shirt:shirtStyles,bottom:bottomStyles,shoe:shoeStyles,headwear:{...carnivalHats,...nightHats,veil:'Veil hood',survivor:'Survivor headband'},facewear:{...carnivalMasks,...nightFrames,agent:'Agency sunglasses',hallow:'Hallow mask'}};
 function validOutfitPiece(id,slot){
  return Object.hasOwn(biomeSets,id)&&Object.hasOwn(biomeSlots,slot)&&Object.hasOwn(biomeSlots[slot],id);
 }
@@ -5096,7 +5462,7 @@ function biomeShop(){
  return `<section class="panel caravan-section" id="biome-wardrobe"><h3>Outfits</h3>
  <p class="shop-market-note">Permanent cosmetics for both models. Mix pieces in Character Creator. Each costs ${biomePrice} Soul Shards.</p>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px">
- ${Object.entries(biomeSets).filter(([id])=>!campaignOutfits.includes(id)).sort(([a],[b])=>Number(!!carnivalOutfits[b])-Number(!!carnivalOutfits[a])).map(([id,set])=>`<article style="padding:10px;border:1px solid ${set.metal}77;border-radius:10px;background:linear-gradient(160deg,${set.shirt[2]},#161226 65%)">
+ ${Object.entries(biomeSets).filter(([id])=>!campaignOutfits.includes(id)).sort(([a],[b])=>Number(!!nightlife[b])-Number(!!nightlife[a])||Number(!!carnivalOutfits[b])-Number(!!carnivalOutfits[a])).map(([id,set])=>`<article style="padding:10px;border:1px solid ${set.metal}77;border-radius:10px;background:linear-gradient(160deg,${set.shirt[2]},#161226 65%)">
  <small style="color:${set.metal}">${set.place}</small><h3 style="margin:4px 0">${set.name}</h3>
  <biome-preview data-set="${id}" aria-label="${set.name} on both models" role="img" style="display:flex;justify-content:center"></biome-preview>
  <p style="font-size:14px;line-height:1.3">${set.lore}</p>
@@ -5127,7 +5493,7 @@ if(typeof window.customElements!=='undefined')customElements.define('biome-previ
     canvas.width=320;canvas.height=480;
     canvas.style.cssText='display:block;width:50%;max-width:146px;height:auto;aspect-ratio:2/3;image-rendering:pixelated;background:transparent;border:0;box-shadow:none';
     const look=P.profile?.character?.looks?.[female?'female':'male'];
-    modelFrame(canvas.getContext('2d'),img,female,'idle',0,true,look?.hair??(female?'braids':'quiff'),look?.color,id,'pine',id,'denim',look?.face,id,'leather',look?.skin,carnivalHats[id]||id==='veil'||(id==='survivor'&&!female)?id:'none',carnivalMasks[id]||id==='agent'||id==='hallow'?id:'none',look?.beard,look?.makeup,look?.lip);
+    modelFrame(canvas.getContext('2d'),img,female,'idle',0,true,look?.hair??(female?'braids':'quiff'),look?.color,id,'pine',id,'denim',look?.face,id,'leather',look?.skin,nightHats[id]||carnivalHats[id]||id==='veil'||(id==='survivor'&&!female)?id:'none',nightFrames[id]||carnivalMasks[id]||id==='agent'||id==='hallow'?id:'none',look?.beard,look?.makeup,look?.lip);
     this.append(canvas);
    }
   };
