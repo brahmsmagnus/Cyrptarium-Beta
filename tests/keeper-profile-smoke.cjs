@@ -540,3 +540,25 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(run("keeperCalls.length===4&&!keeperCalls[3][2]"));
  console.log('PASS: saved keeper on Hunt station, idle poses, reduced motion and model changes');
 }
+
+{
+ const {run,draws,advance}=session();
+ run(`document.createElement=()=>({getContext:()=>$('board').getContext('2d')});
+  modelFrame=()=>{};chooseCharacter('shirt','field');go('Hunt');
+  const tapKeeper=()=>place({clientX:52*390/550,clientY:399*309/435})`);
+ const team=run('JSON.stringify(P.team)');
+ run('tapKeeper()');
+ assert(run('keeperCheerAt===performance.now()'));
+ assert.equal(run('JSON.stringify(P.team)'),team);
+ const layers=()=>{
+  draws.length=0;run("drawStationKeeper($('board').getContext('2d'),performance.now(),true)");
+  return draws.filter(([img])=>img.width===160).length;
+ };
+ advance(340);assert.equal(layers(),5);
+ advance(1400);assert.equal(layers(),1);
+ run("motionMode='reduced';tapKeeper()");assert.equal(layers(),1);
+ run("motionMode='full';phase='fight';finish(true)");
+ assert(run('keeperCheerAt===performance.now()'));
+ run('setup()');assert.equal(layers(),1);
+ console.log('PASS: keeper tap, victory cheer, return to idle, reduced motion and formation preservation');
+}
