@@ -5651,9 +5651,10 @@ const formationMember=i=>P.team.find(f=>f.i===i);
 const footprint=(u)=>isFabled(u.i)?[{r:u.r,c:u.c},{r:u.r,c:u.c+1}]:[{r:u.r,c:u.c}];
 const occupies=(u,r,c)=>u.r===r&&(u.c===c||isFabled(u.i)&&u.c+1===c);
 const formationAt=(r,c)=>P.team.find(f=>occupies(f,r,c));
+function stationCell(p){return p.r===7&&p.c===0}
 function fitsFootprint(u,r,c,others,minRow=0){
  const pair=footprint({i:u.i,r,c});
- return pair.every(p=>Number.isInteger(p.r)&&Number.isInteger(p.c)&&p.r>=minRow&&p.r<8&&p.c>=0&&p.c<7&&!others.some(v=>occupies(v,p.r,p.c)));
+ return pair.every(p=>Number.isInteger(p.r)&&Number.isInteger(p.c)&&p.r>=minRow&&p.r<8&&p.c>=0&&p.c<7&&!stationCell(p)&&!others.some(v=>occupies(v,p.r,p.c)));
 }
 function validFormation(list=P.team){
  return teamSlots(list)<=cap()&&new Set(list.map(f=>f.i)).size===list.length&&list.every((f,i)=>deployable(P.owned[f.i])&&fitsFootprint(f,f.r,f.c,list.filter((_,j)=>j!==i),4));
@@ -5734,8 +5735,10 @@ const cells=Array.from({length:56},(_,i)=>{
  const r=Math.floor(i/7),c=i%7,t=r/7,y=53+326*(.76*t+.24*t*t),scale=.83+.19*t;
  return {r,c,x:275+(42+c*67+(r%2)*33.5-275)*scale,y};
 });
-const cellNeighbors=cells.map(p=>cells.filter(n=>dist(n,p)===1).map(n=>n.r*7+n.c));
-function cellAt(x,y){const p=cells.reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a);return Math.hypot((p.x-x)/34,(p.y-y)/27)<=1.10?p:null}
+// Retain stable row-major indices for paths and saved formations.
+const playableCells=cells.filter(p=>!stationCell(p));
+const cellNeighbors=cells.map(p=>playableCells.filter(n=>dist(n,p)===1).map(n=>n.r*7+n.c));
+function cellAt(x,y){const p=playableCells.reduce((a,b)=>Math.hypot(b.x-x,b.y-y)<Math.hypot(a.x-x,a.y-y)?b:a);return Math.hypot((p.x-x)/34,(p.y-y)/27)<=1.10?p:null}
 function hexDist(a,b){let r=a.r-b.r,q=a.c-Math.floor(a.r/2)-b.c+Math.floor(b.r/2);return(Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2}
 function dist(a,b){if(!isFabled(a.i)&&!isFabled(b.i))return hexDist(a,b);let min=Infinity;for(const p of footprint(a))for(const q of footprint(b))min=Math.min(min,hexDist(p,q));return min}function explore(i){if(phase==='fight'||P.pending||fabledEvent()||realmActive()||fieldEncounter()||P.stage<i*4+1)return;endless=false;area=i;replay=i!==current();phase='prep';delete P.defeatReport;setup();go('Hunt')}
 function selectUnit(i,showBoard=false){
@@ -6606,8 +6609,8 @@ function arenaImage(i){
 function readyArena(i){const hi=arenaImage(i);return hi.complete&&hi.naturalWidth?hi:arenaPreviews.get(i)||hi}
 
 function seededVisual(i){return ((Math.imul(i+173,2654435761)>>>0)%10007)/10007}
-// Keep the entire Battle Station below the last row's tap targets in board coordinates.
-const battleStation={x:4,y:408,w:52,h:22};
+// Top disc center (52,399) leaves room for a keeper about 42 board units tall.
+const battleStation={x:5,y:388,w:94,h:39};
 let stationImage;
 function drawBattleStation(c){
  if(!stationImage){
@@ -6617,7 +6620,7 @@ function drawBattleStation(c){
  }
  if(!stationImage.complete||!stationImage.naturalWidth)return;
  const {x,y,w,h}=battleStation;
- c.save();c.fillStyle='#09061680';c.beginPath();c.ellipse(x+w/2,y+h-3,w*.48,4,0,0,Math.PI*2);c.fill();
+ c.save();c.fillStyle='#09061680';c.beginPath();c.ellipse(x+w/2,y+h-5,w*.48,7,0,0,Math.PI*2);c.fill();
  c.drawImage(stationImage,x,y,w,h);c.restore();
 }
 function sceneGround(c,now){
@@ -6634,7 +6637,7 @@ function sceneGround(c,now){
  drawBattleStation(c);
  // Show only faint, open ground guides during formation. No platforms or solid hex fills.
  if(phase==='prep'){
-  for(const p of cells){const k=depthScale(p.y),r=28*k;
+  for(const p of playableCells){const k=depthScale(p.y),r=28*k;
    c.strokeStyle=p.r>=4?'#b3e6bca0':'#f5c6ad35';c.lineWidth=1.1;
    c.beginPath();for(let j=0;j<6;j++){const a=(j*60-30)*Math.PI/180,b=(j*60+30)*Math.PI/180;const ax=p.x+r*Math.cos(a),ay=p.y+r*.60*Math.sin(a),bx=p.x+r*Math.cos(b),by=p.y+r*.60*Math.sin(b);c.moveTo(ax+(bx-ax)*.18,ay+(by-ay)*.18);c.lineTo(ax+(bx-ax)*.82,ay+(by-ay)*.82)}c.stroke();
    if(p.r>=4){c.fillStyle='#d1fac0b0';c.fillRect(p.x-1.5,p.y-1.5,3,3)}
@@ -6663,12 +6666,12 @@ function glow(c,key,x,y,w,h,color,alpha){
 const PROP_NAMES=['fern','reeds','shard','blossom','flame','kelp'],propImages=new Map();
 const propPath=i=>`assets/arena-props/${PROP_NAMES[i]||PROP_NAMES[0]}.webp`;
 const PROP_PLACEMENTS=[
- [{x:11,y:398,h:55,w:52},{x:532,y:402,h:49,w:52,flip:true},{x:8,y:175,h:26,w:31,back:true}],
- [{x:11,y:398,h:66,w:46},{x:533,y:395,h:62,w:42,flip:true},{x:14,y:136,h:28,w:19,back:true}],
+ [{x:4,y:308,h:52,w:36,back:true},{x:532,y:402,h:49,w:52,flip:true},{x:8,y:175,h:26,w:31,back:true}],
+ [{x:4,y:308,h:52,w:36,back:true},{x:533,y:395,h:62,w:42,flip:true},{x:14,y:136,h:28,w:19,back:true}],
  [{x:38,y:125,h:42,w:35,back:true},{x:520,y:131,h:38,w:31,back:true,flip:true}],
  [{x:3,y:0,h:72,w:90,back:true,hang:true},{x:548,y:5,h:74,w:88,back:true,hang:true,flip:true}],
  [{x:115,y:89,h:25,w:15,back:true},{x:482,y:89,h:25,w:15,back:true,flip:true}],
- [{x:10,y:398,h:62,w:48},{x:538,y:420,h:68,w:47,flip:true},{x:10,y:172,h:28,w:25,back:true}]
+ [{x:4,y:308,h:52,w:36,back:true},{x:538,y:420,h:68,w:47,flip:true},{x:10,y:172,h:28,w:25,back:true}]
 ];
 function propImage(i){
  if(!propImages.has(i)){const im=new Image();propImages.set(i,im);im.onload=()=>{if(tab==='Hunt'&&area===i)requestBattleDraw()};im.src=pixelArtUrl(propPath(i))}
@@ -6763,7 +6766,7 @@ function atmosphere(c,now,near=false){
 function drawFormationTargets(c){
  if(!formationEditable()||!formationPicked)return;
  const member=formationMember(selected),full=teamSlots()+slotCost(selected)>cap();
- c.save();for(const p of cells){if(p.r<4)continue;const occ=formationAt(p.r,p.c),own=occ?.i===selected;if(!member&&full&&!occ)continue;if(isFabled(selected)&&!occ&&!fitsFootprint({i:selected},p.r,p.c,P.team.filter(f=>f.i!==selected),4))continue;
+ c.save();for(const p of playableCells){if(p.r<4)continue;const occ=formationAt(p.r,p.c),own=occ?.i===selected;if(!member&&full&&!occ)continue;if(isFabled(selected)&&!occ&&!fitsFootprint({i:selected},p.r,p.c,P.team.filter(f=>f.i!==selected),4))continue;
   const k=depthScale(p.y);c.beginPath();c.ellipse(p.x,p.y+2,22*k,12*k,0,0,Math.PI*2);
   c.fillStyle=own?'#d4b66d55':occ?'#e5b57633':'#70d6a22a';c.fill();
   c.strokeStyle=own?'#ffe29a':occ?'#f2c37e':'#a5f3c0';c.lineWidth=own?2.6:1.6;c.stroke();
@@ -6990,7 +6993,17 @@ function combatStats(i,o,team=0,b=false,withWeather=false){
 function make(i,r,c,team,b){const o=team?{l:isFabled(i)&&fabledEvent()?fabledEvent().level:realmEncounter()?.level??Math.max(1,Math.ceil((replay?area*4+1:P.stage)/3)),m:0,e:-1,variant:isFabled(i)?'natural':wildVariant(i,r,c)}:P.owned[i];const stats=combatStats(i,o,team,b,true);return {i,r,c,team,...stats,hp:stats.max,energy:stats.startMana,e:o.e,m:isFabled(i)?0:o.m,variant:variantOf(o),anomaly:!!o.anomaly,revived:false,relicTriggered:false,conditions:{},shield:0,shieldUntil:0,tempo:0,minLiving:1,bound:false,boss:!!b,damageDone:0,healingDone:0,casts:0}}
 function applyStalkingDread(){for(const u of units.filter(v=>v.hp>0&&isFabled(v.i)))for(const v of units.filter(v=>v.hp>0&&v.team!==u.team)){const old=value(v,'dread');if(old<40)condition(v,'dread',150,Math.min(40,old+4),u)}}
 function unitStatsHtml(d,o){const v=combatStats(d.id,o);return `<div class="combat-stat-grid"><span>HP <b>${Math.round(v.max)}</b></span><span>ATK <b>${Math.round(v.atk)}</b></span><span>Armor <b>${v.armor}</b></span><span>Resist <b>${v.resist}</b></span><span title="Actions per combat round">Speed <b>${v.as.toFixed(2)}</b></span><span>Crit <b>${v.crit}%</b></span><span>Dodge <b>${v.dodge}%</b></span><span>Range <b>${d.range}</b></span><span>Ability power <b>${Math.round(v.abilityPower*100)}%</b></span></div><div class="signature"><b>${signatures[d.id][0]} · 100 mana</b><small>${signatures[d.id][1]}</small></div>${isFabled(d.id)?'<div class="fabled-passive"><b>STALKING DREAD</b><small>'+fabledPassive+'</small></div>':''}`}
-function setup(rollWeather=true){stopBattleSounds();fieldRelicTargets.length=0;fx.length=0;floaters.length=0;if(fabledEvent()){area=0;replay=true;endless=false;weather=2;units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),make(WENDIGO_ID,2,2,1,true)];applySynergies(units);return;}const run=realmActive(),enc=realmEncounter(),field=fieldEncounter();if(run){area=run.region;replay=true;endless=false;}else if(field){area=field.region;replay=true;endless=false;}if(enc)weather=enc.weather;else if(field)weather=field.weather;else if(rollWeather)weather=Math.floor(Math.random()*climates.length);let a=regions[area][1],k=(P.stage-1)%a.length,ids=Array.from({length:Math.min(cap(),a.length)},(_,j)=>a[(k+j)%a.length]);if(enc)ids=enc.ids.slice();else if(field)ids=field.ids.slice();else if(endless)ids=Array.from({length:Math.min(cap(),6)},(_,j)=>(P.depth*7+j*11)%BASE_COUNT);if(!enc&&boss())ids=[regions[area][2],...ids.filter(i=>i!==regions[area][2])].slice(0,cap());units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),...ids.map((i,k)=>make(i,1+Math.floor(k/3),1+(k%3)*2,1,boss()&&k===0))];applySynergies(units);if(enc&&run.boon)for(const u of units.filter(u=>!u.team))mana(u,12)}
+function relocateStationOccupant(){
+ const member=P.team.find(stationCell);
+ if(!member)return;
+ const others=P.team.filter(f=>f!==member);
+ const dest=playableCells.filter(p=>fitsFootprint(member,p.r,p.c,others,4))
+  .sort((a,b)=>hexDist(member,a)-hexDist(member,b)||b.r-a.r)[0];
+ if(dest){member.r=dest.r;member.c=dest.c}
+}
+function setup(rollWeather=true){
+ relocateStationOccupant();
+ stopBattleSounds();fieldRelicTargets.length=0;fx.length=0;floaters.length=0;if(fabledEvent()){area=0;replay=true;endless=false;weather=2;units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),make(WENDIGO_ID,2,2,1,true)];applySynergies(units);return;}const run=realmActive(),enc=realmEncounter(),field=fieldEncounter();if(run){area=run.region;replay=true;endless=false;}else if(field){area=field.region;replay=true;endless=false;}if(enc)weather=enc.weather;else if(field)weather=field.weather;else if(rollWeather)weather=Math.floor(Math.random()*climates.length);let a=regions[area][1],k=(P.stage-1)%a.length,ids=Array.from({length:Math.min(cap(),a.length)},(_,j)=>a[(k+j)%a.length]);if(enc)ids=enc.ids.slice();else if(field)ids=field.ids.slice();else if(endless)ids=Array.from({length:Math.min(cap(),6)},(_,j)=>(P.depth*7+j*11)%BASE_COUNT);if(!enc&&boss())ids=[regions[area][2],...ids.filter(i=>i!==regions[area][2])].slice(0,cap());units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),...ids.map((i,k)=>make(i,1+Math.floor(k/3),1+(k%3)*2,1,boss()&&k===0))];applySynergies(units);if(enc&&run.boon)for(const u of units.filter(u=>!u.team))mana(u,12)}
 function status(u,key){const v=u.conditions[key];return v&&round<=v.until?v:null}
 function value(u,key){return status(u,key)?.val||0}
 function condition(u,key,duration,val=1,source=null){if(!u.hp)return;const old=status(u,key),extra=source?.hex&&['poison','burn','bleed','freeze','fear','curse','slow','mark','shred','healblock'].includes(key)?source.hex:0;let v=Math.max(val,old?.val||0);u.conditions[key]={until:Math.max(round+duration+extra,old?.until||0),val:v,applied:old?.applied??round,source:old&&old.val>val?old.source:source,visibleAt:old?.visibleAt??(visualImpactAt??visualTime())};if(!old)battleSound(key);if(['freeze','curse','fear','mark'].includes(key))u.bound=true}
