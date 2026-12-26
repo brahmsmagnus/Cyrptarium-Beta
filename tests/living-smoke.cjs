@@ -17,6 +17,23 @@ function session(seed, reduced=false, motionSetting=null,preview=false,preferenc
 }
 module.exports={session};
 if(require.main===module){
+// The station replaces one formerly deployable corner, including for old saves.
+{
+ const {run}=session();
+ assert.equal(run('playableCells.length'),55);
+ assert(run('playableCells.every(p=>cellAt(p.x,p.y)===p)'));
+ assert(run('cellNeighbors.every(row=>!row.includes(49))'));
+ assert(run(`playableCells.every(p=>{
+  const {x,y,w,h}=battleStation;
+  return Math.hypot(Math.max(x-p.x,0,p.x-x-w)/34,Math.max(y-p.y,0,p.y-y-h)/27)>1.10;
+ })`));
+ for(const id of ['0','WENDIGO_ID']){
+  assert(run(`!fitsFootprint({i:${id}},7,0,[])`));
+  run(`P.team=[{i:${id},r:7,c:0},{i:1,r:7,c:2}];relocateStationOccupant()`);
+  assert(run('P.team.length===2&&fitsFootprint(P.team[0],P.team[0].r,P.team[0].c,[P.team[1]],4)'));
+  assert(run('P.team[1].r===7&&P.team[1].c===2'));
+ }
+}
 const getSave=s=>JSON.parse(s.saved.get('cryptarium-beta-standalone'));
 let s=session();let fresh=getSave(s);assert.equal(fresh.money,150);assert.equal(Object.keys(fresh.owned).length,3);
 // Campaign CTA must reflect campaign progress, not merely the presence of a save.
