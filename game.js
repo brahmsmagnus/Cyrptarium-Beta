@@ -2816,8 +2816,92 @@ function faceOffsets(face,female){
   long:female?[-3,-3,1,9]:[-4,-4,0,10]
  }[face]||[0,0,0,0];
 }
+const makeupStyles={none:'No makeup',catEye:'Cat eyes',smoky:'Smoky eye',roseGold:'Rose gold',siren:'Siren',violet:'Violet stars',gothic:'Gothic'};
+const lipColors={
+ match:['Match look',null,'#54214c','#dc375f','#ffbd7a'],
+ nude:['Soft nude','#733e38','#994e48','#c57665','#ffb290'],
+ rose:['Dusty rose','#611d39','#a73355','#dd547b','#ffb1ae'],
+ ruby:['Ruby red','#540e27','#95152b','#de223b','#ff8b77'],
+ berry:['Blackberry','#2d0d27','#5a173e','#922555','#ee789b'],
+ noir:['Midnight','#100d1e','#21142f','#412142','#a56a96']
+};
+// Shadow, pigment, reflected light, cheek tint and default lip shade.
+const makeupTones={
+ catEye:['#632936','#bc6a4d','#ffda93','#cf4052','ruby'],
+ smoky:['#221631','#55466f','#b3b2df','#943350','nude'],
+ roseGold:['#a93c49','#f27e73','#ffe089','#fc5b6a','rose'],
+ siren:['#123349','#159b9a','#86ffe2','#a74d52','berry'],
+ violet:['#442067','#9d56cc','#ffd1ff','#d95d9e','rose'],
+ gothic:['#34132e','#a3153d','#ff5566','#782944','noir']
+};
+function drawMakeup(ctx,mid,side,face,style,lip){
+ if(!Object.hasOwn(makeupTones,style))return;
+ const [deep,pigment,glint,blush,shade]=makeupTones[style];
+ const [,line,rim,paint,shine]=lipColors[lip!=='match'&&Object.hasOwn(lipColors,lip)?lip:shade];
+ const cat=style==='catEye',soft=style==='roseGold',smoke=style==='smoky',goth=style==='gothic';
+ const ink=soft?'#4b1927':'#110e22';
+ function shape(c,pts){
+  ctx.beginPath();
+  for(let i=0;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);
+  ctx.closePath();ctx.fillStyle=c;ctx.fill();
+ }
+ function star(x,y,r){
+  shape(glint,[x,y-r,x+2,y-2,x+r,y,x+2,y+2,x,y+r,x-2,y+2,x-r,y,x-2,y-2]);
+ }
+ ctx.save();ctx.translate(mid,0);
+ // Keep pigments inside the sprite, even at antialiased profile edges.
+ ctx.globalCompositeOperation='source-atop';
+ // Paint from the inner corner out, reversing the axis for the profile.
+ for(const d of side?[1]:[-1,1]){
+  ctx.save();
+  ctx.translate(side?41:24*d,side?133:231);
+  ctx.scale(side?-.8:d,side ? .84:1);
+  shape(blush+(soft?'57':'2d'),[-6,18,4,14,14,11,21,13,20,18,13,22,2,24,-5,22]);
+  shape(blush+'3d',[0,18,13,14,18,15,12,19,4,21]);
+  shape(deep+(smoke?'cb':'85'),[-15,-3,-11,-12,1,-15,14,-13,22,-8,14,5,5,1]);
+  shape(pigment,[-12,-6,-6,-11,9,-12,18,-8,11,-2,4,-6]);
+  shape(glint,[-9,-7,-3,-10,6,-10,1,-7]);
+  if(smoke||goth){
+   shape(deep+'aa',[-9,8,6,8,18,-1,14,9,8,13,-6,11]);
+   shape(ink,[2,8,11,5,15,0,12,7,6,10]);
+  }
+  const wing=cat?26:soft?16:22;
+  shape(ink,[-15,2,-12,-5,-4,-7,8,-7,13,-5,wing,cat?-17:-10,15,1,8,3,6,-1,-7,-2]);
+  shape(ink,[6,-3,11,-11,11,-4,17,-10,14,-1]);
+  shape(glint,[-15,2,-11,1,-12,5,-16,5]);
+  if(cat){
+   shape(ink,[6,8,22,0,13,8]);
+   shape(glint,[12,-5,23,-13,19,-8]);
+  }
+  if(style==='siren'){
+   shape(pigment,[-8,8,5,8,24,0,12,10,-3,12]);
+   shape(glint,[0,9,12,6,6,10]);
+  }
+  if(style==='violet'){star(14,15,6);star(6,21,3)}
+  if(soft)for(const [x,y] of [[1,17],[9,19],[15,15]])shape(deep,[x,y,x+3,y,x+3,y+3,x,y+3]);
+  if(goth)shape(ink,[4,10,12,8,8,23]);
+  ctx.restore();
+ }
+ // The lip line lies just below the first jaw landmark in front and
+ // just above the jaw in profile. Apply its share of the face morph.
+ const [upper,lower,,length]=faceOffsets(face,true);
+ if(side){
+  ctx.translate(51+(upper+lower)*.18,166+Math.round(length*.75)*.2);
+  shape(rim,[-15,0,-7,-4,0,-6,3,-2,1,0,2,4,-5,6]);
+  shape(paint,[-11,1,1,1,-2,5,-6,5]);
+  shape(line,[-15,-1,2,-1,1,1,-10,1]);
+  shape(shine,[-7,2,-1,2,-3,4,-7,4]);
+ }else{
+  ctx.translate(1,271+length*.07);
+  shape(rim,[-17,0,-7,-6,0,-4,6,-6,17,0,9,6,0,8,-10,5]);
+  shape(paint,[-13,1,13,1,6,6,-6,6]);
+  shape(line,[-17,-1,-4,-1,0,0,6,-1,17,-1,9,2,-10,2]);
+  shape(shine,[-7,3,3,3,0,5,-6,5]);
+ }
+ ctx.restore();
+}
 const beardStyles={none:'Clean-shaven',stubble:'Stubble',mustache:'Mustache',handlebar:'Handlebar',goatee:'Goatee',boxed:'Short boxed',full:'Full beard'};
-const beardCover=new Set(['hallow','harlequin','fool']);
+const fullFaceMasks=new Set(['hallow','harlequin','fool']);
 
 // Sheet-space jaw coordinates follow the same landmarks as profileFace.
 // The rear view exposes only the nape, with no hair projected onto it.
@@ -4372,7 +4456,7 @@ function skinPaint(hex,tone){
  const j=Math.round((r*3+g*6+b)/10)*3,p=toneRamp(tone);
  return 'rgb('+p[j]+','+p[j+1]+','+p[j+2]+')';
 }
-function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim",face="classic",shoe="bare",shoeColor="leather",skin="warm",headwear="none",facewear="none",beard="none"){
+function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebony",shirt="base",dye="pine",bottom="original",bottomColor="denim",face="classic",shoe="bare",shoeColor="leather",skin="warm",headwear="none",facewear="none",beard="none",makeup="none",lip="match"){
  const side=dir==='left'||dir==='right',front=!side&&dir!=='up';
  if(!Object.hasOwn(skinTones,skin))skin="warm";
  img=profileFace(skinSheet(img,skin),face,female,front,side);
@@ -4382,6 +4466,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
  const bob=still?0:walk?6*Math.sin(t*2):0,breath=still||walk?0:Math.sin(t)*.009;
  const dress=part=>profileShirt(ctx,shirt,dye,mid,female,front,part,walk?Math.cos(t-.24):0);
  const hair=()=>{
+  if(female&&(front||side)&&!fullFaceMasks.has(facewear))drawMakeup(ctx,mid,side,face,makeup,lip);
   if(headwear!=='veil'&&headwear!=='rain'){
    ctx.save();
    const fitted=headwear!=='none'&&headwear!=='bow'&&headwear!=='fool'&&headwear!=='survivor';
@@ -4398,7 +4483,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
    drawProfileHair(ctx,style,color,mid,female,side,front,walk?Math.sin(t-.5):0,fitted);
    ctx.restore();
   }
-  if(!female&&(front||side)&&!beardCover.has(facewear))drawFacialHair(ctx,mid,side,face,beard,color);
+  if(!female&&(front||side)&&!fullFaceMasks.has(facewear))drawFacialHair(ctx,mid,side,face,beard,color);
   drawAccessory(ctx,facewear,mid,female,front,side,0,true);
   drawAccessory(ctx,headwear,mid,female,front,side,walk?Math.sin(t-.4):0);
  };
@@ -4697,7 +4782,7 @@ if(typeof window.customElements!=='undefined')customElements.define('profile-mot
   const run=now=>{
    if(!this.visible||!this.isConnected)return;
    if(now-last>=32){
-    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye,this.dataset.bottom,this.dataset.bottomColor,this.dataset.face,this.dataset.shoe,this.dataset.shoeColor,this.dataset.skin,this.dataset.headwear,this.dataset.facewear,this.dataset.beard);
+    modelFrame(this.ctx,img,female,dir,Math.max(0,now-begin)%period/period,stopped,this.dataset.hair,this.dataset.color,this.dataset.shirt,this.dataset.dye,this.dataset.bottom,this.dataset.bottomColor,this.dataset.face,this.dataset.shoe,this.dataset.shoeColor,this.dataset.skin,this.dataset.headwear,this.dataset.facewear,this.dataset.beard,this.dataset.makeup,this.dataset.lip);
     this.classList.add('ready');last=now;
    }
    if(!stopped)this.tick=requestAnimationFrame(run);
@@ -4721,6 +4806,8 @@ function characterSelection(){
  }
  return {model,headwear:accessory('headwear','veil'),facewear:accessory('facewear','agent'),face:Object.hasOwn(faceShapes,look?.face)?look.face:'classic',
   skin:Object.hasOwn(skinTones,look?.skin)?look.skin:"warm",
+  makeup:model==='female'&&Object.hasOwn(makeupStyles,look?.makeup)?look.makeup:'none',
+  lip:model==='female'&&Object.hasOwn(lipColors,look?.lip)?look.lip:'match',
   beard:model==="male"&&Object.hasOwn(beardStyles,look?.beard)?look.beard:"none",
   hair:Object.hasOwn(modelHair[model],look?.hair)?look.hair:'none',
   shoe:Object.hasOwn(shoeStyles,look?.shoe)&&availableLook("shoe",look.shoe)?look.shoe:'bare',
@@ -4741,14 +4828,14 @@ function saveCharacter(automatic=false){
  return saved;
 }
 function chooseCharacter(key,value,control){
- const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,beard}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,beard,makeup,lip}=characterSelection();
  if(key==='model'&&!['male','female'].includes(value))return false;
  if(key==='scene'&&!characterScenes.some(([id,,wins])=>value===id&&P.wins>=wins))return false;
  const character={model,scene:scene[0],looks:{...P.profile?.character?.looks}};
- const options={...(model==='male'?{beard:beardStyles}:{}),headwear:modelAccessories.headwear[model],facewear:modelAccessories.facewear[model],skin:skinTones,shoe:shoeStyles,shoeColor:shoeColors,face:faceShapes,hair:modelHair[model],color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
+ const options={...(model==='male'?{beard:beardStyles}:{makeup:makeupStyles,lip:lipColors}),headwear:modelAccessories.headwear[model],facewear:modelAccessories.facewear[model],skin:skinTones,shoe:shoeStyles,shoeColor:shoeColors,face:faceShapes,hair:modelHair[model],color:hairColors,shirt:shirtStyles,dye:shirtColors,bottom:bottomStyles,bottomColor:bottomColors};
  if(Object.hasOwn(options,key)){
   if(typeof value!=='string'||!Object.hasOwn(options[key],value)||!availableLook(key,value))return false;
-  character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,...(model==='male'?{beard}:{}),[key]:value};
+  character.looks[model]={hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,...(model==='male'?{beard}:{makeup,lip}),[key]:value};
  }else if(key==='model'||key==='scene')character[key]=value;
  else return false;
  P.profile={...P.profile,character};
@@ -4769,6 +4856,7 @@ function chooseCharacter(key,value,control){
 }
 const creatorGroups={
  face:['Face &amp; Skin',faceShapes,'skin',skinTones],hair:['Hair',hairStyles,'color',hairColors,'none'],
+ makeup:['Makeup',makeupStyles,'lip',lipColors,'none'],
  beard:['Facial Hair',beardStyles,'color',hairColors,'none'],
  headwear:['Headwear',sharedHats],facewear:['Facewear',sharedFrames],
  shirt:['Tops',shirtStyles,'dye',shirtColors,'base'],
@@ -4776,7 +4864,7 @@ const creatorGroups={
  shoe:['Shoes',shoeStyles,'shoeColor',shoeColors,'bare'],scene:['Scenes']
 };
 function visibleCreatorGroup(group,model){
- return Object.hasOwn(creatorGroups,group)&&(group!=='beard'||model==='male');
+ return Object.hasOwn(creatorGroups,group)&&(group!=='beard'||model==='male')&&(group!=='makeup'||model==='female');
 }
 function creatorOptions(group){
  const look=characterSelection();
@@ -4787,9 +4875,10 @@ function creatorOptions(group){
   return `<div class="character-scenes">${characterScenes.map(([id,label,wins])=>`<button type="button" data-option="${id}" aria-pressed="${id===look.scene[0]}" ${P.wins<wins?'disabled':''} onclick="chooseCharacter('scene','${id}',this)"><img alt="" src="${pixelArtUrl('assets/care/enclosures/'+id+'.webp')}"><span>${label}</span><small>${P.wins<wins?P.wins+' / '+wins+' hunt wins':id===look.scene[0]?'Selected':'Unlocked'}</small></button>`).join('')}</div>`;
  }
  const colors=key&&look[group]!==plain&&!Object.hasOwn(biomeSets,look[group]);
- const paletteTitle=group==='beard'?'Hair and beard color':group==='face'?'Skin tone':title+' color';
- return `<div class="creator-selection" aria-live="polite"><strong>${styles[look[group]]}</strong>${colors?'<span>'+(group==='face'?'Skin · ':'')+palette[look[key]][0]+'</span>':''}</div>
- ${group==='beard'&&beardCover.has(look.facewear)?'<small>Remove your face mask to see facial hair.</small>':''}
+ const paletteTitle=group==='makeup'?'Lip color':group==='beard'?'Hair and beard color':group==='face'?'Skin tone':title+' color';
+ return `<div class="creator-selection" aria-live="polite"><strong>${styles[look[group]]}</strong>${colors?'<span>'+(group==='face'?'Skin · ':group==='makeup'?'Lips · ':'')+palette[look[key]][0]+'</span>':''}</div>
+ ${group==='makeup'&&fullFaceMasks.has(look.facewear)?'<small>Remove the mask to see your makeup.</small>':''}
+ ${group==='beard'&&fullFaceMasks.has(look.facewear)?'<small>Remove your face mask to see facial hair.</small>':''}
  <div class="creator-cards" role="group" aria-label="${title} options">${Object.entries(styles).filter(([id])=>availableLook(group,id)).map(([id,label])=>`<button type="button" data-option="${id}" aria-pressed="${look[group]===id}" onclick="chooseCharacter('${group}','${id}',this)"><look-sample aria-hidden="true" data-group="${group}" data-id="${id}"></look-sample>${label}</button>`).join('')}</div>
  ${colors?`<div class="creator-colors" role="group" aria-label="${paletteTitle}">${Object.entries(palette).map(([id,[label,,dark,shade,light]])=>`<button type="button" data-option="${key==='skin'?'skin-':''}${id}" title="${label}" aria-label="${label}" aria-pressed="${look[key]===id}" onclick="chooseCharacter('${key}','${id}',this)"><i style="background:linear-gradient(135deg,${light} 25%,${shade} 25% 72%,${dark} 72%)"></i></button>`).join('')}</div>`:''}`;
 }
@@ -4819,8 +4908,8 @@ if(typeof window.customElements!=='undefined')customElements.define('look-sample
    frame.width=320;frame.height=480;tile.width=tile.height=112;
    modelFrame(frame.getContext('2d'),img,look.model==='female',side?'right':'idle',0,true,
     ['hair','headwear','facewear'].includes(group)?look.hair:'none',look.color,group==='shirt'?look.shirt:'base',look.dye,
-    group==='bottom'?look.bottom:'original',look.bottomColor,['face','beard'].includes(group)?look.face:'classic',group==='shoe'?id:'bare',look.shoeColor,look.skin,group==='headwear'?id:'none',group==='facewear'?id:'none',look.beard);
-   const [x,y,size]={beard:[108,24,104],headwear:[91,0,138],facewear:[104,8,112],face:[101,3,118],hair:side?[77,0,148]:['waves','braids'].includes(id)?[87,0,146]:[91,0,138],shirt:[69,88,182],bottom:[44,212,232],shoe:[93,345,130]}[group];
+    group==='bottom'?look.bottom:'original',look.bottomColor,['face','beard','makeup'].includes(group)?look.face:'classic',group==='shoe'?id:'bare',look.shoeColor,look.skin,group==='headwear'?id:'none',group==='facewear'?id:'none',look.beard,look.makeup,look.lip);
+   const [x,y,size]={makeup:[111,34,98],beard:[108,24,104],headwear:[91,0,138],facewear:[104,8,112],face:[101,3,118],hair:side?[77,0,148]:['waves','braids'].includes(id)?[87,0,146]:[91,0,138],shirt:[69,88,182],bottom:[44,212,232],shoe:[93,345,130]}[group];
    const ctx=tile.getContext('2d');ctx.imageSmoothingEnabled=false;
    ctx.drawImage(frame,x,y,size,size,0,0,112,112);this.replaceChildren(tile);
   };
@@ -4830,11 +4919,11 @@ if(typeof window.customElements!=='undefined')customElements.define('look-sample
 function characterControls(pose='idle',group='face'){
  if(!visibleCreatorGroup(group,characterSelection().model))group='face';
  if(!Object.hasOwn(modelDirections,pose))pose='idle';
- const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,beard}=characterSelection();
+ const {model,scene,hair,color,shirt,dye,bottom,bottomColor,face,shoe,shoeColor,skin,headwear,facewear,beard,makeup,lip}=characterSelection();
  const image=key=>pixelArtUrl('assets/care/enclosures/'+key+'.webp');
  return `<div class="creator-preview"><div class="character-stage" style="background-image:url('${image(scene[0])}')">
  <span class="character-crop ${model}"><img src="assets/profile/character-models.webp" alt="${model==='male'?'Male':'Female'} character" width="1330" height="1182"></span>
- <profile-motion data-beard="${beard}" data-headwear="${headwear}" data-facewear="${facewear}" data-skin="${skin}" data-shoe="${shoe}" data-shoe-color="${shoeColor}" data-face="${face}" data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
+ <profile-motion data-makeup="${makeup}" data-lip="${lip}" data-beard="${beard}" data-headwear="${headwear}" data-facewear="${facewear}" data-skin="${skin}" data-shoe="${shoe}" data-shoe-color="${shoeColor}" data-face="${face}" data-bottom="${bottom}" data-bottom-color="${bottomColor}" data-shirt="${shirt}" data-dye="${dye}" data-hair="${hair}" data-color="${color}" data-model="${model}" pose="${pose}" aria-hidden="true"></profile-motion>
  <span class="character-caption">${scene[1]}</span></div>
  <div class="model-directions" role="group" aria-label="Movement preview">${Object.entries(modelDirections).map(([id,label])=>`<button type="button" data-pose-button aria-pressed="${pose===id}" onclick="modelPreview('${id}',this)">${label}</button>`).join('')}</div>
  <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
@@ -5038,7 +5127,7 @@ if(typeof window.customElements!=='undefined')customElements.define('biome-previ
     canvas.width=320;canvas.height=480;
     canvas.style.cssText='display:block;width:50%;max-width:146px;height:auto;aspect-ratio:2/3;image-rendering:pixelated;background:transparent;border:0;box-shadow:none';
     const look=P.profile?.character?.looks?.[female?'female':'male'];
-    modelFrame(canvas.getContext('2d'),img,female,'idle',0,true,look?.hair??(female?'braids':'quiff'),look?.color,id,'pine',id,'denim',look?.face,id,'leather',look?.skin,carnivalHats[id]||id==='veil'||(id==='survivor'&&!female)?id:'none',carnivalMasks[id]||id==='agent'||id==='hallow'?id:'none',look?.beard);
+    modelFrame(canvas.getContext('2d'),img,female,'idle',0,true,look?.hair??(female?'braids':'quiff'),look?.color,id,'pine',id,'denim',look?.face,id,'leather',look?.skin,carnivalHats[id]||id==='veil'||(id==='survivor'&&!female)?id:'none',carnivalMasks[id]||id==='agent'||id==='hallow'?id:'none',look?.beard,look?.makeup,look?.lip);
     this.append(canvas);
    }
   };
