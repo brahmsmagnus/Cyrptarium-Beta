@@ -2013,7 +2013,65 @@ function campPrint(ctx,poly,female,front){
  }
  ctx.restore();
 }
-function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
+// The Pulse leotard uses the fitted tank outline and the same pose transform.
+// Draw its open panels with the active skin ramp, independent of the base top.
+function pulseBodice(ctx,p,front,skin){
+ const pink='#ff358b',berry='#a41056',ice='#63fff1',teal='#0ea2bc',indigo='#301849';
+ const flesh=skinPaint('#f8a86b',skin),tone=skinPaint('#ce7848',skin);
+ p(pink,[-110,-6,110,-6,110,264,-110,264]);
+ p(flesh,[-47,-6,47,-6,63,57,0,front?104:143,-63,57]);
+ for(const d of [-1,1]){
+  ctx.save();ctx.scale(d,1);
+  if(front){
+   p(tone,[4,49,23,38,44,35,25,43]);
+   p(tone,[0,93,5,74,18,62,10,77,7,93]);
+   p(indigo,[42,-6,66,-6,76,77,52,71],3);
+   p(ice,[47,-4,58,-4,68,70,59,70]);
+   p(berry,[0,90,26,59,51,52,78,60,99,88,100,118,77,145,31,149,0,129],4);
+   p(pink,[2,94,24,68,48,61,73,65,91,91,89,111,72,129,41,137,16,128,3,112]);
+   p('#d31971',[2,104,16,124,44,131,76,119,90,98,87,119,65,136,31,140,8,126]);
+   p('#ff639e',[12,95,32,72,65,73,75,86,50,78,29,85]);
+   p('#ff92bb',[15,89,30,69,52,65,71,72,48,70,32,77]);
+   p(ice,[0,89,22,60,50,50,77,58,91,78,70,65,49,60,27,68,3,99],2);
+   p(indigo,[0,120,27,137,58,138,97,115,94,134,52,155,19,148,0,135]);
+   p(ice,[0,129,31,145,63,140,93,125,86,136,54,148,27,151,0,138]);
+  }else{
+   p(tone,[0,124,45,58,13,81]);
+   p(indigo,[39,-4,68,0,88,100,43,147,0,169,0,131,49,60],3);
+   p(ice,[0,131,47,58,58,5,66,18,59,61,0,147]);
+   p(pink,[38,-3,56,3,-48,119,-61,111],3);
+   p('#ff92bb',[44,2,49,3,-45,111]);
+  }
+  p('#ff73aa',[12,166,17,173,13,206,9,211]);
+  p(berry,[28,154,86,133,78,221,37,246,23,217,39,186]);
+  p(indigo,[42,152,88,138,69,198,90,236,52,222,34,190]);
+  p(tone,[47,165,82,150,69,195,78,211,44,185]);
+  p(flesh,[53,165,71,158,65,193,50,181]);
+  p(ice,[38,185,77,208,83,222,35,196]);
+  p(teal,[0,220,74,205,84,221,0,243]);
+  p(ice,[0,219,74,204,76,211,0,228]);
+  p(berry,[0,246,81,224,91,236,0,259]);
+  ctx.restore();
+ }
+ nightMark(ctx,p,'aerobic',0,front?146:96,front?16:21);
+}
+function pulseSide(p,skin){
+ const pink='#ff358b',ice='#63fff1',berry='#a41056',ink='#301849';
+ p(berry,[140,193,299,193,299,430,140,430]);
+ p(pink,[193,203,239,208,264,252,292,273,290,299,267,315,221,317,203,291]);
+ p(ink,[214,199,239,199,261,255,236,249]);
+ p(ice,[221,200,232,205,250,246,237,246]);
+ p(ice,[228,246,249,243,283,262,292,277,255,254,233,257],2);
+ p('#ff9bbc',[248,262,267,265,281,282,267,273]);
+ p(ink,[169,300,235,316,266,313,287,301,257,335,237,346,221,370,172,392]);
+ p(ice,[178,305,237,320,275,314,262,324,230,330]);
+ p(skinPaint('#ce7848',skin),[170,329,234,340,215,369,165,380]);
+ p(skinPaint('#f8a86b',skin),[191,331,228,341,209,362,176,371]);
+ p(pink,[163,370,215,344,243,377,267,378,266,426,147,426]);
+ p(ink,[177,378,217,350,250,385,213,367]);
+ p(ice,[155,390,213,375,263,395,257,405,213,386,155,402]);
+}
+function profileShirt(ctx,id,dye,mid,female,front,part,reach=0,skin="warm"){
  if(id==='base'||!Object.hasOwn(shirtStyles,id))return;
  const camp=id==='camp',costume=outfitCollection[id],set=camp||costume?null:biomeSets[id];
  const [,ink,shade,cloth,lit]=camp?(female?['Cream','#361e2a','#c9a993','#f8e7c7','#fff8e1']:['Navy','#110f20','#1b2041','#30396a','#596498']):costume?outfitPalette(id,female,0):set?.shirt||shirtColors[Object.hasOwn(shirtColors,dye)?dye:'pine'];
@@ -2090,6 +2148,7 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
   const backEdge=female?[160,b-11,165,391,176,372,180,354,175,332]:[156,b-11,160,388,169,364,164,336];
   poly(cloth,[151,269,153,y+34,170,y+7,187,y-7,218,y-9,239,y+3,...edge,260,b-6,238,b,190,b-4,...backEdge],6);
   if(female)ctx.clip();
+  if(female&&id==='aerobic'){pulseSide(poly,skin);ctx.restore();return}
   poly(shade,[155,267,182,239,209,251,225,300,244,316,273,315,256,328,238,332,220,325,231,342,219,366,239,382,211,376,234,398,166,399,174,365,168,334]);
   poly(lit,[226,y+9,245,y+25,267,259,249,248,235,246]);
   poly(lit,[234,388,252,370,248,388,255,403,247,401]);
@@ -2174,8 +2233,9 @@ function profileShirt(ctx,id,dye,mid,female,front,part,reach=0){
   const path=[-44,-4,-28,cut*.66,0,cut,28,cut*.66,44,-4,...half(1),0,260];
   const left=half(-1);
   for(let i=left.length-2;i>=0;i-=2)path.push(-left[i],left[i+1]);
-  poly(cloth,path,6);
+  poly(cloth,path,female&&id==='aerobic'?0:6);
   ctx.clip();
+  if(female&&id==='aerobic'){pulseBodice(ctx,poly,front,skin);ctx.restore();return}
   for(const d of [-1,1]){
    ctx.save();ctx.scale(d,1);
    const w=shoulder,end=(front?133:146)+reach*d*6;
@@ -2609,6 +2669,21 @@ function lowerOutfit(ctx,mid,female,front,side,id,color,sway=0){
    const seat=side?(female?-2:1):a;
    const outline=[a,0,b,0,b+5,14,w-2,h*.58,w+2,h-10,w,h+8,
     seat+7,h+8,seat,h-10,seat+3,h*.52,a,12];
+   if(female&&id==='aerobic'){
+    poly('#512480',outline);
+    ctx.save();ctx.clip();
+    const center=side?52:-3;
+    // Carry the hip piping across the waist and moving leg seam.
+    poly('#ff358b',[-4,0,w,0,w,21,center,h+18,-4,side?26:h+18]);
+    poly('#a41056',[-4,5,w,4,w,18,center,h,-4,side?22:h]);
+    poly('#ff358b',[-4,0,w,0,w,13,center,h-12,-4,side?15:h-12]);
+    poly('#63fff1',[center,h+1,w,17,w,25,center,h+10,0,side?30:h+10,0,side?22:h+1]);
+    poly('#311954',[w,27,w,h+10,w-15,h+10,w-19,39]);
+    poly(ink,[b,0,b+5,14,w-2,h*.58,w+2,h-10,w,h+8,w-4,h+8,w-3,h-11,w-6,h*.58,b-5,0]);
+    ctx.restore();
+    poly('#512480',[side?10:6,h+4,w-7,h+4,w-9,h+18,side?10:6,h+14]);
+    ctx.restore();continue;
+   }
    poly(fabric,outline,5);
    // Blend into the thigh without a rigid horizontal band across the hips.
    poly(fabric,[seat+1,h-4,w-1,h-4,w-2,h+11,seat+8,h+11]);
@@ -2646,6 +2721,14 @@ function lowerOutfit(ctx,mid,female,front,side,id,color,sway=0){
     poly(shade,[a+4,19,b-12,19,b-11,23,a+4,23]);
    }
    ctx.restore();
+  }
+  if(female&&id==='aerobic'){
+   if(!side){
+    poly('#ff358b',[-34,h-28,0,h-38,34,h-28,0,h+5]);
+    poly('#a41056',[-38,h-19,0,h-1,38,h-19,0,h+12]);
+    poly('#63fff1',[-39,h-16,0,h+3,39,h-16,0,h+14]);
+   }
+   ctx.restore();return;
   }
   if(!side&&!front)poly(shade,[-3,14,3,14,3,h+2,0,h+6,-3,h+2]);
   if(front){
@@ -3243,9 +3326,8 @@ function nightTop(ctx,p,id,female,front,mirror,rect,belt){
    p(a,[0,116,154,15,155,27,0,131]);
    p('#28e0cb',[0,181,98,125,113,150,0,203]);
   });
-  mark(0,front?90:80,female?28:40);
-  if(female)mirror(()=>p(b,[0,218,82,187,93,224,0,264]));
-  else{rect(shade,-105,208,210,48);rect(a,-110,214,220,6)}
+  mark(0,front?90:80,40);
+  rect(shade,-105,208,210,48);rect(a,-110,214,220,6);
  }else if(id==='racer'){
   mirror(d=>{
    p(black,[47,0,91,10,61,119,88,235,57,244,35,106]);
@@ -3354,9 +3436,12 @@ function nightLeg(ctx,p,id,female,side,w,top,knee,hem,ki,ko,l,r,legSide){
   }
  }else if(id==='aerobic'){
   if(female){
-   p(b,[0,top-9,w,top-11,w,top+25,41,top+53,19,top+74]);
-   p('#35d9d2',[x-8,top,x+4,top,ko,knee,ko-17,knee]);
-   for(let i=0;i<3;i++)band(knee-48+i*13,i===1?b:a);
+   p('#512480',[-4,top-12,w,top-12,w,top+52,ko,knee,ki,knee,0,top+57]);
+   p('#8138aa',[14,top+18,w-20,top+6,ko-18,knee-15,ki+19,knee-34]);
+   p('#a65bc5',[w-39,top+24,w-26,top+11,ko-26,knee-46]);
+   p('#28decf',[w-17,top-6,w-5,top-6,ko,knee+4,ko-10,knee+10]);
+   p(b,[w-4,top+48,w,top+68,ki,knee-19,ki,knee-37]);
+   p(a,[ki,knee-14,ko,knee-69,ko,knee-62,ki,knee-7]);
   }else{
    p(b,[x-14,top,w,top,w,hem,x-8,hem]);band(hem-22,a);
   }
@@ -4829,7 +4914,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
  const base=front?1026:830,scale=(front ? .25 : .287)*(['ringmaster','harlequin','fool'].includes(headwear) ? .915 : headwear!=='none'||['hawk','quiff','buns','curls'].includes(style) ? .952 : style==='wild' ? .974 : style==='none' ? 1 : .99);
  const t=phase*2*Math.PI,walk=!still&&dir!=='idle';
  const bob=still?0:walk?6*Math.sin(t*2):0,breath=still||walk?0:Math.sin(t)*.009;
- const dress=part=>profileShirt(ctx,shirt,dye,mid,female,front,part,walk?Math.cos(t-.24):0);
+ const dress=part=>profileShirt(ctx,shirt,dye,mid,female,front,part,walk?Math.cos(t-.24):0,skin);
  const hair=()=>{
   if(female&&(front||side)&&!fullFaceMasks.has(facewear))drawMakeup(ctx,mid,side,face,makeup,lip);
   if(headwear!=='veil'&&headwear!=='rain'){
