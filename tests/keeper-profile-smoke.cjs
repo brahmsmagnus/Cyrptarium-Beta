@@ -554,6 +554,11 @@ console.log('PASS: retired appearance removed without changing identity, team or
   draws.length=0;run("drawStationKeeper($('board').getContext('2d'),performance.now(),true)");
   return draws.filter(([img])=>img.width===160).length;
  };
+ // The fists fold in before the lift, stay overhead, and unfold last.
+ assert(run(`keeperCheerPose(.17).curl===1&&keeperCheerPose(.17).reach<.05
+  &&[.35,.5,.64].every(q=>keeperCheerPose(q).reach===1&&keeperCheerPose(q).curl===1)
+  &&keeperCheerPose(.81).curl===1&&keeperCheerPose(.81).reach<.12
+  &&[0,1].every(q=>Object.values(keeperCheerPose(q)).every(v=>v===0))`));
  advance(340);assert.equal(layers(),5);
  advance(1400);assert.equal(layers(),1);
  run("motionMode='reduced';tapKeeper()");assert.equal(layers(),1);

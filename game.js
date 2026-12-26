@@ -6638,13 +6638,20 @@ function cheerKeeper(){
  if(!P.profile?.character||motionReduced()||phase==='loss')return;
  keeperCheerAt=performance.now();requestBattleDraw();
 }
+// Fold the forearms first, punch up, hold, then lower the elbows before
+// releasing the fists. All timing is relative to the same battle clock.
+function keeperCheerPose(q){
+ const ease=(a,b)=>{const t=clamp((q-a)/(b-a),0,1);return t*t*(3-2*t)};
+ const curl=ease(0,.17)-ease(.82,1);
+ const reach=ease(.15,.34)-ease(.65,.85);
+ const rise=.023*reach-.035*(ease(0,.13)-ease(.13,.26))+.012*(ease(.24,.34)-ease(.34,.45));
+ return {curl,reach,rise};
+}
 // Keep the creator's shirt, cuffs and wraps on the moving limbs.
 // Coordinates are in the 160 × 240 back view before hat/hair scaling.
 function drawKeeperCheer(c,frame,look,q){
  const female=look.model==='female',fit=keeperFit(look.hair,look.headwear);
- const smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
- const lift=smooth(q/.24)*(1-smooth((q-.72)/.28));
- const pump=Math.sin(Math.PI*clamp((q-.25)/.40,0,1))**2;
+ const {curl,reach,rise}=keeperCheerPose(q);
  const shoulder=female?21:26,top=female?56:49,elbow=female?98:94;
  const edge=female?[[17,56],[17,84],[19,93],[23,103],[27,119],[27,145]]:
   [[21,49],[21,82],[24,91],[28,101],[31,117],[29,144]];
@@ -6657,23 +6664,36 @@ function drawKeeperCheer(c,frame,look,q){
   for(const [x,y] of path)c.lineTo(s*x,y);
   c.lineTo(s*80,edge.at(-1)[1]);c.closePath();
  }
- c.translate(0,234);c.scale(fit,fit);c.translate(0,-234);
+ c.translate(0,234);c.scale(fit,fit*(1+rise));c.translate(0,-234);
  c.save();c.beginPath();c.rect(-80/fit,-32,160/fit,275);
  armPath(-1,bodyEdge);armPath(1,bodyEdge);c.clip('evenodd');paint();c.restore();
+ // Project the forward swing into depth. The sleeve and fist have separate
+ // pivots, so the wrist can rise without sweeping through a horizontal T.
+ const joint=female?28:35,sy=top+15;
+ const clearance=['ringmaster','harlequin','fool','fedora','patrol'].includes(look.headwear)?6:0;
+ const ex=joint+(5+clearance)*curl+7*Math.sin(Math.PI*reach)-(female?2:6)*reach;
+ const ey=elbow-(2*(elbow-sy)+(female?5:1))*reach-3*curl;
+ const rest=Math.atan2(joint-shoulder,elbow-sy),upper=Math.atan2(ex-shoulder,ey-sy);
+ const bend=Math.PI*curl,forward=.33*Math.sin(bend),vertical=Math.cos(bend);
+ const forearm=Math.atan2(forward,vertical),forearmLength=Math.hypot(forward,vertical);
+ const length=Math.hypot(ex-shoulder,ey-sy)/Math.hypot(joint-shoulder,elbow-sy);
  for(const s of [-1,1]){
-  c.save();c.translate(s*shoulder,top+15);
-  c.rotate(-s*lift*(2.16-.57*pump));c.translate(-s*shoulder,-top-15);
-  for(const lower of [false,true]){
+  for(const lower of [true,false]){
    c.save();
    if(lower){
-    const joint=s*(female?28:35);
-    c.translate(joint,elbow);c.rotate(-s*lift*(.74+.46*pump));c.translate(-joint,-elbow);
+    c.translate(s*ex,ey);
+    c.rotate(-s*(forearm+.08*curl-.16*reach));
+    c.scale(1,forearmLength);
+    c.translate(-s*joint,-elbow);
+   }else{
+    c.translate(s*shoulder,sy);
+    c.rotate(-s*upper);c.scale(1,length);c.rotate(s*rest);c.translate(-s*shoulder,-sy);
    }
    c.beginPath();armPath(s);c.clip();
-   c.beginPath();c.rect(-80,lower?elbow-4:0,160,lower?80:elbow+4);c.clip();
+   c.beginPath();c.rect(-80,lower?elbow:0,160,lower?80:elbow);
+   c.moveTo(s*joint+7,elbow);c.arc(s*joint,elbow,7,0,Math.PI*2);c.clip();
    paint();c.restore();
   }
-  c.restore();
  }
 }
 function drawStationKeeper(c,now,moving){
