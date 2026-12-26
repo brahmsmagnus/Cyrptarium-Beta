@@ -519,3 +519,24 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(check("chooseCharacter('model','female')&&chooseCharacter('headwear','mall')&&chooseCharacter('facewear','miami')"));
  console.log('PASS: Nightlife ’89 purchases, separate accessories and shared wardrobe after reload');
 }
+
+{
+ const creator=session();
+ creator.run("chooseCharacter('model','female');chooseCharacter('shirt','field');chooseCharacter('bottom','cargo')");
+ const hunt=session(JSON.parse(creator.saved.get('cryptarium-beta-standalone')),true);
+ const {run,draws}=hunt;
+ run(`document.createElement=()=>({getContext:()=>$('board').getContext('2d')});
+  const keeperCalls=[];
+  modelFrame=(...args)=>keeperCalls.push(args);
+  go('Hunt');draw(850)`);
+ assert(run("keeperCalls.length===1&&keeperCalls[0][2]&&keeperCalls[0][3]==='idleBack'&&keeperCalls[0][5]"));
+ assert(run("keeperCalls[0][8]==='field'&&keeperCalls[0][10]==='cargo'"));
+ assert(draws.some(([img,x,y,w,h])=>img.width===160&&x===36&&y===352&&w===32&&h===48));
+ run("phase='fight';draw(2550)");
+ assert.equal(run('keeperCalls.length'),1);
+ run("motionMode='full';draw(850);draw(2550);draw(850)");
+ assert(run("keeperCalls.length===3&&keeperCalls[1][4]!==keeperCalls[2][4]&&!keeperCalls[1][5]"));
+ run("chooseCharacter('model','male');draw(850)");
+ assert(run("keeperCalls.length===4&&!keeperCalls[3][2]"));
+ console.log('PASS: saved keeper on Hunt station, idle poses, reduced motion and model changes');
+}
