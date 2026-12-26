@@ -268,16 +268,16 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("P.soulshards=14;go('Shop')");
  assert(!run("buyBiomePiece('camp','shirt')"));
  assert.equal(run("shardWallet()"),14);
- assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,67);
+ assert.equal((run("shopPanel()").match(/onclick="buyBiomePiece/g)||[]).length,62);
  assert.match(run("shopPanel()"),/<h3>Outfits<\/h3>/);
  assert.match(run("shopPanel()"),/Camp Hollow ’84/);
  assert(!run("chooseCharacter('shirt','camp')"));
- const collection=["ringmaster","harlequin","oracle","puppet","fool","varsity","metal","alive","hallow","survivor","agent","blood","hunter","veil","explorer","watch","signal"];
+ const collection=["ringmaster","harlequin","oracle","fool","varsity","metal","alive","hallow","survivor","agent","blood","hunter","veil","explorer","watch","signal"];
  for(const id of collection){
   assert(run("shopPanel()").includes('data-set="'+id+'"'));
   assert(!run("chooseCharacter('shirt','"+id+"')"));
  }
- run('P.soulshards=810');
+ run('P.soulshards=765');
  assert(!run("buyBiomePiece('invalid','shirt')"));
  assert(!run("buyBiomePiece('thorn','invalid')"));
  for(const id of [...collection,'camp'])for(const slot of ['shirt','bottom','shoe']){
@@ -408,10 +408,10 @@ console.log('PASS: retired appearance removed without changing identity, team or
 
 {
  const test=session(),run=test.run;
- run("go('Shop');P.soulshards=360");
- assert.equal(run("shopPanel().split('Midnight Carnival').length-1"),5);
+ run("go('Shop');P.soulshards=285");
+ assert.equal(run("shopPanel().split('Midnight Carnival').length-1"),4);
  assert(!run("buyBiomePiece('oracle','facewear')"));
- for(const id of ['ringmaster','harlequin','oracle','puppet','fool']){
+ for(const id of ['ringmaster','harlequin','oracle','fool']){
   for(const slot of ['shirt','bottom','shoe','headwear','facewear']){
    if(id==='oracle'&&slot==='facewear')continue;
    assert(!run("chooseCharacter('"+slot+"','"+id+"')"));
@@ -423,6 +423,29 @@ console.log('PASS: retired appearance removed without changing identity, team or
  const check=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
  assert(check("characterSelection().headwear==='fool'&&characterSelection().facewear==='fool'"));
  assert(check("chooseCharacter('model','female')"));
- assert(check("chooseCharacter('facewear','puppet')&&chooseCharacter('headwear','oracle')"));
- console.log('PASS: 24 independent Midnight Carnival pieces, shared purchases and saved accessories');
+ assert(check("chooseCharacter('facewear','harlequin')&&chooseCharacter('headwear','oracle')"));
+ console.log('PASS: 19 independent Midnight Carnival pieces, shared purchases and saved accessories');
+}
+
+{
+ const test=session(),run=test.run;
+ run("go('Shop');P.soulshards=100");
+ const slots={shirt:'base',bottom:'original',shoe:'bare',headwear:'none',facewear:'none'};
+ const wardrobe=Object.fromEntries(Object.keys(slots).map(slot=>['puppet-'+slot,true]));
+ const look=Object.fromEntries(Object.keys(slots).map(slot=>[slot,'puppet']));
+ run('P.profile='+JSON.stringify({wardrobe,character:{model:'female',looks:{female:look,male:look}}})+';save()');
+ const check=session(JSON.parse(test.saved.get('cryptarium-beta-standalone'))).run;
+ check("go('Shop')");
+ assert.doesNotMatch(check("shopPanel()"),/puppet|marionette/i);
+ for(const model of ['male','female']){
+  assert(check("chooseCharacter('model','"+model+"')"));
+  for(const [slot,fallback] of Object.entries(slots)){
+   assert.equal(check("characterSelection()."+slot),fallback);
+   assert.doesNotMatch(check("creatorOptions('"+slot+"')"),/puppet|marionette/i);
+   assert(!check("buyBiomePiece('puppet','"+slot+"')"));
+   assert(!check("chooseCharacter('"+slot+"','puppet')"));
+  }
+ }
+ assert.equal(check("shardWallet()"),100);
+ console.log('PASS: retired carnival pieces fall back safely on both models');
 }

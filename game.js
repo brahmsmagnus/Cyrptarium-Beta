@@ -2639,7 +2639,7 @@ function lowerOutfit(ctx,mid,female,front,side,id,color,sway=0){
    poly('#eac17c',[-5,6,5,6,5,14,-5,14]);
    if(sport)poly(trim,[-2,14,-15,34,-8,35,0,19,9,40,14,37,3,14]);
   }
-  if(female&&['oracle','puppet','fool'].includes(id))carnivalSkirt(ctx,poly,id,width,side,h,sway);
+  if(female&&['oracle','fool'].includes(id))carnivalSkirt(ctx,poly,id,width,side,h,sway);
   if(female&&id==='varsity'){
    // The pleated shell follows the hips above a pair of fitted shorts.
    const a=side?-18:-width-17,b=side?130:width+17,end=hem-belt+8;
@@ -2897,11 +2897,10 @@ const carnivalOutfits={
  ringmaster:['The Ringmaster','Gold braid, a velvet collar and a lion’s share of the applause.','Gilded tailcoat','Parade breeches','Spurred boots','red black leather','wine night black','#ffd276','#c42b42'],
  harlequin:['The Harlequin','Split silk, diamond checks and bells that keep ringing after the music stops.','Diamond motley','Split tights','Bell shoes','wine night red','teal black teal','#ffe6aa','#f14858'],
  oracle:['The Fortune Teller','A moonstone pendant and a belt of old coins. Every reading ends at midnight.','Moonstone bodice / vest','Oracle silks','Star slippers','lilac wine night','night lilac leather','#ffca69','#4ce8db'],
- puppet:['The Marionette','Porcelain and painted wood, with bright brass joints. Who is pulling the strings?','Doll bodice / suspenders','Doll skirt / knickers','Stage shoes','cream blue black','flax leather earth','#ffe4a1','#c7334b'],
  fool:['The Grinning Fool','Faded candy stripes, crooked buttons and one last laugh.','Ruffled big top','Carnival stripes','Clown shoes','rose teal red','sage wine earth','#fff1b3','#f73552']
 };
-const carnivalHats={ringmaster:'Ringmaster hat',harlequin:'Bell cap',oracle:'Jeweled scarf',puppet:'Stage bow',fool:'Party hat'};
-const carnivalMasks={ringmaster:'Gilt domino',harlequin:'Split mask',puppet:'Marionette mask',fool:'Painted grin'};
+const carnivalHats={ringmaster:'Ringmaster hat',harlequin:'Bell cap',oracle:'Jeweled scarf',fool:'Party hat'};
+const carnivalMasks={ringmaster:'Gilt domino',harlequin:'Split mask',fool:'Painted grin'};
 const outfitCollection={
  ...carnivalOutfits,
  ...summerOutfits,
@@ -2926,8 +2925,8 @@ for(const [id,[name,lore,shirt,bottom,shoe,,,metal,gem]] of Object.entries(outfi
 function carnivalTop(ctx,p,id,female,front,mirror,rect,belt){
  const [,ink,shade,cloth,light]=outfitPalette(id,female,0);
  const [,,,,,,,gold,gem]=carnivalOutfits[id],white='#fff2d7',black='#21152e';
- const ring=id==='ringmaster',jester=id==='harlequin',seer=id==='oracle',doll=id==='puppet';
- const half=jester?'#f0d7ac':doll?'#4576a3':ring?'#441631':seer?'#244961':'#45888a';
+ const ring=id==='ringmaster',jester=id==='harlequin',seer=id==='oracle';
+ const half=jester?'#f0d7ac':ring?'#441631':seer?'#244961':'#45888a';
  const stud=(x,y,r,c)=>p(c,[x,y-r,x+r,y,x,y+r,x-r,y],2);
  if(jester||id==='fool')rect(half,0,0,180,260);
  mirror(d=>{
@@ -2948,17 +2947,17 @@ function carnivalTop(ctx,p,id,female,front,mirror,rect,belt){
   }else{
    for(let i=0;i<5;i++){
     const u=74+i*15;
-    p(doll?'#5785ad':i%2?gem:white,[u,22,u+9,25,u+13,107,u+2,119],2);
+    p(i%2?gem:white,[u,22,u+9,25,u+13,107,u+2,119],2);
    }
    rect(half,x-2,97,69,24,3);rect(gold,x,101,66,5);
   }
  });
  if(female){
-  const corset=ring?black:seer?'#462054':doll?'#284367':jester?'#301334':'#59314a';
+  const corset=ring?black:seer?'#462054':jester?'#301334':'#59314a';
   rect(corset,-101,121,202,139);
   mirror(d=>{
    for(const u of [19,45,65]){
-    p(doll||ring?gold:light,[u,134,u+5,134,u-6,185,u+7,232,u+3,233,u-12,185]);
+    p(ring?gold:light,[u,134,u+5,134,u-6,185,u+7,232,u+3,233,u-12,185]);
    }
    const satin=d===1&&(jester||id==='fool')?half:cloth;
    const glint=satin===half?'#fff0cb':light;
@@ -2971,19 +2970,18 @@ function carnivalTop(ctx,p,id,female,front,mirror,rect,belt){
    if(jester){stud(45,89,12,d===1?cloth:gold);stud(68,103,9,d===1?cloth:gold)}
    else if(seer)for(let j=0;j<3;j++)stud(27+j*19,131+(j===1?7:1),5,gem);
    else if(ring)for(let j=0;j<3;j++)stud(66-j*6,88+j*13,4,gold);
-   else if(doll)p(half,[12,82,27,65,56,61,61,66,31,71]);
    else for(const u of [25,42,59])stud(u,118+u*.15,5,white);
    for(let i=0;i<4;i++){
     const y=152+i*16;
-    p(doll?gem:gold,[0,y+6,15,y,15,y+5,0,y+11,-15,y+5,-15,y]);
+    p(gold,[0,y+6,15,y,15,y+5,0,y+11,-15,y+5,-15,y]);
    }
   });
   stud(0,113,13,gold);stud(0,113,8,gem);
  }else{
-  if(ring||seer||doll){
-   p(doll?white:half,[-43,0,0,41,43,0,36,201,0,227,-36,201],3);
+  if(ring||seer){
+   p(half,[-43,0,0,41,43,0,36,201,0,227,-36,201],3);
    mirror(()=>{
-    p(doll?'#51272b':shade,[46,0,64,8,49,210,28,210],4);
+    p(shade,[46,0,64,8,49,210,28,210],4);
     rect(gold,35,front?115:167,22,20,3);
     rect(black,40,front?120:172,12,9);
    });
@@ -2995,7 +2993,7 @@ function carnivalTop(ctx,p,id,female,front,mirror,rect,belt){
   }
   if(jester)for(let i=0;i<3;i++)for(const d of [-1,1])stud(d*43,79+47*i,23,d===1?cloth:gold);
   if(id==='fool')mirror(d=>p(d===1?gem:half,[45,0,71,9,39,235,17,235],4));
-  if(!ring)for(const y of [92,134,179])stud(0,y,doll?7:13,y===134?gem:gold);
+  if(!ring)for(const y of [92,134,179])stud(0,y,13,y===134?gem:gold);
  }
  if(!front){
   p(shade,[-90,40,0,22,90,40,95,114,61,147,0,157,-61,147,-95,114]);
@@ -3006,7 +3004,7 @@ function carnivalTop(ctx,p,id,female,front,mirror,rect,belt){
   mirror(()=>p(half,[34,2,64,3,11,146,0,146],4));
   if(ring)for(let i=0;i<4;i++)mirror(()=>p(gold,[0,109,27,58+i*14,73,47+i*15,52,78+i*12],2));
   if(jester)for(let d=-1;d<=1;d++)stud(43*d,92,22,d?gold:gem);
-  if(doll||id==='fool')mirror(()=>p(gem,[0,91,57,56,67,107,47,125,7,106,41,149,12,145],4));
+  if(id==='fool')mirror(()=>p(gem,[0,91,57,56,67,107,47,125,7,106,41,149,12,145],4));
   stud(0,101,15,gold);stud(0,101,9,gem);
  }
  if(seer){
@@ -3015,22 +3013,21 @@ function carnivalTop(ctx,p,id,female,front,mirror,rect,belt){
   stud(0,y+10,17,gold);stud(0,y+10,11,gem);
   for(let j=0;j<5;j++)stud(j*21-42,181+Math.abs(j-2)*9,6,gold);
  }
- if(jester||doll||id==='fool'){
+ if(jester||id==='fool'){
   mirror(()=>{for(let i=0;i<5;i++){
    const u=i*17,y=(front?43:25)-i*6;
    p(i%2?'#c29688':white,[u,y-11,u+20,y-13,u+18,y+9,u+7,y+18,u-3,y+8],2);
   }});
-  if(doll)mirror(()=>p(gem,[0,56,29,39,33,73,0,62],3));
   stud(0,57,9,gem);
  }
  belt(220,ring?black:seer?'#9e2857':half);
  if(seer)for(let x=-66;x<=66;x+=16)stud(x,243-Math.abs(x)*.22,8,gold);
 }
 
-function carnivalAccessory(ctx,p,seam,mirror,id,female,front,side,sway,mask){
+function carnivalAccessory(ctx,p,seam,mirror,id,front,side,sway,mask){
  const [,,,,,,,gold,gem]=carnivalOutfits[id],ink='#181025',ivory='#fff0ce';
- const ring=id==='ringmaster',jester=id==='harlequin',seer=id==='oracle',doll=id==='puppet';
- const base=ring?'#341934':jester?'#ae2147':seer?'#672d81':doll?'#cf2745':'#cf4f69';
+ const ring=id==='ringmaster',jester=id==='harlequin',seer=id==='oracle';
+ const base=ring?'#341934':jester?'#ae2147':seer?'#672d81':'#cf4f69';
  const jewel=(x,y,r,c)=>p(c,[x,y-r,x+r,y,x,y+r,x-r,y],.7);
  if(mask){
   if(!front){
@@ -3038,8 +3035,7 @@ function carnivalAccessory(ctx,p,seam,mirror,id,female,front,side,sway,mask){
    jewel(-8,16,2,gold);
   }
   if(!front&&!side)return;
-  const wood=doll&&!female;
-  const porcelain=wood?'#bd7543':ivory,shadow=wood?'#6c3523':'#b58b88';
+  const porcelain=ivory,shadow='#b58b88';
   if(side){
    p(ring?gold:porcelain,ring?[0,14,17,11,19,18,13,22,7,20]:[0,13,12,8,17,11,17,18,20,22,16,23,13,31,8,32,2,25],1);
    p(ink,[5,15,17,13,16,18,11,20]);
@@ -3047,7 +3043,6 @@ function carnivalAccessory(ctx,p,seam,mirror,id,female,front,side,sway,mask){
    if(ring)return;
    seam(shadow,1,4,15,6,23,9,29);
    seam(ink,1.2,9,24,13,26,16,25);
-   if(doll)seam(ink,1,11,25,10,31);
    if(jester)jewel(9,22,3,base);
    if(id==='fool'){jewel(17,21,3,base);seam(base,2,8,22,11,27,15,26)}
    return;
@@ -3079,8 +3074,7 @@ function carnivalAccessory(ctx,p,seam,mirror,id,female,front,side,sway,mask){
    jewel(0,25,4,base);seam(ivory,1,-2,24,0,23);
   }else{
    seam('#9d1c36',1.7,-7,31,0,33,7,30);
-   if(wood)for(let i=-9;i<=9;i+=6)seam(shadow,.7,i,12,i+2,15,i,17);
-   else seam(ink,.7,-6,10,-3,14,-6,16,-4,19);
+   seam(ink,.7,-6,10,-3,14,-6,16,-4,19);
   }
   return;
  }
@@ -3118,11 +3112,6 @@ function carnivalAccessory(ctx,p,seam,mirror,id,female,front,side,sway,mask){
    p(base,[x-4,8,x+4,9,x+3,22,x-4+sway*3,33,x-8,24],1);
    seam(gold,1,x-3,12,x-4,24);jewel(x,9,4,gem);
   }
- }else if(doll){
-  seam(ink,4,-15,10,-10,5,2,2,14,7);
-  ctx.translate(side?-5:female?6:0,1);
-  mirror(()=>{p(base,[1,0,12,-8,15,-3,13,6,3,4],1.3);p('#ff8190',[3,0,11,-6,12,-3]);p('#681333',[3,2,11,1,12,5])});
-  jewel(0,0,4,gold);jewel(0,0,2,gem);
  }else{
   ctx.translate(side?0:-4,0);
   p(base,[-12,6,1,-15,13,6],1.2);
@@ -3152,12 +3141,6 @@ function carnivalLeg(ctx,p,id,female,side,w,top,knee,hem,ki,ko,l,r,d){
    p(i%2?gold:d<0?gem:'#438b95',[a-8,top-12,a+8,top-12,x+7,knee,b+6,hem,b-6,hem,x-7,knee]);
   }
   if(d<0){p('#7d4a53',[k-21,knee-34,k+24,knee-21,k+12,knee+18,k-25,knee+6],3);diamond(k,knee-7,10,gold)}
- }else if(id==='puppet'){
-  p(shade,[0,top-12,w,top-12,w,knee-37,0,knee-34]);
-  for(let j=0;j<3;j++)p(j===1?gem:gold,[0,knee-50+j*10,w,knee-53+j*10,w,knee-45+j*10,0,knee-42+j*10]);
-  p(female?'#eee1ce':'#c87d49',[0,knee-22,w,knee-22,w,hem,0,hem]);
-  diamond(k,knee,19,ink);diamond(k,knee,12,gold);diamond(k,knee,5,shade);
-  for(let j=0;j<4;j++)p(lit,[ki,knee+36+j*23,ko,knee+31+j*23,ko,knee+36+j*23,ki,knee+41+j*23]);
  }else{
   const u=side?56:w-21;
   p(gold,[u-8,top-14,u,top-14,ko-8,knee,r-4,hem,r-9,hem,ko-14,knee]);
@@ -3173,8 +3156,8 @@ function carnivalLeg(ctx,p,id,female,side,w,top,knee,hem,ki,ko,l,r,d){
 function carnivalSkirt(ctx,p,id,width,side,h,sway){
  const [,,,,,,,gold,gem]=carnivalOutfits[id];
  const [,ink,dark,cloth,lit]=outfitPalette(id,true,1);
- const oracle=id==='oracle',puppet=id==='puppet';
- const w=side?80:width+(oracle?18:26),y=h+(oracle?146:puppet?92:72);
+ const oracle=id==='oracle';
+ const w=side?80:width+(oracle?18:26),y=h+(oracle?146:72);
  ctx.save();if(side)ctx.translate(54,0);
  ctx.transform(1,0,.038*sway,1,0,0);
  p(dark,[-w+21,5,w-21,5,w,y,0,y+9,-w,y],5);
@@ -3186,7 +3169,7 @@ function carnivalSkirt(ctx,p,id,width,side,h,sway){
    p('#572157',[x,22,x+w*.19,22,a+w*.25,b-65,a,b-44],2);
    p(gold,[a,b-49,a+w*.25,b-68,a+w*.25,b-60,a,b-42]);
   }
-  p(puppet?'#ffedd1':gold,[a,b-18,a+w*.25,b-18,a+w*.25,b-6,a+w*.14,b+2,a,b-6],2);
+  p(gold,[a,b-18,a+w*.25,b-18,a+w*.25,b-6,a+w*.14,b+2,a,b-6],2);
   p(gem,[a+6,b-14,a+11,b-14,a+10,b-7,a+5,b-8]);
  }
  p(ink,[-w+19,6,w-19,6,w-14,26,-w+14,26]);
@@ -3217,10 +3200,6 @@ function carnivalTrim(ctx,p,id,female,front,bust){
   if(id==='fool'){
    p('#b02f43',[-25,-14,-18,-29,3,-35,25,-26,30,-13],3);
    p('#ffd79f',[-15,-23,-5,-30,14,-25,2,-25]);
-  }
-  if(id==='puppet'){
-   p('#23162d',[-28,-46,28,-49,28,-36,-28,-32],3);
-   p(gold,[3,-48,18,-48,18,-35,3,-35],2);
   }
   if(id==='oracle'||id==='harlequin'){
    p(gold,[-13,-47,0,-65,13,-47,0,-31],2);
@@ -3593,7 +3572,7 @@ function drawAccessory(ctx,id,mid,female,front,side,sway=0,mask=false){
  function mirror(draw){
   for(const sign of [-1,1]){ctx.save();ctx.scale(sign,1);draw(sign);ctx.restore()}
  }
- if(carnivalOutfits[id])carnivalAccessory(ctx,p,seam,mirror,id,female,front,side,sway,mask);
+ if(carnivalOutfits[id])carnivalAccessory(ctx,p,seam,mirror,id,front,side,sway,mask);
  else if(id==='hallow'){
   const base=female?'#f6e9cb':'#9e5431',shade=female?'#afa0a2':'#572b24';
   const shine=female?'#fffbee':'#eaa461',blood='#952133';
@@ -4289,7 +4268,7 @@ function modelFrame(ctx,img,female,dir,phase,still=false,style="none",color="ebo
  const hair=()=>{
   if(headwear!=='veil'&&headwear!=='rain'){
    ctx.save();
-   const fitted=headwear!=='none'&&headwear!=='bow'&&headwear!=='puppet'&&headwear!=='fool'&&headwear!=='survivor';
+   const fitted=headwear!=='none'&&headwear!=='bow'&&headwear!=='fool'&&headwear!=='survivor';
    if(fitted){
     const crown=front?(female?145:122):(female?60:45);
     // Tuck the crown under the brim, leaving room for curls and braids below.
