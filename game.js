@@ -6606,6 +6606,20 @@ function arenaImage(i){
 function readyArena(i){const hi=arenaImage(i);return hi.complete&&hi.naturalWidth?hi:arenaPreviews.get(i)||hi}
 
 function seededVisual(i){return ((Math.imul(i+173,2654435761)>>>0)%10007)/10007}
+// Keep the entire Battle Station below the last row's tap targets in board coordinates.
+const battleStation={x:4,y:408,w:52,h:22};
+let stationImage;
+function drawBattleStation(c){
+ if(!stationImage){
+  stationImage=new Image();
+  stationImage.onload=()=>{terrainStamp='';requestBattleDraw()};
+  stationImage.src=pixelArtUrl('assets/arena-props/battle-station.webp');
+ }
+ if(!stationImage.complete||!stationImage.naturalWidth)return;
+ const {x,y,w,h}=battleStation;
+ c.save();c.fillStyle='#09061680';c.beginPath();c.ellipse(x+w/2,y+h-3,w*.48,4,0,0,Math.PI*2);c.fill();
+ c.drawImage(stationImage,x,y,w,h);c.restore();
+}
 function sceneGround(c,now){
  const palette=fabledEvent()?['#202b39','#53616c','#d6eaff']:ARENA_PALETTES[area]||ARENA_PALETTES[0],im=readyBattleArena();
  // Resample the high-resolution environment only when rebuilding the static canvas.
@@ -6617,6 +6631,7 @@ function sceneGround(c,now){
  const shade=c.createRadialGradient(275,225,60,275,225,330);shade.addColorStop(0,'#07101708');shade.addColorStop(.68,'#0810170b');shade.addColorStop(1,'#0610188c');c.fillStyle=shade;c.fillRect(0,0,BOARD_W,BOARD_H);
  if(weather===1){c.fillStyle='#872c3924';c.fillRect(0,0,BOARD_W,BOARD_H)}
  if(weather===3||weather===4){c.fillStyle='#4285ab16';c.fillRect(0,0,BOARD_W,BOARD_H)}
+ drawBattleStation(c);
  // Show only faint, open ground guides during formation. No platforms or solid hex fills.
  if(phase==='prep'){
   for(const p of cells){const k=depthScale(p.y),r=28*k;
@@ -6648,12 +6663,12 @@ function glow(c,key,x,y,w,h,color,alpha){
 const PROP_NAMES=['fern','reeds','shard','blossom','flame','kelp'],propImages=new Map();
 const propPath=i=>`assets/arena-props/${PROP_NAMES[i]||PROP_NAMES[0]}.webp`;
 const PROP_PLACEMENTS=[
- [{x:20,y:428,h:66,w:75},{x:532,y:402,h:49,w:52,flip:true},{x:8,y:175,h:26,w:31,back:true}],
- [{x:20,y:425,h:80,w:57},{x:533,y:395,h:62,w:42,flip:true},{x:14,y:136,h:28,w:19,back:true}],
+ [{x:11,y:398,h:55,w:52},{x:532,y:402,h:49,w:52,flip:true},{x:8,y:175,h:26,w:31,back:true}],
+ [{x:11,y:398,h:66,w:46},{x:533,y:395,h:62,w:42,flip:true},{x:14,y:136,h:28,w:19,back:true}],
  [{x:38,y:125,h:42,w:35,back:true},{x:520,y:131,h:38,w:31,back:true,flip:true}],
  [{x:3,y:0,h:72,w:90,back:true,hang:true},{x:548,y:5,h:74,w:88,back:true,hang:true,flip:true}],
  [{x:115,y:89,h:25,w:15,back:true},{x:482,y:89,h:25,w:15,back:true,flip:true}],
- [{x:15,y:433,h:76,w:60},{x:538,y:420,h:68,w:47,flip:true},{x:10,y:172,h:28,w:25,back:true}]
+ [{x:10,y:398,h:62,w:48},{x:538,y:420,h:68,w:47,flip:true},{x:10,y:172,h:28,w:25,back:true}]
 ];
 function propImage(i){
  if(!propImages.has(i)){const im=new Image();propImages.set(i,im);im.onload=()=>{if(tab==='Hunt'&&area===i)requestBattleDraw()};im.src=pixelArtUrl(propPath(i))}
@@ -7323,7 +7338,7 @@ function huntCapturePanel(p){
 }
 
 function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimation();view.innerHTML=(huntWide?huntToolbar():'')+fabledIntroPanel();$('fabled-enter')?.focus?.({preventScroll:true});typeFabledIntro();return}stopFabledIntro();if(!formationEditable()){formationPicked=false;formationMessage=''}if(!fabledEvent()&&realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=huntToolbar()+realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=huntToolbar()+huntCapturePanel(P.pending);view.scrollTop=0;if(P.pending.result&&!huntWide)window.scrollTo?.({top:0,behavior:'instant'});stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=huntToolbar()+defeatPanel(P.defeatReport);view.scrollTop=0;stopAnimation();return;}view.innerHTML=huntToolbar()+`${fabledEvent()?fabledEncounterHeader():realmEncounterHeader()||fieldEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
- ${motionPanel()}${formationEditable()?formationStatus():''}<div class="battle-scene"><div class="battle-layers"><canvas id="terrain" width="550" height="435" aria-hidden="true"></canvas><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}"></canvas><div id="field-synergies" class="field-synergies">${fieldSynergyMarkup()}</div></div>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone</span></div>':''}${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button id="begin-hunt" class="primary" ')}${btn(speed+'×','faster()').replace('<button ','<button id="battle-speed" ')}</div></div>
+ ${motionPanel()}${formationEditable()?formationStatus():''}<div class="battle-scene"><div class="battle-layers"><canvas id="terrain" width="550" height="435" aria-hidden="true"></canvas><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}. Battle Station at lower left."></canvas><div id="field-synergies" class="field-synergies">${fieldSynergyMarkup()}</div></div>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone</span></div>':''}${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button id="begin-hunt" class="primary" ')}${btn(speed+'×','faster()').replace('<button ','<button id="battle-speed" ')}</div></div>
  ${ACTOR_PREVIEW&&phase==='prep'?'<div id="actor-lab-container">'+actorDemoControls()+'</div>':''}${formationEditable()?deploymentPanel():''}<div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
  <details class="panel combat-details" ${phase==='fight'?'open':''}><summary>Battle status</summary><div id="combat-hud" class="combat-hud"></div>${statusLegend()}</details>
  <div id="formation-synergy">${synergyPanel()}</div>`;prepareHunt();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
