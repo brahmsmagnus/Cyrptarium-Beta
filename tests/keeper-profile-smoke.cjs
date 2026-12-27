@@ -567,3 +567,41 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run('setup()');assert.equal(layers(),1);
  console.log('PASS: keeper tap, victory cheer, return to idle, reduced motion and formation preservation');
 }
+
+{
+ const player=session(),id=player.run('playerId');
+ assert.match(id,/^CRY-\d{4}-\d{4}-\d{4}$/);
+ assert.match(player.run('profilePanel()'),/Copy ID/);
+ const reopen=()=>session(null,false,null,false,Object.fromEntries(player.saved));
+ assert.equal(reopen().run('playerId'),id);
+ assert.equal(player.run("equipProfileTitle('developer')"),false);
+ assert.equal(player.run("P.testOutfits=true;testWardrobe()"),false);
+ assert(!player.run('keeperSettingsPanel()').includes('Unlock all outfits'));
+ const main=player.saved.get('cryptarium-beta-standalone');
+ player.saved.set('cryptarium-beta-developer-mode','test');
+ player.saved.set('cryptarium-beta-developer-save',JSON.stringify({...JSON.parse(main),profile:{title:'developer'},soulshards:150}));
+ const dev=reopen(),run=dev.run;
+ assert.equal(run('keeperProfile().title'),'Developer');
+ assert.equal(run('playerId'),'CRY-000001');
+ assert.match(run('keeperSettingsPanel()'),/Unlock all outfits/);
+ assert(run(`Object.entries(biomeSlots).every(([slot,items])=>
+  Object.keys(items).every(id=>!validOutfitPiece(id,slot)||availableLook(slot,id)))`));
+ assert(run("go('Shop');wearBiomePiece('camp','shirt')"));
+ assert(!run("buyBiomePiece('camp','shoe')"));
+ assert(run("chooseCharacter('bottom','thorn')"));
+ assert(run("characterSelection().bottom==='thorn'&&!campaignOutfitEarned('thorn')"));
+ assert(run("!P.profile.wardrobe&&shardWallet()===150"));
+ run("$('dev-outfits').setAttribute=()=>{};toggleTestWardrobe()");
+ assert(!run('testWardrobe()'));
+ assert(run("characterSelection().shirt==='base'&&characterSelection().bottom==='original'"));
+ assert.equal(dev.saved.get('cryptarium-beta-standalone'),main);
+ const resumed=session(null,false,null,false,Object.fromEntries(dev.saved));
+ assert(!resumed.run('testWardrobe()'));
+ resumed.run("window.location.reload=()=>{};exitDeveloperMode()");
+ const normal=session(null,false,null,false,Object.fromEntries(resumed.saved));
+ assert.equal(normal.run('playerId'),id);
+ assert(!normal.run("availableLook('shirt','camp')"));
+ assert.equal(normal.saved.get('cryptarium-beta-standalone'),main);
+ assert(!session(null,false,null,'shop',Object.fromEntries(dev.saved)).run('developerMode'));
+ console.log('PASS: local ID, isolated developer wardrobe, toggle persistence and return to player save');
+}
