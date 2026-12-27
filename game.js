@@ -5513,9 +5513,62 @@ function selectedStation(){
  const i=stations.findIndex(s=>s.id===P.profile?.station);
  return stationAvailable(i)?i:-1;
 }
+// Crop before scaling. Moving a full-height strip with CSS can expose parts
+// of adjacent frames when layout or zoom lands on fractional pixels.
+function stationFrameAt(now){
+ return motionReduced()?0:Math.floor(now*STATION_FRAMES/3000)%STATION_FRAMES;
+}
+function paintStationFrame(ctx,image,frame,x,y,w,h){
+ ctx.drawImage(image,0,frame*78,188,78,x,y,w,h);
+}
+function installStationPreviews(){
+ const visibleStations=new Set();
+ let tick=0,lastStep=-1;
+ function animateStations(now){
+  tick=0;
+  const step=stationFrameAt(now);
+  if(step!==lastStep){
+   lastStep=step;
+   for(const preview of visibleStations)preview.paint(step);
+  }
+  if(visibleStations.size&&!motionReduced())tick=requestAnimationFrame(animateStations);
+ }
+ function syncStations(){
+  if(tick)cancelAnimationFrame(tick);
+  tick=0;lastStep=-1;
+  if(!document.hidden&&visibleStations.size)animateStations(performance.now());
+ }
+ const observer=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(isIntersecting&&target.isConnected)visibleStations.add(target);
+   else visibleStations.delete(target);
+  }
+  syncStations();
+ });
+ customElements.define('station-preview',class extends HTMLElement{
+  connectedCallback(){
+   const canvas=document.createElement('canvas');
+   canvas.width=188;canvas.height=78;
+   this.replaceChildren(canvas);this.ctx=canvas.getContext('2d');
+   this.sheet=new Image();
+   this.sheet.onload=()=>{if(this.isConnected)observer.observe(this)};
+   this.sheet.src=stationSheet(this.dataset.stationId);
+  }
+  paint(frame){
+   this.ctx.clearRect(0,0,188,78);
+   paintStationFrame(this.ctx,this.sheet,frame,0,0,188,78);
+  }
+  disconnectedCallback(){
+   this.sheet.onload=null;observer.unobserve(this);visibleStations.delete(this);
+   if(!visibleStations.size)syncStations();
+  }
+ });
+ document.addEventListener('visibilitychange',syncStations);
+ return syncStations;
+}
 function stationPreview(i){
  const item=stations[i];
- if(item?.collection)return `<span class="station-art station-loop" aria-hidden="true"><img alt="" src="${stationSheet(item.id)}" class="${motionReduced()?'still':'playing'}"></span>`;
+ if(item?.collection)return `<station-preview class="station-art" data-station-id="${item.id}" aria-hidden="true"></station-preview>`;
  const src=i===-1?originalStationArt:crestStationArt;
  return `<span class="station-art" aria-hidden="true" style="background-image:url('${src}');background-size:100% ${i===-1?100:600}%;background-position:center ${i===-1?0:i*20}%"></span>`;
 }
@@ -5993,6 +6046,7 @@ const portraits=[];
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
 let motionMode='auto';
 try{const value=localStorage.getItem('cryptarium-beta-motion');if(['auto','full','reduced'].includes(value))motionMode=value}catch{}
+const syncStationPreviews=window.customElements?installStationPreviews():null;
 const motionReduced=()=>motionMode==='reduced'||(motionMode==='auto'&&reducedMotion.matches);
 const flying=new Set([1,4,14,16,17,20,22,24,27]);
 const floating=new Set([7,10,21]);
@@ -6454,6 +6508,7 @@ function paintBattle(now=performance.now()){
  try{draw(now);return true}catch(error){motionFault=true;stopAnimation();updateMotionState();console.warn('Battle animation paused:',error);return false}
 }
 function restartMotion(){
+ syncStationPreviews?.();
  if($('board')?.huntLoad)return;
  stopAnimation();motionFault=false;
  if(tab==='Hunt'&&!document.hidden&&$('board')){paintBattle();ensureAnimation();updateMotionState()}
@@ -6823,9 +6878,8 @@ let stationImage,stationAtlas,animatedStation;
 function drawStationAnimation(c,now){
  if(!animatedStation?.image.naturalWidth)return;
  const {x,y,w,h}=battleStation;
- const frame=motionReduced()?0:Math.floor(now*STATION_FRAMES/3000)%STATION_FRAMES;
  c.save();c.imageSmoothingEnabled=true;
- c.drawImage(animatedStation.image,0,frame*78,188,78,x,y,w,h);
+ paintStationFrame(c,animatedStation.image,stationFrameAt(now),x,y,w,h);
  c.restore();
 }
 function drawBattleStation(c){
