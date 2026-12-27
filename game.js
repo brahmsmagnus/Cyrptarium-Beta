@@ -5492,34 +5492,50 @@ const crestStations=[
 const originalStation={id:'classic',name:'Moonstone',tint:'#cbc0ff'};
 const originalStationArt=pixelArtUrl('assets/arena-props/battle-station.webp');
 const crestStationArt=pixelArtUrl('assets/arena-props/crest-stations.webp');
+const STATION_COST=30,STATION_FRAMES=36;
+const shopStations=[
+ {id:'neon',name:'Neon Overdrive',collection:'Nightlife ’89',tint:'#7cf5ff',story:'Twin speakers shake the chrome deck as the city lights chase the beat.'},
+ {id:'campfire',name:'Last Call at Camp',collection:'Summer Camp Horror',tint:'#ffc177',story:'Embers drift over the old dock. Two eyes glow beneath the crossed axes.'},
+ {id:'carnival',name:'Wheel of Misfortune',collection:'Midnight Carnival',tint:'#ffe287',story:'The marquee lights race the wheel. Confetti falls for every unlucky winner.'},
+ {id:'eclipse',name:'Crimson Eclipse',collection:'After Dark',tint:'#ff859f',story:'Bats circle the crypt as the blood moon slips into shadow.'}
+];
+const stations=[...crestStations,...shopStations];
+const stationSheet=id=>pixelArtUrl('assets/arena-props/station-'+id+'.webp');
+function stationOwned(i){
+ if(i===-1)return true;
+ const item=stations[i];
+ return !!item&&(item.collection?P.profile?.stations?.[item.id]===true:!!realmRecord(i).crest);
+}
 function stationAvailable(i){
- return i===-1||(Number.isInteger(i)&&!!crestStations[i]&&(!!realmRecord(i).crest||testWardrobe()));
+ return i===-1||(Number.isInteger(i)&&!!stations[i]&&(stationOwned(i)||testWardrobe()));
 }
 function selectedStation(){
- const i=crestStations.findIndex(s=>s.id===P.profile?.station);
+ const i=stations.findIndex(s=>s.id===P.profile?.station);
  return stationAvailable(i)?i:-1;
 }
 function stationPreview(i){
+ const item=stations[i];
+ if(item?.collection)return `<span class="station-art station-loop" aria-hidden="true"><img alt="" src="${stationSheet(item.id)}" class="${motionReduced()?'still':'playing'}"></span>`;
  const src=i===-1?originalStationArt:crestStationArt;
  return `<span class="station-art" aria-hidden="true" style="background-image:url('${src}');background-size:100% ${i===-1?100:600}%;background-position:center ${i===-1?0:i*20}%"></span>`;
 }
 function stationChoices(){
  const active=selectedStation();
- return [originalStation,...crestStations].map(({id,name,tint},n)=>{
+ return [originalStation,...stations].map(({id,name,tint},n)=>{
   const i=n-1,chosen=active===i,open=stationAvailable(i);
-  const status=!open?'Earn crest':chosen?'Equipped':i>=0&&!realmRecord(i).crest?'Test equip':'Equip';
+  const status=!open?(stations[i].collection?'In shop':'Earn crest'):chosen?'Equipped':!stationOwned(i)?'Test equip':'Equip';
   return `<button type="button" style="--station-tint:${tint}" data-station="${id}" aria-pressed="${chosen}" ${open&&!GAME_PREVIEW?'':'disabled'} onclick="equipStation('${id}')">
-   ${stationPreview(i)}<strong>${name}</strong><small>${i===-1?'Original':regions[i][0]}</small><span>${status}</span></button>`;
+   ${stationPreview(i)}<strong>${name}</strong><small>${i===-1?'Original':stations[i].collection||regions[i][0]}</small><span>${status}</span></button>`;
  }).join('');
 }
 function stationMenu(){
- const active=crestStations[selectedStation()]||originalStation;
+ const active=stations[selectedStation()]||originalStation;
  return `<details class="panel character-menu" id="station-picker"><summary>Battle Stations · <span id="station-active">${active.name}</span></summary>
- <p class="hint">Earn a location’s crest by defeating its expedition boss. Your chosen station travels with you on every hunt.</p>
+ <p class="hint">Defeat expedition bosses for crest stations or visit the shop for animated designs. Your chosen station travels with you on every hunt.</p>
  <div id="station-options">${stationChoices()}</div><small role="status" id="station-message"></small></details>`;
 }
 function equipStation(id){
- const i=crestStations.findIndex(s=>s.id===id);
+ const i=stations.findIndex(s=>s.id===id);
  if(GAME_PREVIEW||(i===-1&&id!==originalStation.id)||!stationAvailable(i))return false;
  const previous=P.profile,notice=$('station-message');
  P.profile={...previous,station:id};
@@ -5529,7 +5545,7 @@ function equipStation(id){
   return false;
  }
  terrainStamp='';
- const name=(crestStations[i]||originalStation).name;
+ const name=(stations[i]||originalStation).name;
  if(notice){
   $('station-active').textContent=name;
   const grid=$('station-options');grid.innerHTML=stationChoices();
@@ -5740,9 +5756,42 @@ if(typeof window.customElements!=='undefined')customElements.define('biome-previ
   if(img.complete)draw();else img.addEventListener('load',draw,{once:true});
  }
 });
+function stationShop(){
+ const balance=shardWallet(),selected=selectedStation(),locked=GAME_PREVIEW||phase==='fight'||P.pending;
+ return `<section class="panel caravan-section" id="station-shop">
+ <div class="section-heading"><h3>Battle Stations</h3><small>${balance} Soul Shards</small></div>
+ <p class="shop-market-note">Permanent animated platforms · ${STATION_COST} Soul Shards each. Equip here or in Profile.</p>
+ <div class="station-stock">${shopStations.map(({id,collection,name,story,tint},n)=>{
+  const i=n+crestStations.length,available=stationAvailable(i),equipped=i===selected;
+  const label=equipped?'Equipped':available?(stationOwned(i)?'Equip':'Test equip'):'Buy · '+STATION_COST+' Soul Shards';
+  return `<article style="--station-tint:${tint}">
+   <small>${collection}</small><h4>${name}</h4>${stationPreview(i)}<p>${story}</p>
+   <button type="button" class="shop-buy" aria-label="${name} · ${label}" onclick="stationShopAction('${id}')" ${locked||equipped||(!available&&balance<STATION_COST)?'disabled':''}>${label}</button>
+  </article>`;
+ }).join('')}</div><small role="status" id="station-sale"></small></section>`;
+}
+function stationShopAction(id){
+ const item=shopStations.find(s=>s.id===id);
+ if(!item||tab!=='Shop'||GAME_PREVIEW||phase==='fight'||P.pending)return false;
+ const i=stations.indexOf(item),available=stationAvailable(i);
+ if(selectedStation()===i||(!available&&shardWallet()<STATION_COST))return false;
+ let ok;
+ if(available)ok=equipStation(id);
+ else{
+  const previous=P.profile,balance=P.soulshards;
+  P.profile={...previous,stations:{...previous?.stations,[id]:true}};
+  P.soulshards=shardWallet()-STATION_COST;
+  ok=save();
+  if(!ok){if(previous===undefined)delete P.profile;else P.profile=previous;P.soulshards=balance}
+ }
+ shopNotice=ok?item.name+(available?' equipped.':' unlocked. Select Equip to use it.'):'Storage unavailable. No changes made.';
+ if(ok)render();
+ const status=$('station-sale');if(status)status.textContent=shopNotice;
+ return ok;
+}
 function shopPanel(){
  const market=marketForDay();
- return `<section class="caravan-hero"><img class="caravan-scene" src="assets/shop/caravan.webp?v=${PIXEL_ART_VERSION}" alt="An ornate traveling magical caravan illuminated by golden lanterns in a violet forest" width="1280" height="640" fetchpriority="high" decoding="async"><span class="caravan-lantern lantern-one"></span><span class="caravan-lantern lantern-two"></span><div class="caravan-copy"><span class="caravan-kicker">✧ Traveling merchant</span><h2>The Wandering Caravan</h2><p>Capture supplies, outfits &amp; rare creatures</p></div></section><div class="shop-notice" role="status">${shopNotice?safe(shopNotice):''}</div>${P.pending?'<button class="shop-return" onclick="go(\'Hunt\')">↶ Return to capture</button>':SHOP_PREVIEW?'<button class="shop-return" onclick="testShopCapture()">Try capture animation · test encounter</button>':''}<section class="panel caravan-section"><div class="section-heading"><div><h3>Capture aids</h3><small>Always in stock · single-use except basic binding</small></div></div><div class="shop-aid-grid">${TRAPS.map(shopAidCard).join('')}</div></section>${biomeShop()}<section class="panel caravan-section variant-market"><div class="section-heading"><div><h3>Daily variant market</h3><small>Four specimens · one of each per day</small></div><span class="market-countdown">Restocks in <b id="market-clock">${marketResetText()}</b></span></div><p class="shop-market-note">Each costs 25 Soulshards. Purchased duplicates join your reserves; Fabled and hybrids remain encounter- and breeding-exclusive.</p><div class="cards market-offers">${market.offers.map((offer,index)=>{const d=D[offer.i],o={variant:offer.variant,m:0};return `<article ${codexFrame(d,o,'market-offer'+(offer.sold?' sold-offer':''))}>${codexArt(d,o,portrait(d.id,o),offer.sold?'Sold':'') }<b class="creature-name">${d.name}</b>${codexSymbols(d,o)}<small class="market-price">✦ 25 Soulshards</small><button class="shop-buy market-buy" onclick="buyMarketVariant(${index},'${market.day}')" ${offer.sold||phase==='fight'||P.pending||shardWallet()<DAILY_VARIANT_PRICE?'disabled':''}>${offer.sold?'Sold out':'Purchase'}</button></article>`}).join('')}</div>${P.pending?'<p class="hint">Finish your capture before buying a creature.</p>':''}</section>`;
+ return `<section class="caravan-hero"><img class="caravan-scene" src="assets/shop/caravan.webp?v=${PIXEL_ART_VERSION}" alt="An ornate traveling magical caravan illuminated by golden lanterns in a violet forest" width="1280" height="640" fetchpriority="high" decoding="async"><span class="caravan-lantern lantern-one"></span><span class="caravan-lantern lantern-two"></span><div class="caravan-copy"><span class="caravan-kicker">✧ Traveling merchant</span><h2>The Wandering Caravan</h2><p>Capture supplies, outfits &amp; rare creatures</p></div></section><div class="shop-notice" role="status">${shopNotice?safe(shopNotice):''}</div>${P.pending?'<button class="shop-return" onclick="go(\'Hunt\')">↶ Return to capture</button>':SHOP_PREVIEW?'<button class="shop-return" onclick="testShopCapture()">Try capture animation · test encounter</button>':''}<section class="panel caravan-section"><div class="section-heading"><div><h3>Capture aids</h3><small>Always in stock · single-use except basic binding</small></div></div><div class="shop-aid-grid">${TRAPS.map(shopAidCard).join('')}</div></section>${stationShop()}${biomeShop()}<section class="panel caravan-section variant-market"><div class="section-heading"><div><h3>Daily variant market</h3><small>Four specimens · one of each per day</small></div><span class="market-countdown">Restocks in <b id="market-clock">${marketResetText()}</b></span></div><p class="shop-market-note">Each costs 25 Soulshards. Purchased duplicates join your reserves; Fabled and hybrids remain encounter- and breeding-exclusive.</p><div class="cards market-offers">${market.offers.map((offer,index)=>{const d=D[offer.i],o={variant:offer.variant,m:0};return `<article ${codexFrame(d,o,'market-offer'+(offer.sold?' sold-offer':''))}>${codexArt(d,o,portrait(d.id,o),offer.sold?'Sold':'') }<b class="creature-name">${d.name}</b>${codexSymbols(d,o)}<small class="market-price">✦ 25 Soulshards</small><button class="shop-buy market-buy" onclick="buyMarketVariant(${index},'${market.day}')" ${offer.sold||phase==='fight'||P.pending||shardWallet()<DAILY_VARIANT_PRICE?'disabled':''}>${offer.sold?'Sold out':'Purchase'}</button></article>`}).join('')}</div>${P.pending?'<p class="hint">Finish your capture before buying a creature.</p>':''}</section>`;
 }
 function testShopCapture(){
  if(!SHOP_PREVIEW||tab!=='Shop'||P.pending||phase==='fight')return false;
@@ -6770,7 +6819,15 @@ function readyArena(i){const hi=arenaImage(i);return hi.complete&&hi.naturalWidt
 function seededVisual(i){return ((Math.imul(i+173,2654435761)>>>0)%10007)/10007}
 // Top disc center (52,399) leaves room for a keeper about 42 board units tall.
 const battleStation={x:5,y:388,w:94,h:39};
-let stationImage,stationAtlas;
+let stationImage,stationAtlas,animatedStation;
+function drawStationAnimation(c,now){
+ if(!animatedStation?.image.naturalWidth)return;
+ const {x,y,w,h}=battleStation;
+ const frame=motionReduced()?0:Math.floor(now*STATION_FRAMES/3000)%STATION_FRAMES;
+ c.save();c.imageSmoothingEnabled=true;
+ c.drawImage(animatedStation.image,0,frame*78,188,78,x,y,w,h);
+ c.restore();
+}
 function drawBattleStation(c){
  if(!stationImage){
   stationImage=new Image();
@@ -6778,17 +6835,25 @@ function drawBattleStation(c){
   stationImage.src=originalStationArt;
  }
  const row=selectedStation();
- if(row>=0&&!stationAtlas){
+ const animated=stations[row]?.collection;
+ if(!animated)animatedStation=null;
+ else if(animatedStation?.row!==row){
+  const image=new Image();
+  animatedStation={row,image};
+  image.onload=()=>{terrainStamp='';requestBattleDraw()};
+  image.src=stationSheet(stations[row].id);
+ }
+ if(!animated&&row>=0&&!stationAtlas){
   stationAtlas=new Image();
   stationAtlas.onload=()=>{terrainStamp='';requestBattleDraw()};
   stationAtlas.src=crestStationArt;
  }
- const themed=row>=0&&stationAtlas.complete&&stationAtlas.naturalWidth;
- if(!themed&&(!stationImage.complete||!stationImage.naturalWidth))return;
+ const themed=!animated&&row>=0&&stationAtlas.complete&&stationAtlas.naturalWidth;
+ if(!themed&&!animatedStation?.image.naturalWidth&&(!stationImage.complete||!stationImage.naturalWidth))return;
  const {x,y,w,h}=battleStation;
  c.save();c.fillStyle='#09061680';c.beginPath();c.ellipse(x+w/2,y+h-5,w*.48,7,0,0,Math.PI*2);c.fill();
  if(themed)c.drawImage(stationAtlas,0,row*78,188,78,x,y,w,h);
- else c.drawImage(stationImage,x,y,w,h);
+ else if(!animatedStation?.image.naturalWidth)c.drawImage(stationImage,x,y,w,h);
  c.restore();
 }
 // Share the creator's turnaround sheet and cache only the current keeper's
@@ -6859,7 +6924,7 @@ function drawKeeperCheer(c,frame,look,q){
 }
 function drawStationKeeper(c,now,moving){
  const character=P.profile?.character;
- if(!character||(!stationImage?.naturalWidth&&!(stationAtlas?.naturalWidth&&selectedStation()>=0)))return;
+ if(!character||(!stationImage?.naturalWidth&&!animatedStation?.image.naturalWidth&&!(stationAtlas?.naturalWidth&&crestStations[selectedStation()])))return;
  if(stationKeeper?.character!==character){
   const file='turnaround.png';
   let sheet=sampleSheets[file];
@@ -7173,6 +7238,7 @@ function draw(now=performance.now()){
   const [w,h]=boardPixels(cv,frameQuality.scale);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   const c=cv.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);c.clearRect(0,0,BOARD_W,BOARD_H);
   if(!cachedGround(cv,now))sceneGround(c,now);
+  drawStationAnimation(c,now);
   c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';atmosphere(c,now);drawFormationTargets(c);
   let moving=!motionReduced();
   if(moving)for(const f of fx)if(f.kind==='signature')drawSignatureFX(c,f,now,true);

@@ -11,7 +11,7 @@
   <link rel="preload" as="image" href="assets/brand/pixel-emblem.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/brand/tome-pages.webp">
   <script defer src="section-books.js?v=055book"></script>
-  <script defer src="game.js?v=102crests"></script>
+  <script defer src="game.js?v=103caravan"></script>
   <script id="style-sources" type="application/json">[
   "ui.css?v=055shards",
   "emblem.css?v=058yards",
@@ -67,6 +67,17 @@
   </script>
   <link rel="stylesheet" href="game.bundle.css?v=076creator" onerror="for(const href of JSON.parse(document.getElementById('style-sources').textContent)){const link=document.createElement('link');link.rel='stylesheet';link.href=href;document.head.append(link)}">
   <style>
+    .station-art.station-loop{position:relative;overflow:hidden;contain:paint}
+    .station-art.station-loop img{position:absolute;inset:0 auto auto 0;width:100%;height:3600%;max-height:none;max-width:none;object-fit:fill;image-rendering:pixelated}
+    .station-loop img.playing{animation:station-cycle 3s steps(36,end) infinite}
+    @keyframes station-cycle{to{transform:translateY(-100%)}}
+    .station-stock{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(236px,100%),1fr));gap:12px}
+    .station-stock article{display:flex;flex-direction:column;align-items:center;border:1px solid var(--station-tint);border-radius:8px;padding:14px;text-align:center;background:radial-gradient(ellipse at 50% 30%,#493150,#160e23 74%)}
+    .station-stock h4{font-size:18px;color:var(--station-tint);margin:4px 0 10px}
+    .station-stock small{color:#fee3bc;letter-spacing:1px}
+    .station-stock p{font-size:14px;line-height:1.35;color:#efe1ed;margin:12px 0}
+    .station-stock button{width:100%;margin-top:auto;min-height:44px}
+    #station-sale{display:block;text-align:center;color:#ffe3a2;margin-top:6px}
     #station-picker{scroll-margin-top:80px}
     #station-active{color:#ffe3a2}
     #station-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr));gap:8px}
