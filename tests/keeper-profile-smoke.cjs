@@ -409,7 +409,7 @@ console.log('PASS: retired appearance removed without changing identity, team or
 {
  const test=session(),run=test.run;
  run("go('Shop');P.soulshards=285");
- assert.equal(run("shopPanel().split('Midnight Carnival').length-1"),4);
+ assert.equal(run("biomeShop().split('Midnight Carnival').length-1"),4);
  assert(!run("buyBiomePiece('oracle','facewear')"));
  for(const id of ['ringmaster','harlequin','oracle','fool']){
   for(const slot of ['shirt','bottom','shoe','headwear','facewear']){
@@ -500,7 +500,7 @@ console.log('PASS: retired appearance removed without changing identity, team or
 {
  const test=session(),run=test.run;
  run("go('Shop');P.soulshards=435");
- assert.equal(run("shopPanel().split('Nightlife ’89').length-1"),8);
+ assert.equal(run("biomeShop().split('Nightlife ’89').length-1"),8);
  for(const id of ['miami','vixen','aerobic','racer','goth','nocturne','beach','mall']){
   const parts=['shirt','bottom','shoe'];
   if(['mall','aerobic'].includes(id))parts.push('headwear');
@@ -642,4 +642,39 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(dev.run("equipStation('signal')&&!realmRecord(2).crest"));
  assert.equal(dev.run("P.testOutfits=false;selectedStation()"),-1);
  console.log('PASS: all six crest rewards, station picker, atlas crops, reload, storage failure, existing crests and test access');
+}
+
+{
+ const s=session(),run=s.run;
+ run("go('Shop');P.soulshards=29");
+ assert.match(run('shopPanel()'),/id="station-shop"/);
+ assert.deepEqual(Array.from(run("shopStations.map(item=>item.collection.toLowerCase())")).sort(),
+  Array.from(run("Array.from(new Set(Object.entries(biomeSets).filter(([id])=>!campaignOutfits.includes(id)).map(([,s])=>s.place.toLowerCase().replace(' collection',''))))")).sort());
+ assert(!run("stationShopAction('neon')"));
+ run("P.soulshards=120");
+ assert(!run("stationShopAction('heartwood')||stationShopAction('__proto__')"));
+ for(const [n,id] of ['neon','campfire','carnival','eclipse'].entries()){
+  assert(!run("equipStation('"+id+"')"));
+  assert(run("stationShopAction('"+id+"')"));
+  assert.equal(run("shardWallet()"),90-30*n);
+  assert(run("stationShopAction('"+id+"')"));
+  assert(!run("stationShopAction('"+id+"')"));
+  assert.equal(run('shardWallet()'),90-30*n);
+  const reload=session(JSON.parse(s.saved.get('cryptarium-beta-standalone')));
+  assert.equal(reload.run('stations[selectedStation()].id'),id);
+  reload.run("drawBattleStation($('terrain').getContext('2d'));for(const time of [0,500,3000])drawStationAnimation($('board').getContext('2d'),time);motionMode='reduced';drawStationAnimation($('board').getContext('2d'),500)");
+  const frames=reload.draws.filter(d=>d[0].asset.endsWith('/station-'+id+'.webp'));
+  assert.deepEqual(frames.map(d=>d[2]),[0,468,0,0]);
+  assert(frames.every(d=>d.slice(3).join(',')==='188,78,5,388,94,39'));
+  assert(!reload.run('stationShop().includes("playing")'));
+ }
+ assert(run("equipStation('classic')&&equipStation('campfire')"));
+ const failure=session().run;
+ failure("go('Shop');P.soulshards=30;localStorage.setItem=()=>{throw Error('storage full')}");
+ assert(!failure("stationShopAction('campfire')"));
+ assert(failure('shardWallet()===30&&!P.profile?.stations'));
+ const dev=session(null,false,null,false,{'cryptarium-beta-developer-mode':'test'}).run;
+ assert(dev("go('Shop');const initialShards=shardWallet();stationShopAction('eclipse')&&!P.profile.stations&&shardWallet()===initialShards"));
+ assert.equal(dev('P.testOutfits=false;selectedStation()'),-1);
+ console.log('PASS: collection coverage, station price, save rollback, equipment, animated frames, reduced motion and developer access');
 }
