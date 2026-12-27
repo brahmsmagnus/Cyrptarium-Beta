@@ -666,7 +666,7 @@ console.log('PASS: retired appearance removed without changing identity, team or
   const frames=reload.draws.filter(d=>d[0].asset.endsWith('/station-'+id+'.webp'));
   assert.deepEqual(frames.map(d=>d[2]),[0,468,0,0]);
   assert(frames.every(d=>d.slice(3).join(',')==='188,78,5,388,94,39'));
-  assert(!reload.run('stationShop().includes("playing")'));
+  assert.equal(reload.run('stationFrameAt(2400)'),0);
  }
  assert(run("equipStation('classic')&&equipStation('campfire')"));
  const failure=session().run;
@@ -677,4 +677,42 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(dev("go('Shop');const initialShards=shardWallet();stationShopAction('eclipse')&&!P.profile.stations&&shardWallet()===initialShards"));
  assert.equal(dev('P.testOutfits=false;selectedStation()'),-1);
  console.log('PASS: collection coverage, station price, save rollback, equipment, animated frames, reduced motion and developer access');
+}
+
+{
+ const {run,draws}=session();
+ assert.equal(run("stationShop().split('<station-preview ').length-1"),4);
+ assert.equal(run("stationChoices().split('<station-preview ').length-1"),4);
+ run(`let StationPreview,visibility,clock=0,scheduled=new Map();
+  globalThis.HTMLElement=class{isConnected=true;dataset={};replaceChildren(el){this.canvas=el}};
+  globalThis.customElements={define(name,cls){StationPreview=cls}};
+  globalThis.IntersectionObserver=class{
+   constructor(fn){visibility=fn}
+   observe(target){visibility([{target,isIntersecting:true}])}
+   unobserve(){}
+  };
+  document.createElement=()=>({getContext:()=>$('board').getContext('2d')});
+  requestAnimationFrame=fn=>{scheduled.set(++clock,fn);return clock};
+  cancelAnimationFrame=id=>scheduled.delete(id);
+  const syncShop=installStationPreviews();
+  const previews=shopStations.map(item=>{
+   const el=new StationPreview();el.dataset.stationId=item.id;el.connectedCallback();el.sheet.onload();return el;
+  });
+  function paintShopAt(ms){
+   const callbacks=[...scheduled.values()];scheduled.clear();callbacks.forEach(fn=>fn(ms));
+  }`);
+ assert(run('previews.every(el=>el.canvas.width===188&&el.canvas.height===78)'));
+ assert.equal(run('scheduled.size'),1);
+ draws.length=0;
+ run('for(let n=0;n<=36;n++)paintShopAt(n*3000/36+1)');
+ assert.equal(draws.length,37*4);
+ draws.forEach((d,i)=>assert.equal(d.slice(1).join(','),[0,Math.floor(i/4)%36*78,188,78,0,0,188,78].join(',')));
+ draws.length=0;
+ run("motionMode='reduced';syncShop()");
+ assert.equal(run('scheduled.size'),0);
+ assert.equal(draws.length,4);
+ assert(draws.every(d=>d[2]===0));
+ run("motionMode='full';syncShop();previews.forEach(el=>el.disconnectedCallback())");
+ assert.equal(run('scheduled.size'),0);
+ console.log('PASS: shop and profile station clock, exact frame boundaries, wrap, reduced motion and cleanup');
 }
