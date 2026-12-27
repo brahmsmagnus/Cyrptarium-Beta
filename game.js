@@ -443,7 +443,7 @@ function realmBossPulse(u){
 function realmAffixVisual(u,id,recipients,label){const action=actVisual(u,recipients[0]||u,'cast',id);queueSpell(id,u,recipients,action,label);battleSound(SPELL_VFX[id][3])}
 function realmRoutePanel(){const r=realmActive();if(!r)return '';const b=BIOMES[r.region],e=r.encounter,opts=realmOptions(r);return `<div class="realm-route">${biomeBanner(r.region,`<small>Expedition · Leg ${r.step+1}/3</small>`)}<div class="panel route-panel"><div class="route-steps">${STAGE_NAMES.map((v,k)=>`<div class="route-step ${k<r.step?'visited':k===r.step?'current':''}"><span class="route-dot">${k<r.step?'✓':k+1}</span><b>${v}</b><small>${k<r.step?`Completed`:k===r.step?'Current':'Ahead'}</small></div>`).join('')}</div>${r.history.length?`<div class="route-history">${r.history.map(h=>`<span>✓ ${h.title}</span>`).join('')}</div>`:''}<div class="realm-buffs">${r.clue?'<span>Secret clue found</span>':''}${r.boon?'<span>Lantern blessing · +12 starting mana</span>':''}${!r.clue&&!r.boon?'<small>Seek hidden signs and choose your route.</small>':''}</div>${e?`<div class="active-encounter"><h3>${e.title}</h3><p>${e.kind==='boss'?b.affix:`${e.kind==='secret'?'Secret':e.kind==='elite'?'Elite':'Wild'} encounter · Enemy Lv.${e.level}`}</p><small>${climates[e.weather][0]} · ◈${realmHuntReward(e)} victory reward</small><button class="gold" onclick="go('Hunt')">${P.pending?'Resolve capture':phase==='fight'?'Return to battle':'Prepare encounter'}</button></div>`:`<h3>${r.step===2?'Face the world boss':'Choose your path'}</h3><div class="route-options">${opts.map(o=>`<button class="route-option ${o.kind}" onclick="chooseWaypoint('${o.key}')" ${o.locked?'disabled':''}><span class="route-symbol">${o.kind==='boss'?'♛':o.kind==='secret'?'✦':o.kind==='elite'?'⚔':o.kind==='discovery'?'◈':'➜'}</span><span><b>${o.title}</b><small>${o.desc}</small></span><span class="route-arrow">${o.locked?'Locked':'›'}</span></button>`).join('')}</div>`}${btn('Abandon expedition','abandonRealm()',phase==='fight'||!!P.pending)}</div></div>`}
 function realmJournal(){const found=BIOMES.map((b,i)=>({b,i,record:realmRecord(i)})).filter(x=>x.record.crest||x.record.secretSeen);if(!found.length)return '';return `<details class="panel realm-journal"><summary>Discovery journal · ${found.length} realms</summary>${found.map(({b,i,record})=>`<div class="journal-entry"><b>${regions[i][0]}</b>${record.crest?`<p>♛ ${b.bossTitle} · ${record.bosses} defeated</p>`:''}${record.secretSeen?`<p>✦ ${b.secret} · ${b.lore}</p>`:''}</div>`).join('')}</details>`}
-function realmCompletion(){const last=P.realms?.last;if(!last)return '';return `<div class="panel realm-complete"><h2>${last.first?'Realm crest earned':'Expedition completed'}</h2><p>${regions[last.region][0]} · ◈${last.bonus} completion bonus${last.shards?' · ✦'+last.shards+' Soulshards':''}${last.relic?' · Relic: '+safe(last.relic):''}</p>${last.secret?'<small>Secret discovery added to your journal.</small>':''}<div class="route-history">${last.history.map(h=>`<span>✓ ${h.title}</span>`).join('')}</div></div>`}
+function realmCompletion(){const last=P.realms?.last;if(!last)return '';return `<div class="panel realm-complete"><h2>${last.first?'Realm crest earned':'Expedition completed'}</h2><p>${regions[last.region][0]} · ◈${last.bonus} completion bonus${last.shards?' · ✦'+last.shards+' Soulshards':''}${last.relic?' · Relic: '+safe(last.relic):''}</p>${last.first&&crestStations[last.region]?`<button type="button" onclick="openStationMenu()">Battle Station unlocked · ${crestStations[last.region].name} ›</button>`:''}${last.secret?'<small>Secret discovery added to your journal.</small>':''}<div class="route-history">${last.history.map(h=>`<span>✓ ${h.title}</span>`).join('')}</div></div>`}
 function worldPanel(){if(fabledEvent())return '<section class="panel fabled-encounter-banner"><small>FABLED ENCOUNTER</small><h2>The Eternal Hunger</h2><p>Your original hunt is waiting. Resolve the rare encounter to return.</p><button class="primary" onclick="go(\'Hunt\')">Resume encounter</button></section>';const r=realmActive();if(!r&&fieldEncounter())return fieldActivePanel();if(!r&&unlockedFieldRegion(fieldRegion))return fieldRegionPanel(fieldRegion);const lock=phase==='fight'||!!P.pending||!!r;return `<div class="world-heading"><h2>Atlas of the Unseen</h2><small>${BIOMES.filter((b,i)=>realmRecord(i).crest).length}/6 realm crests</small></div>${r?realmRoutePanel():realmCompletion()}${!r?fieldAtlasNotice():''}<div class="world-regions">${regions.map((reg,i)=>{const b=BIOMES[i],rec=realmRecord(i),unlocked=P.stage>=i*4+1;return `<section class="realm-card ${!unlocked?'locked':''}">${biomeBanner(i,rec.crest?'<small class="crest">♛ Crest earned</small>':'')}<div class="realm-card-body"><p>${b.intro}</p><div class="realm-progress"><span>${reg[1].filter(j=>P.owned[j]).length}/${reg[1].length} natives collected</span><span>${rec.clears} expedition${rec.clears===1?'':'s'} cleared</span></div><small>World boss: ${b.bossTitle} · ${D[reg[2]].name} · Lv.${Math.max(1,Math.ceil((i*4+1)/3))+1}</small><div class="row">${btn(unlocked?'Start expedition':`Unlock at stage ${i*4+1}`,`startRealm(${i})`,!unlocked||lock)}${btn('Classic hunt',`explore(${i})`,!unlocked||lock)}</div>${!r?fieldRegionMini(i,unlocked):''}</div></section>`}).join('')}</div>${realmJournal()}`}
 function realmEncounterHeader(){const r=realmActive(),e=r?.encounter;if(!e)return '';return `<div class="realm-encounter-banner" style="background-image:linear-gradient(90deg,#101820ee,#10182077),url('${biomePath(r.region)}')"><div><small>LEG ${r.step+1}/3 · ${e.kind.toUpperCase()}</small><h2>${e.title}</h2><p>${climates[e.weather][0]} · Enemy Lv.${e.level} · ◈${realmHuntReward(e)}</p>${e.kind==='boss'?`<b>${BIOMES[r.region].affix}</b><div id="realm-boss-hp" class="world-boss-meter"></div>`:''}${r.boon?'<small>Lantern blessing · +12 starting mana</small>':''}</div></div>`}
 
@@ -553,7 +553,7 @@ function developerSettings(){
   <button class="primary" type="submit">Open test save</button></div></form>${status}</details>`;
  return `<section class="panel settings-panel"><h3>Developer Mode</h3>
   <p>Progress stays in your test save. Audio and motion settings are shared.</p>
-  <div class="setting-heading"><div><h4>Unlock all outfits</h4><p>Try every shop and campaign piece without spending shards or earning achievements.</p></div>
+  <div class="setting-heading"><div><h4>Unlock all outfits</h4><p>Try all outfits and Battle Stations without spending shards or earning crests.</p></div>
   <button type="button" id="dev-outfits" class="settings-switch" role="switch" aria-label="Unlock all outfits" aria-checked="${testWardrobe()}" onclick="toggleTestWardrobe()">
   <span class="settings-switch-knob" aria-hidden="true"></span><span id="dev-outfits-state">${testWardrobe()?'On':'Off'}</span></button></div>
   <button type="button" onclick="exitDeveloperMode()">Return to player save</button>${status}</section>`;
@@ -5480,10 +5480,73 @@ function characterControls(pose='idle',group='face'){
 function characterMenu(){
  return '<details class="panel character-menu"><summary>Character Creator</summary><div id="character-creator">'+characterControls()+'</div></details>';
 }
+// Atlas rows match the expedition record indices. Saves use stable cosmetic IDs.
+const crestStations=[
+ {id:'heartwood',name:'Heartwood Throne',tint:'#c4e880'},
+ {id:'bell',name:'Sunken Bell',tint:'#73eee4'},
+ {id:'signal',name:'Violet Signal',tint:'#ec9dff'},
+ {id:'lantern',name:'Lantern Court',tint:'#ffb3c5'},
+ {id:'oracle',name:'Oracle’s Flame',tint:'#ffd179'},
+ {id:'leviathan',name:'Leviathan’s Gaze',tint:'#69f5ff'}
+];
+const originalStation={id:'classic',name:'Moonstone',tint:'#cbc0ff'};
+const originalStationArt=pixelArtUrl('assets/arena-props/battle-station.webp');
+const crestStationArt=pixelArtUrl('assets/arena-props/crest-stations.webp');
+function stationAvailable(i){
+ return i===-1||(Number.isInteger(i)&&!!crestStations[i]&&(!!realmRecord(i).crest||testWardrobe()));
+}
+function selectedStation(){
+ const i=crestStations.findIndex(s=>s.id===P.profile?.station);
+ return stationAvailable(i)?i:-1;
+}
+function stationPreview(i){
+ const src=i===-1?originalStationArt:crestStationArt;
+ return `<span class="station-art" aria-hidden="true" style="background-image:url('${src}');background-size:100% ${i===-1?100:600}%;background-position:center ${i===-1?0:i*20}%"></span>`;
+}
+function stationChoices(){
+ const active=selectedStation();
+ return [originalStation,...crestStations].map(({id,name,tint},n)=>{
+  const i=n-1,chosen=active===i,open=stationAvailable(i);
+  const status=!open?'Earn crest':chosen?'Equipped':i>=0&&!realmRecord(i).crest?'Test equip':'Equip';
+  return `<button type="button" style="--station-tint:${tint}" data-station="${id}" aria-pressed="${chosen}" ${open&&!GAME_PREVIEW?'':'disabled'} onclick="equipStation('${id}')">
+   ${stationPreview(i)}<strong>${name}</strong><small>${i===-1?'Original':regions[i][0]}</small><span>${status}</span></button>`;
+ }).join('');
+}
+function stationMenu(){
+ const active=crestStations[selectedStation()]||originalStation;
+ return `<details class="panel character-menu" id="station-picker"><summary>Battle Stations · <span id="station-active">${active.name}</span></summary>
+ <p class="hint">Earn a location’s crest by defeating its expedition boss. Your chosen station travels with you on every hunt.</p>
+ <div id="station-options">${stationChoices()}</div><small role="status" id="station-message"></small></details>`;
+}
+function equipStation(id){
+ const i=crestStations.findIndex(s=>s.id===id);
+ if(GAME_PREVIEW||(i===-1&&id!==originalStation.id)||!stationAvailable(i))return false;
+ const previous=P.profile,notice=$('station-message');
+ P.profile={...previous,station:id};
+ if(!save()){
+  if(previous===undefined)delete P.profile;else P.profile=previous;
+  if(notice)notice.textContent='Storage unavailable. Station unchanged.';
+  return false;
+ }
+ terrainStamp='';
+ const name=(crestStations[i]||originalStation).name;
+ if(notice){
+  $('station-active').textContent=name;
+  const grid=$('station-options');grid.innerHTML=stationChoices();
+  grid.querySelector?.('[aria-pressed="true"]')?.focus({preventScroll:true});
+  notice.textContent=name+' equipped for all hunts.';
+ }
+ return true;
+}
+function openStationMenu(){
+ openKeeperProfile();
+ const picker=$('station-picker');
+ if(picker){picker.open=true;picker.scrollIntoView?.({block:'start'})}
+}
 function profilePanel(){
  if(profileSettingsOpen)return keeperSettingsPanel();
  const p=keeperProfile(),titleCount=profileTitles().filter(t=>t.unlocked).length;
- return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><button type="button" class="profile-settings-entry" onclick="openProfileSettings()">'+uiIcon('settings','⚙','settings-gear')+'<span class="settings-entry-copy"><b>Settings</b><small>Audio, animations and developer access</small></span><span aria-hidden="true">›</span></button><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div>'+identityRow()+'<form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div>'+characterMenu()+'<p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
+ return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><button type="button" class="profile-settings-entry" onclick="openProfileSettings()">'+uiIcon('settings','⚙','settings-gear')+'<span class="settings-entry-copy"><b>Settings</b><small>Audio, animations and developer access</small></span><span aria-hidden="true">›</span></button><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div>'+identityRow()+'<form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div>'+characterMenu()+stationMenu()+'<p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
 }
 function openProfileSection(section){if(!['portraits','titles','favorite'].includes(section))return;profileSettingsOpen=false;profileSection=section;profileNotice='';if(tab!=='Profile'){go('Profile');return}render();jumpSection('profile-picker')}
 function refreshProfileResults(){if(tab==='Profile'&&!profileSettingsOpen)$('profile-results').innerHTML=profileSection==='titles'?profileTitleResults():profileSection==='favorite'?profileFavoriteResults():profilePortraitResults()}
@@ -6707,17 +6770,26 @@ function readyArena(i){const hi=arenaImage(i);return hi.complete&&hi.naturalWidt
 function seededVisual(i){return ((Math.imul(i+173,2654435761)>>>0)%10007)/10007}
 // Top disc center (52,399) leaves room for a keeper about 42 board units tall.
 const battleStation={x:5,y:388,w:94,h:39};
-let stationImage;
+let stationImage,stationAtlas;
 function drawBattleStation(c){
  if(!stationImage){
   stationImage=new Image();
   stationImage.onload=()=>{terrainStamp='';requestBattleDraw()};
-  stationImage.src=pixelArtUrl('assets/arena-props/battle-station.webp');
+  stationImage.src=originalStationArt;
  }
- if(!stationImage.complete||!stationImage.naturalWidth)return;
+ const row=selectedStation();
+ if(row>=0&&!stationAtlas){
+  stationAtlas=new Image();
+  stationAtlas.onload=()=>{terrainStamp='';requestBattleDraw()};
+  stationAtlas.src=crestStationArt;
+ }
+ const themed=row>=0&&stationAtlas.complete&&stationAtlas.naturalWidth;
+ if(!themed&&(!stationImage.complete||!stationImage.naturalWidth))return;
  const {x,y,w,h}=battleStation;
  c.save();c.fillStyle='#09061680';c.beginPath();c.ellipse(x+w/2,y+h-5,w*.48,7,0,0,Math.PI*2);c.fill();
- c.drawImage(stationImage,x,y,w,h);c.restore();
+ if(themed)c.drawImage(stationAtlas,0,row*78,188,78,x,y,w,h);
+ else c.drawImage(stationImage,x,y,w,h);
+ c.restore();
 }
 // Share the creator's turnaround sheet and cache only the current keeper's
 // breathing poses. The two halves of the idle cycle use the same silhouettes.
@@ -6787,7 +6859,7 @@ function drawKeeperCheer(c,frame,look,q){
 }
 function drawStationKeeper(c,now,moving){
  const character=P.profile?.character;
- if(!character||!stationImage?.naturalWidth)return;
+ if(!character||(!stationImage?.naturalWidth&&!(stationAtlas?.naturalWidth&&selectedStation()>=0)))return;
  if(stationKeeper?.character!==character){
   const file='turnaround.png';
   let sheet=sampleSheets[file];
@@ -6986,7 +7058,7 @@ function boardPixels(cv,quality=1,terrain=false){
 }
 function cachedGround(cv,now){
  const bg=$('terrain');if(!bg)return false;
- const [w,h]=boardPixels(cv,1,true),im=readyBattleArena(),stamp=[area,!!fabledEvent(),weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
+ const [w,h]=boardPixels(cv,1,true),im=readyBattleArena(),stamp=[area,selectedStation(),!!fabledEvent(),weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
  // Track the actual source as well as its dimensions: a decoded HD image must
  // replace its lightweight preview even if the browser reports equal widths.
  if(bg===terrainCanvas&&im===terrainSource&&terrainStamp===stamp)return true;
