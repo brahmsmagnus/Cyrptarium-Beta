@@ -469,7 +469,96 @@ const relicEffect=(u,key)=>relicDef(u?.e)?.effect?.key===key?relicDef(u.e).effec
 const RELIC_STATS={atkPct:'ATK',hpPct:'HP',armor:'Armor',resist:'Resist',speedPct:'Speed',crit:'Crit chance',dodge:'Dodge chance',abilityPct:'Ability power'};
 function relicBonusLabels(id){const item=relicDef(id);return Object.entries(item?.stats||{}).map(([key,value])=>({name:RELIC_STATS[key],value:'+'+Math.round(key.endsWith('Pct')?value*100:value)+(key.endsWith('Pct')||['crit','dodge'].includes(key)?'%':'')}))}
 const habitats=[['Woodland Grove',['Cryptid','Fae']],['Spirit Hollow',['Spectral','Yokai','Anomalous']],['Moonlit Lagoon',['Abyssal']],['Sunfall Canyon',['Mythic','Celestial','Infernal']]];
-const today=()=>new Date().toDateString(), fresh=()=>({date:today(),wins:0,captures:0,training:0,claimed:[]});let P={money:150,stage:1,wins:0,owned:{0:{l:1,x:0,m:0,e:-1},1:{l:1,x:0,m:0,e:-1},2:{l:1,x:0,m:0,e:-1}},team:[{i:0,r:4,c:3},{i:1,r:6,c:2},{i:2,r:5,c:4}],pending:null,relics:[],habitats:{},daily:fresh()};try{let p=JSON.parse(localStorage.getItem('cryptarium-beta-standalone'));if(p?.owned&&p.team){delete p.profile?.look;P=p}}catch{}let storage=true;function save(){if(GAME_PREVIEW)return false;try{localStorage.setItem('cryptarium-beta-standalone',JSON.stringify(P));storage=true;return true}catch{storage=false;return false}}function daily(){if(P.daily.date!==today())P.daily=fresh()}
+// Local identity is a display label only. A future account service must supply
+// its own account ID, roles and inventory independently of these browser keys.
+const PLAYER_SAVE='cryptarium-beta-standalone',TEST_SAVE='cryptarium-beta-developer-save';
+const MODE_KEY='cryptarium-beta-developer-mode',ID_KEY='cryptarium-beta-player-id';
+function localValue(key){try{return localStorage.getItem(key)}catch{return null}}
+const developerMode=!GAME_PREVIEW&&localValue(MODE_KEY)==='test';
+const saveSlot=developerMode?TEST_SAVE:PLAYER_SAVE;
+function localPlayerId(){
+ if(GAME_PREVIEW)return 'Preview';
+ if(developerMode)return 'CRY-000001';
+ const previous=localValue(ID_KEY);
+ if(/^CRY-\d{4}-\d{4}-\d{4}$/.test(previous))return previous;
+ try{
+  const numbers=window.crypto.getRandomValues(new Uint32Array(3));
+  const id='CRY-'+Array.from(numbers,n=>String(n%10000).padStart(4,'0')).join('-');
+  localStorage.setItem(ID_KEY,id);
+  return id;
+ }catch{return null}
+}
+const playerId=localPlayerId();
+async function copyPlayerId(){
+ if(!playerId||GAME_PREVIEW)return;
+ const note=$('id-status');
+ try{await navigator.clipboard.writeText(playerId);note.textContent='ID copied'}
+ catch{note.textContent='Select the ID to copy it manually.'}
+}
+function identityRow(){
+ if(GAME_PREVIEW)return '';
+ return `<div style="margin:10px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+ <div style="flex:1"><small>${developerMode?'Developer · Test save':'Player ID · This device'}</small>
+ <b style="display:block;user-select:text;color:#ffda91;white-space:nowrap">${playerId||'Storage unavailable'}</b></div>
+ ${playerId?'<button type="button" onclick="copyPlayerId()">Copy ID</button>':''}</div><small role="status" id="id-status"></small>`;
+}
+// Local sandbox only. Keep the save destination fixed for the lifetime of
+// this page so a second tab or a late autosave cannot cross the two slots.
+async function enterDeveloperMode(code){
+ if(GAME_PREVIEW||developerMode)return false;
+ const note=$('dev-status');
+ const token=code.toUpperCase().replace(/[\s-]/g,'');
+ if(!window.crypto?.subtle){note.textContent='Open the game over HTTPS to use developer access.';return false}
+ try{
+  const digest=await window.crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+  const hex=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  if(hex!=='febb108845da46e25f7ba4d187ba878b81adae4c0a7e3430a6b5eedbd2bde050'){note.textContent='Invalid developer code.';return false}
+  if(!save())throw Error();
+  if(!localStorage.getItem(TEST_SAVE)){
+   const test=JSON.parse(JSON.stringify(P));
+   test.profile={...test.profile,title:'developer'};
+   localStorage.setItem(TEST_SAVE,JSON.stringify(test));
+  }
+  localStorage.setItem(MODE_KEY,'test');
+ }catch{note.textContent='Could not open the test save. Check device storage.';return false}
+ window.location.reload();return true;
+}
+function exitDeveloperMode(){
+ if(!developerMode)return;
+ try{localStorage.setItem(MODE_KEY,'player')}
+ catch{$('dev-status').textContent='Could not switch saves. Check device storage.';return}
+ window.location.reload();
+}
+function testWardrobe(){return developerMode&&P.testOutfits!==false}
+function toggleTestWardrobe(){
+ if(!developerMode)return;
+ const before=P.testOutfits;
+ P.testOutfits=!testWardrobe();
+ if(!save()){
+  P.testOutfits=before;
+  $('dev-status').textContent='Could not save this change.';return;
+ }
+ stationKeeper=null;
+ const button=$('dev-outfits');
+ button.setAttribute('aria-checked',String(testWardrobe()));
+ $('dev-outfits-state').textContent=testWardrobe()?'On':'Off';
+}
+function developerSettings(){
+ if(GAME_PREVIEW)return '';
+ const status='<small id="dev-status" role="status"></small>';
+ if(!developerMode)return `<details class="panel settings-panel"><summary>Developer access</summary>
+  <p>Test changes in a separate local save. The first visit copies your current game.</p>
+  <form class="keeper-name-form" onsubmit="event.preventDefault();enterDeveloperMode(this.elements.access.value);this.reset()">
+  <label for="dev-code">Developer code</label><div><input id="dev-code" name="access" type="password" autocomplete="off" maxlength="48" required>
+  <button class="primary" type="submit">Open test save</button></div></form>${status}</details>`;
+ return `<section class="panel settings-panel"><h3>Developer Mode</h3>
+  <p>Progress stays in your test save. Audio and motion settings are shared.</p>
+  <div class="setting-heading"><div><h4>Unlock all outfits</h4><p>Try every shop and campaign piece without spending shards or earning achievements.</p></div>
+  <button type="button" id="dev-outfits" class="settings-switch" role="switch" aria-label="Unlock all outfits" aria-checked="${testWardrobe()}" onclick="toggleTestWardrobe()">
+  <span class="settings-switch-knob" aria-hidden="true"></span><span id="dev-outfits-state">${testWardrobe()?'On':'Off'}</span></button></div>
+  <button type="button" onclick="exitDeveloperMode()">Return to player save</button>${status}</section>`;
+}
+const today=()=>new Date().toDateString(), fresh=()=>({date:today(),wins:0,captures:0,training:0,claimed:[]});let P={money:150,stage:1,wins:0,owned:{0:{l:1,x:0,m:0,e:-1},1:{l:1,x:0,m:0,e:-1},2:{l:1,x:0,m:0,e:-1}},team:[{i:0,r:4,c:3},{i:1,r:6,c:2},{i:2,r:5,c:4}],pending:null,relics:[],habitats:{},daily:fresh()};try{let p=JSON.parse(localStorage.getItem(saveSlot));if(p?.owned&&p.team){delete p.profile?.look;P=p}}catch{}let storage=true;function save(){if(GAME_PREVIEW)return false;try{localStorage.setItem(saveSlot,JSON.stringify(P));storage=true;return true}catch{storage=false;return false}}function daily(){if(P.daily.date!==today())P.daily=fresh()}
 const personalities=[['Bold',1,1.12],['Stalwart',1.15,1],['Swift',.95,1.08],['Calm',1.08,1.04],['Wild',.95,1.18]];
 const rollTrait=()=>Math.floor(Math.random()*personalities.length);
 function blood(o){if(!Number.isInteger(o.trait))o.trait=rollTrait();if(typeof o.anomaly!=='boolean')o.anomaly=false;return o}
@@ -1698,7 +1787,7 @@ const PROFILE_TITLE_NAMES={
 let profileSettingsOpen=false,profileSection='portraits',profilePortraitFilter='unlocked',profilePortraitQuery='',profilePortraitPage=0,profileFavoriteQuery='',profileFavoritePage=0,profileTitleFilter='all',profileNotice='';
 function cleanKeeperName(value){return Array.from(String(value??'').replace(/[\u0000-\u001f\u007f-\u009f]/g,' ').trim().replace(/\s+/g,' ')).slice(0,PROFILE_NAME_LIMIT).join('').trim()}
 function profileTitles(){
- return [{id:PROFILE_DEFAULT_TITLE,title:'Wanderer of the Veil',category:'Starter',description:'Available from the beginning.',target:1,progress:1,unlocked:true},...achievementEntries().filter(a=>!a.outfit).map(a=>({...a,title:PROFILE_TITLE_NAMES[a.id]||a.name,unlocked:a.claimed||a.ready,progress:a.claimed?a.target:a.progress}))];
+ return [...(developerMode?[{id:'developer',title:'Developer',category:'Testing',description:'Local test save only.',target:1,progress:1,unlocked:true}]:[]),{id:PROFILE_DEFAULT_TITLE,title:'Wanderer of the Veil',category:'Starter',description:'Available from the beginning.',target:1,progress:1,unlocked:true},...achievementEntries().filter(a=>!a.outfit).map(a=>({...a,title:PROFILE_TITLE_NAMES[a.id]||a.name,unlocked:a.claimed||a.ready,progress:a.claimed?a.target:a.progress}))];
 }
 function keeperProfile(){
  const raw=P.profile||{},avatar=Number.isInteger(raw.avatar)&&hasDiscovered(raw.avatar)&&D[raw.avatar]?raw.avatar:null;
@@ -5394,7 +5483,7 @@ function characterMenu(){
 function profilePanel(){
  if(profileSettingsOpen)return keeperSettingsPanel();
  const p=keeperProfile(),titleCount=profileTitles().filter(t=>t.unlocked).length;
- return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><button type="button" class="profile-settings-entry" onclick="openProfileSettings()">'+uiIcon('settings','⚙','settings-gear')+'<span class="settings-entry-copy"><b>Settings</b><small>Audio and animations</small></span><span aria-hidden="true">›</span></button><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div><form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div>'+characterMenu()+'<p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
+ return '<div class="section-heading keeper-profile-heading"><h2>Keeper profile</h2><button onclick="go(\'Home\')">Home</button></div><button type="button" class="profile-settings-entry" onclick="openProfileSettings()">'+uiIcon('settings','⚙','settings-gear')+'<span class="settings-entry-copy"><b>Settings</b><small>Audio, animations and developer access</small></span><span aria-hidden="true">›</span></button><div class="profile-overview"><section class="panel keeper-identity"><div class="identity-banner">'+profileIcon(p.avatar)+'<div class="identity-name"><h2>'+safe(p.name)+'</h2><p>'+safe(p.title)+'</p><small>Keeper level '+(1+Math.floor(P.wins/3))+'</small></div></div>'+identityRow()+'<form class="keeper-name-form" onsubmit="event.preventDefault();saveKeeperName(this.elements.keeperName.value)"><label for="keeper-name">Keeper name</label><div><input id="keeper-name" name="keeperName" type="text" autocomplete="off" maxlength="24" required value="'+safe(p.name)+'"><button class="primary" type="submit">Save name</button></div></form><div class="profile-metrics"><span><b>'+P.wins+'</b><small>Hunt wins</small></span><span><b>'+discoveredIds().length+'</b><small>Species</small></span><span><b>'+titleCount+'</b><small>Titles</small></span></div></section>'+profileFavoriteShowcase(p)+'</div>'+characterMenu()+'<p id="profile-notice" role="status" class="profile-notice">'+safe(profileNotice)+'</p><div class="profile-tabs" role="group" aria-label="Profile customization">'+[['portraits','Portraits'],['titles','Titles'],['favorite','Favorite']].map(([id,n])=>'<button aria-pressed="'+(profileSection===id)+'" class="'+(profileSection===id?'tab-current':'')+'" onclick="openProfileSection(\''+id+'\')">'+n+'</button>').join('')+'</div><div id="profile-picker">'+profilePicker()+'</div><p class="save-note">Your profile is saved on this device with your collection.</p>';
 }
 function openProfileSection(section){if(!['portraits','titles','favorite'].includes(section))return;profileSettingsOpen=false;profileSection=section;profileNotice='';if(tab!=='Profile'){go('Profile');return}render();jumpSection('profile-picker')}
 function refreshProfileResults(){if(tab==='Profile'&&!profileSettingsOpen)$('profile-results').innerHTML=profileSection==='titles'?profileTitleResults():profileSection==='favorite'?profileFavoriteResults():profilePortraitResults()}
@@ -5418,7 +5507,7 @@ function animationSetting(id,name,description,value,options,fn){
 }
 function keeperSettingsPanel(){
  const auto=['auto','Automatic (system)'],full=['full','Full motion'],paused=['paused','Paused'];
- return `<div class="section-heading keeper-profile-heading"><h2>Settings</h2><button type="button" class="settings-back" onclick="closeProfileSettings()">‹ Profile</button></div><div class="keeper-settings"><section class="panel settings-panel" aria-labelledby="audio-settings-heading"><h3 id="audio-settings-heading">Audio</h3>${audioSettingsRow('creature','Creature voices','Roars, hisses and calls when selecting creatures.',creatureVoiceOn,creatureVoiceVolume,'toggleCreatureVoices')}${audioSettingsRow('battle','Battle sound effects','Attacks, abilities and status effects.',battleSoundOn,battleSoundVolume,'setBattleSound')}</section><section class="panel settings-panel" aria-labelledby="animation-settings-heading"><h3 id="animation-settings-heading">Animations</h3>${animationSetting('settings-battle-motion','Battle animations','Combat, arena effects and transitions.',motionMode,[auto,full,['reduced','Reduced motion']],'setMotionMode')}${animationSetting('settings-card-motion','Card animations','Variant auras and Fabled mist.',cardMotionMode,[auto,full,paused],'setCardMotion')}${animationSetting('settings-habitat-motion','Habitat animations','Roaming creatures and scenery.',habitatMotionMode,[auto,full,paused],'setHabitatMotion')}</section></div><p class="save-note">Settings are saved automatically on this device.</p>`;
+ return `<div class="section-heading keeper-profile-heading"><h2>Settings</h2><button type="button" class="settings-back" onclick="closeProfileSettings()">‹ Profile</button></div><div class="keeper-settings">${developerMode?developerSettings():''}<section class="panel settings-panel" aria-labelledby="audio-settings-heading"><h3 id="audio-settings-heading">Audio</h3>${audioSettingsRow('creature','Creature voices','Roars, hisses and calls when selecting creatures.',creatureVoiceOn,creatureVoiceVolume,'toggleCreatureVoices')}${audioSettingsRow('battle','Battle sound effects','Attacks, abilities and status effects.',battleSoundOn,battleSoundVolume,'setBattleSound')}</section><section class="panel settings-panel" aria-labelledby="animation-settings-heading"><h3 id="animation-settings-heading">Animations</h3>${animationSetting('settings-battle-motion','Battle animations','Combat, arena effects and transitions.',motionMode,[auto,full,['reduced','Reduced motion']],'setMotionMode')}${animationSetting('settings-card-motion','Card animations','Variant auras and Fabled mist.',cardMotionMode,[auto,full,paused],'setCardMotion')}${animationSetting('settings-habitat-motion','Habitat animations','Roaming creatures and scenery.',habitatMotionMode,[auto,full,paused],'setHabitatMotion')}</section>${developerMode?'':developerSettings()}</div><p class="save-note">Settings are saved automatically on this device.</p>`;
 }
 function openProfileSettings(){
  profileSettingsOpen=true;if(tab!=='Profile')go('Profile');else render();window.scrollTo?.({top:0,behavior:'instant'});
@@ -5515,11 +5604,11 @@ function ownsBiomePiece(id,slot){
  return validOutfitPiece(id,slot)&&(campaignOutfitEarned(id)||P.profile?.wardrobe?.[id+'-'+slot]===true||bundledAccessory(id,slot));
 }
 function availableLook(slot,id){
- return !Object.hasOwn(biomeSets,id)||ownsBiomePiece(id,slot);
+ return !Object.hasOwn(biomeSets,id)||ownsBiomePiece(id,slot)||(testWardrobe()&&validOutfitPiece(id,slot));
 }
 function buyBiomePiece(id,slot){
  if(tab!=='Shop'||GAME_PREVIEW||phase==='fight'||P.pending||!Object.hasOwn(biomeSets,id)||
-    !soldPiece(id,slot)||ownsBiomePiece(id,slot)||shardWallet()<biomePrice)return false;
+    !soldPiece(id,slot)||availableLook(slot,id)||shardWallet()<biomePrice)return false;
  const previous=P.profile,balance=P.soulshards;
  P.profile={...previous,wardrobe:{...previous?.wardrobe,[id+'-'+slot]:true}};
  if(slot==='shirt'){
@@ -5538,7 +5627,7 @@ function buyBiomePiece(id,slot){
  render();return true;
 }
 function wearBiomePiece(id,slot){
- if(tab!=='Shop'||GAME_PREVIEW||phase==='fight'||P.pending||!ownsBiomePiece(id,slot))return false;
+ if(tab!=='Shop'||GAME_PREVIEW||phase==='fight'||P.pending||!validOutfitPiece(id,slot)||!availableLook(slot,id))return false;
  const before=P.profile;
  if(!chooseCharacter(slot,id))return false;
  if(!storage){P.profile=before;shopNotice='Storage unavailable. Outfit unchanged.'}
@@ -5548,17 +5637,17 @@ function wearBiomePiece(id,slot){
 function biomeShop(){
  const look=characterSelection(),locked=GAME_PREVIEW||phase==='fight'||P.pending;
  return `<section class="panel caravan-section" id="biome-wardrobe"><h3>Outfits</h3>
- <p class="shop-market-note">Permanent cosmetics for both models. Mix pieces in Character Creator. Each costs ${biomePrice} Soul Shards.</p>
+ <p class="shop-market-note">${testWardrobe()?'Developer Mode · All outfits available for testing.':`Permanent cosmetics for both models. Mix pieces in Character Creator. Each costs ${biomePrice} Soul Shards.`}</p>
  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px">
  ${Object.entries(biomeSets).filter(([id])=>!campaignOutfits.includes(id)).sort(([a],[b])=>Number(!!nightlife[b])-Number(!!nightlife[a])||Number(!!carnivalOutfits[b])-Number(!!carnivalOutfits[a])).map(([id,set])=>`<article style="padding:10px;border:1px solid ${set.metal}77;border-radius:10px;background:linear-gradient(160deg,${set.shirt[2]},#161226 65%)">
  <small style="color:${set.metal}">${set.place}</small><h3 style="margin:4px 0">${set.name}</h3>
  <biome-preview data-set="${id}" aria-label="${set.name} on both models" role="img" style="display:flex;justify-content:center"></biome-preview>
  <p style="font-size:14px;line-height:1.3">${set.lore}</p>
  ${Object.entries(biomeSlots).filter(([slot])=>soldPiece(id,slot)).map(([slot,styles])=>{
-  const owned=ownsBiomePiece(id,slot),equipped=owned&&look[slot]===id;
+  const owned=availableLook(slot,id),equipped=owned&&look[slot]===id;
   const action=owned?'wearBiomePiece':'buyBiomePiece';
   return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #ffffff22;padding:6px 0">
-   <div>${styles[id]}<br><small style="color:${set.metal}">${owned?'Owned':biomePrice+' Soul Shards'}</small></div>
+   <div>${styles[id]}<br><small style="color:${set.metal}">${owned?(ownsBiomePiece(id,slot)?'Owned':'Test access'):biomePrice+' Soul Shards'}</small></div>
    <button type="button" style="min-height:44px;min-width:82px" aria-label="${owned?'Equip':'Buy'} ${styles[id]}${owned?'':' for '+biomePrice+' Soul Shards'}" onclick="${action}('${id}','${slot}')" ${locked||equipped||(!owned&&shardWallet()<biomePrice)?'disabled':''}>${equipped?'Equipped':owned?'Equip':'Buy'}</button></div>`;
  }).join('')}</article>`).join('')}</div>
  <p class="hint" role="status">${shardWallet()} Soul Shards available · Equipping on the ${look.model} model</p></section>`;
@@ -5726,7 +5815,7 @@ function quickDeploy(i){
 }
 
 function card(i,extra='',o=P.owned[i]){const d=D[i];if(isFabled(i)&&!hasDiscovered(i))return '<div class="fabled-capture-encounter">'+portrait(i,o)+'<b>'+d.name+'</b>'+extra+'</div>';return `<article ${codexFrame(d,o,'capture-species-card')}>${codexArt(d,o,portrait(i,o))}<b>${d.name}${o?.anomaly?' ✦':''}</b>${isFabled(i)?'<strong class="fabled-title">'+d.title+'</strong><small class="fabled-passive-name">STALKING DREAD · 2 slots</small>':''}${o&&Number.isInteger(o.trait)?`<small>${personalities[o.trait][0]}</small>`:''}${isRareVariant(o)?`<small class="variant-tag variant-${variantOf(o)}">${variantLabel(o)}</small>`:''}${codexSymbols(d,o)}${d.parents?`<small class="lineage-caption">${lineageLabel(d)}</small>`:''}${extra}</article>`}function btn(s,fn,disabled=false){return `<button onclick="${fn}" ${disabled?'disabled':''}>${s}</button>`}function go(t){if(t!=='World')fieldRegion=null;if(t!=='Profile')profileSettingsOpen=false;if(t==='Fabled'&&!fabledCount())t='Bestiary';const changedTab=tab!==t;if(t==='Sanctuary'||tab==='Sanctuary')habitatOpen=null;if(changedTab){closeRelicDialog();formationPicked=false;formationMessage='';fieldSynergyOpen=null;if(tab==='Collection'){cancelRelease();releaseNotice=''}if(t==='Shop')shopNotice='';}tab=t;if(t!=='Hunt'){stopFabledIntro();stopAnimation();stopBattleSounds();}render();if(changedTab)window.scrollTo?.({top:0,behavior:'instant'})}
-function render(){if(tab!=='Hunt'&&huntWide)setHuntWide(false);daily();if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(ACTOR_PREVIEW?'Creature animation test preview':HYBRID_PREVIEW?'New hybrid art test preview':NURSERY_PREVIEW?'Bloodlines nursery test preview':CARE_PREVIEW?'Creature care test preview':HABITAT_PREVIEW?'Sanctuary art test preview':WORLD_PREVIEW?'Living World test preview':SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
+function render(){if(tab!=='Hunt'&&huntWide)setHuntWide(false);daily();if(developerMode)$('preview-notice').innerHTML='<div class="fabled-preview-notice"><b style="color:#ffda91;border:1px solid currentColor;padding:2px 5px;border-radius:4px">DEV</b> · Test save · <button type="button" onclick="openProfileSettings()">Developer Mode</button></div>';if(GAME_PREVIEW)$('preview-notice').innerHTML='<p class="fabled-preview-notice">'+(ACTOR_PREVIEW?'Creature animation test preview':HYBRID_PREVIEW?'New hybrid art test preview':NURSERY_PREVIEW?'Bloodlines nursery test preview':CARE_PREVIEW?'Creature care test preview':HABITAT_PREVIEW?'Sanctuary art test preview':WORLD_PREVIEW?'Living World test preview':SHOP_PREVIEW?'Caravan test preview':'Fabled test preview')+' · no game progress is saved. <a href="./">Exit preview</a></p>';$('profile-header').innerHTML=profileHeaderButton();$('stats').innerHTML=keeperStats();$('nav').innerHTML=navHtml();if(tab==='Home')view.innerHTML=homePanel();else if(tab==='Profile')view.innerHTML=profilePanel();else if(tab==='Achievements')view.innerHTML=achievementPanel();else if(tab==='World')view.innerHTML=worldPanel();else if(tab==='Bestiary')view.innerHTML=codexTabs()+bestiaryPanel();else if(tab==='Fabled')view.innerHTML=codexTabs()+fabledPanel();else if(tab==='Hybrids')view.innerHTML=codexTabs()+hybridPanel();else if(tab==='Collection')view.innerHTML=codexTabs()+rosterPanel();else if(tab==='Relics')view.innerHTML=codexTabs()+relicCatalog();else if(tab==='Sanctuary')view.innerHTML=sanctuaryPanel();else if(tab==='Shop')view.innerHTML=shopPanel();else hunt();save()}
 function quest(k){daily();const entry=DAILY_QUESTS.find(q=>q[0]===k);if(entry&&P.daily[k]>=entry[2]&&!P.daily.claimed.includes(k)){P.daily.claimed.push(k);P.money+=entry[3];render();return true}return false}
 function train(i){if(!P.owned[i]||P.money<TRAIN_COST||phase==='fight'||P.pending)return false;daily();P.money-=TRAIN_COST;xp(i,TRAIN_XP);gainBond(P.owned[i],1);P.daily.training++;changed();return true}
 function manifest(i){const o=P.owned[i],c=EVOLUTION_COST[o?.m];if(!o||isFabled(i)||phase==='fight'||P.pending||o.m>=2||o.l<(o.m?6:3)||P.money<c)return false;P.money-=c;o.m++;changed();return true}
