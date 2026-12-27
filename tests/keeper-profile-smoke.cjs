@@ -605,3 +605,41 @@ console.log('PASS: retired appearance removed without changing identity, team or
  assert(!session(null,false,null,'shop',Object.fromEntries(dev.saved)).run('developerMode'));
  console.log('PASS: local ID, isolated developer wardrobe, toggle persistence and return to player save');
 }
+
+{
+ const s=session(),run=s.run;
+ assert.equal(run('selectedStation()'),-1);
+ assert.match(run('profilePanel()'),/Battle Stations/);
+ assert.equal(run('stationChoices()').match(/Earn crest/g).length,6);
+ assert(!run("equipStation('unknown')"));
+ for(let i=0;i<6;i++){
+  const id=run('crestStations['+i+'].id');
+  assert(!run("equipStation('"+id+"')"));
+  const award=`getRealms().active={id:32,region:${i},step:2,history:[],encounter:{kind:'boss',title:'Boss'}};
+   applyRealmRewards({realmRun:32,realmStep:2})`;
+  assert(run(award));
+  assert.match(run('realmCompletion()'),/Battle Station unlocked/);
+  assert(run("equipStation('"+id+"')"));
+  const savedGame=JSON.parse(s.saved.get('cryptarium-beta-standalone'));
+  assert.equal(session(savedGame).run('selectedStation()'),i);
+  assert.equal(run('selectedStation()'),i);
+  s.draws.length=0;
+  run("drawBattleStation($('terrain').getContext('2d'))");
+  const img=s.draws.find(args=>args[0].asset?.endsWith('crest-stations.webp'));
+  assert.deepEqual(img.slice(1),[0,78*i,188,78,5,388,94,39]);
+  assert(run(award));
+  assert.doesNotMatch(run('realmCompletion()'),/Battle Station unlocked/);
+ }
+ assert(run("equipStation('classic')"));
+ assert.equal(run('selectedStation()'),-1);
+ run("localStorage.setItem=()=>{throw Error('storage full')}");
+ assert(!run("equipStation('heartwood')"));
+ assert.equal(run('selectedStation()'),-1);
+ const old=session();
+ assert(old.run("writeRecord(3).crest=true;equipStation('lantern')"));
+ assert.equal(old.run("P.profile.station='oracle';selectedStation()"),-1);
+ const dev=session(null,false,null,false,{'cryptarium-beta-developer-mode':'test'});
+ assert(dev.run("equipStation('signal')&&!realmRecord(2).crest"));
+ assert.equal(dev.run("P.testOutfits=false;selectedStation()"),-1);
+ console.log('PASS: all six crest rewards, station picker, atlas crops, reload, storage failure, existing crests and test access');
+}
