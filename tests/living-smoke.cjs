@@ -58,3 +58,34 @@ s=session(getSave(s),true);s.run("go('Hunt')");assert.match(s.elements.reward.in
 console.log('PASS: 28 asset mappings, legacy save exact roundtrip, collection/anomaly render, canvas draw calls and resolution, full combat loop, capture rarity + outcome + reload, reduced animation.');
 
 }
+
+{
+ const {run,elements,saved}=session(null,true);
+ run("go('Hunt');weather=1;setup(false);hunt()");
+ const before=run('JSON.stringify(P.team)');
+ assert.match(elements.view.innerHTML,/id="hunt-field"/);
+ assert.match(elements.view.innerHTML,/id="hunt-panel-Formation"/);
+ assert.match(run('huntWeatherInfo()'),/Infernal \+15% attack/);
+ assert.match(run('huntWeatherInfo()'),/Jersey Devil/);
+ assert(run('playableCells.every(p=>cellAt(p.x,p.y)===p)'));
+ run("selected=P.team[0].i;formationPicked=true;faster()");
+ assert(run('formationPicked&&speed===2'));
+ run("$('hunt-conditions').hidden=true;place({clientX:15*390/550,clientY:boundaryY*309/435})");
+ assert.equal(elements['hunt-conditions'].hidden,false);
+ run('toggleHuntGrid()');
+ assert.equal(saved.get('cryptarium-hunt-grid'),'off');
+ assert(!session(null,false,null,false,Object.fromEntries(saved)).run('showHuntGrid'));
+ assert.equal(run('JSON.stringify(P.team)'),before);
+ run("setHuntWide(true);setHuntWide(false);weather=0;units.filter(u=>u.team===0).forEach(u=>u.hp=u.max/2);updateCombatHud()");
+ assert.match(elements['hunt-readout'].innerHTML,/50% HP/);
+ assert.match(run('huntWeatherInfo()'),/Neither team/);
+ run("phase='fight';hunt()");
+ assert.doesNotMatch(elements.view.innerHTML,/id="begin-hunt"|id="hunt-panel-Formation"/);
+ assert.match(elements.view.innerHTML,/id="hunt-panel-Status"/);
+ assert.match(elements.view.innerHTML,/id="battle-speed"/);
+ const panes=['Status','Synergies'].map(huntPanel=>({dataset:{huntPanel}}));
+ run("$('hunt-rail')").querySelectorAll=selector=>selector==='[data-hunt-panel]'?panes:[];
+ run("showHuntPanel('Synergies')");
+ assert(panes[0].hidden&&!panes[1].hidden);
+ console.log('PASS: Hunt weather, grid persistence, live health, tabs, speed, fullscreen state and formation preservation');
+}
