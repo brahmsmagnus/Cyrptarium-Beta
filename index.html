@@ -11,7 +11,7 @@
   <link rel="preload" as="image" href="assets/brand/pixel-emblem.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/brand/tome-pages.webp">
   <script defer src="section-books.js?v=055book"></script>
-  <script defer src="game.js?v=106tactics"></script>
+  <script defer src="game.js?v=107keeper"></script>
   <script id="style-sources" type="application/json">[
   "ui.css?v=055shards",
   "emblem.css?v=058yards",
@@ -183,6 +183,19 @@
     #unit-inspection :is(strong,b){color:#ffdc99}
     #unit-inspection small{color:#91dbed}
     #hunt-field .unit-name{font:inherit;color:#ffdfab;background:none;border:0;padding:0;min-height:0;box-shadow:none;text-decoration:underline dotted;text-underline-offset:3px}
+  
+    #hunt-field .keeper-controls:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:7px 10px;margin:4px 0;border:1px solid #70547e;border-left:3px solid var(--command);border-radius:9px;background:linear-gradient(105deg,#271d37,#100e1e);font-size:14px}
+    .keeper-controls label{color:var(--command);font-weight:bold}
+    .keeper-controls small{grid-column:1/-1;color:#e5d9ed;line-height:1.3;font-size:12px}
+    #hunt-field .keeper-controls :is(button,select){box-sizing:border-box;font:inherit;color:var(--command);margin:0;min-height:38px;border:1px solid var(--command);border-radius:7px;padding:5px 10px;background:#20162e;cursor:pointer}
+    #hunt-field #command-use:enabled{background:var(--command);color:#170d21;font-weight:bold;box-shadow:0 0 9px #ffd79a44}
+    #hunt-field #command-use:disabled{opacity:.75;cursor:default}
+    .command-charge label{display:flex;justify-content:space-between;gap:3px;flex-wrap:wrap;font-size:13px}
+    #keeper-meter{display:block;width:100%;height:10px;margin-top:4px;accent-color:var(--command)}
+    @media(max-height:530px) and (orientation:landscape){
+      #hunt-field .keeper-controls:not([hidden]){padding:3px 6px;gap:3px 6px}
+      #hunt-field .keeper-controls :is(button,select){min-height:32px;padding:3px 6px}
+    }
   </style>
   <main inert>
     <header class="masthead">

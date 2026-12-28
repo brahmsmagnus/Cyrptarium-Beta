@@ -131,3 +131,53 @@ if(require.main===module){
  }
  console.log('PASS: formation presets, unavailable allies, drag preview and drop, inspection, resizing and DPR');
 }
+
+if(require.main===module){
+ const {run,saved,elements}=session(null,true);
+ run("go('Hunt')");
+ assert.match(elements.view.innerHTML,/keeper-choice/);
+ assert(!run("equipCommand('invalid')"));
+ assert(run("equipCommand('restore')"));
+ const restored=session(JSON.parse(saved.get('cryptarium-beta-standalone')));
+ assert.equal(restored.run("command.id"),'restore');
+ run("const savedWrite=localStorage.setItem;localStorage.setItem=()=>{throw Error()};");
+ assert(!run("equipCommand('protect')"));
+ assert.equal(run("command.id"),'restore');
+ run("localStorage.setItem=savedWrite;maybeStartFabled=()=>false;start();");
+ assert(!run("equipCommand('disrupt')"));
+ run("activateCommand();draw()");
+ assert(run("command.charge===0&&!command.armed"));
+ run("for(const v of units)v.tempo=-50;for(let i=0;i<4;i++)tick();faster();draw()");
+ assert.equal(run('command.charge'),80);
+ run("tick();draw();const friend=units[0],foe=units.find(v=>v.team);activateCommand()");
+ assert(run("command.armed&&!castCommand(foe)&&!castCommand(friend)&&command.charge===100"));
+ run("friend.hp=friend.max*.5;condition(friend,'healblock',2)");
+ assert(!run("castCommand(friend)"));
+ run("delete friend.conditions.healblock;chooseStatusUnit(0);draw()");
+ assert(run("friend.hp===friend.max*.75&&command.charge===0&&!command.armed"));
+ assert(!run("castCommand(friend)"));
+ run("phase='prep';setup();equipCommand('protect');phase='fight';round=1;command.charge=100;draw();const stationTap=()=>place({clientX:52*390/550,clientY:399*309/435});stationTap();draw()");
+ assert(run('command.armed'));
+ run("stationTap()");
+ assert(run("!command.armed&&command.charge===100"));
+ run("stationTap();const ally=units[0],pt=point(ally);place({clientX:pt.x*390/550,clientY:pt.y*309/435});draw()");
+ assert(run('ally.shield===ally.max*.3&&command.charge===0'));
+ run("round=4;beginRound(ally)");
+ assert(run("ally.shield>0"));
+ run("round=5;beginRound(ally)");
+ assert.equal(run('ally.shield'),0);
+ run("phase='prep';equipCommand('rally');phase='fight';command.charge=100;const baseSpeed=effectiveSpeed(ally);activateCommand();round+=3;draw()");
+ assert(run("effectiveSpeed(ally)>baseSpeed&&!keeperEffect(foe)"));
+ run("round++");
+ assert.equal(run('effectiveSpeed(ally)'),run('baseSpeed'));
+ run("phase='prep';equipCommand('focus');phase='fight';command.charge=100;const wild=units.filter(v=>v.team);activateCommand();castCommand(wild[1]);draw()");
+ assert(run("openingTarget(ally,wild)===wild[1]"));
+ run('round+=4');
+ assert(run("openingTarget(ally,wild)===wild[0]"));
+ run("phase='prep';equipCommand('disrupt');phase='fight';command.charge=100;const caster=make(0,0,0,1,false);units.push(caster);caster.energy=100;activateCommand();castCommand(caster)");
+ assert(run("!castAbility(caster,[ally],[caster])&&caster.interruptPending&&caster.energy===100"));
+ assert(run("caster.r=3;caster.c=ally.c;castAbility(caster,[ally],[caster])&&!caster.interruptPending&&caster.energy===0&&caster.casts===0"));
+ run("phase='prep';setup();draw()");
+ assert(run("!command.armed&&!command.charge&&!command.pulse&&!units.some(u=>u.interruptPending)"));
+ console.log('PASS: Keeper loadout, charge, targeting, cancellation, all five effects, interrupts and resets');
+}
