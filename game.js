@@ -6026,7 +6026,12 @@ function endPick(e){
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,endPick);
 function openingTarget(u,foes){
- return foes.find(v=>status(v,'taunt')&&dist(u,v)<=2)||foes[0];
+ const priority=!u.team&&phase==='fight'&&command.until>=round&&foes.includes(command.focus)?command.focus:null;
+ return foes.find(v=>status(v,'taunt')&&dist(u,v)<=2)||priority||foes[0];
+}
+function chooseStatusUnit(index){
+ if(phase==='fight'&&command.armed){castCommand(units[index]);$('keeper-controls')?.scrollIntoView?.({block:'nearest'});return}
+ inspectUnit(index);$('unit-inspection')?.scrollIntoView?.({block:'nearest'});
 }
 function inspectUnit(index){
  inspected=units[index]||null;
@@ -6042,6 +6047,7 @@ function updateInspection(){
  if(panel.hidden)return;
  const d=D[u.i],def=signatures[d.parents?d.parents[u.casts%2]:u.i];
  const effects=STATUS_ORDER.filter(k=>k==='shield'?u.shield>0:status(u,k)).map(k=>statusDisplay(k)+(k==='shield'?' '+Math.ceil(u.shield):''));
+ if(keeperEffect(u))effects.push(keeperEffect(u));
  const t=u.hp>0&&(phase==='prep'?previewFor(u).target:combatTargets.get(u));
  const guard=value(u,'guard')-value(u,'shred')-value(u,'dread');
  const name=v=>safe(v.team?D[v.i].name:formationName(v.i));
@@ -6174,14 +6180,19 @@ function place(e){
  if(tab!=='Hunt')return;
  const b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)*BOARD_W/b.width,y=(e.clientY-b.top)*BOARD_H/b.height;
  const station=battleStation;
- if(P.profile?.character&&x>=station.x&&x<=station.x+station.w&&y>=station.y-34&&y<=station.y+station.h&&!cellAt(x,y)){
-  cheerKeeper();return;
+ if((P.profile?.character||phase==='fight')&&x>=station.x&&x<=station.x+station.w&&y>=station.y-34&&y<=station.y+station.h&&!cellAt(x,y)){
+  if(phase==='fight'&&command.charge===100)activateCommand();else cheerKeeper();return;
  }
  if(phase==='prep'&&showHuntGrid&&Math.abs(y-boundaryY)<17&&(x<32||x>BOARD_W-32)&&!cellAt(x,y)){
   toggleHuntWeather();return;
  }
- const item=relicTargetAt(x,y,b.width,b.height);if(item){inspectBattleRelic(units.indexOf(item.u));return;}
+
  const hit=hitUnits.find(({u,p,size})=>units.includes(u)&&u.hp>0&&Math.abs(p.x-x)<size*.44&&y>=p.y-size*.85&&y<=p.y+10);
+ if(phase==='fight'&&command.armed){
+  const ring=hitUnits.find(({u,p})=>eligibleCommand(u)&&Math.hypot((x-p.x)/31,(y-p.y)/17)<=1);
+  castCommand(ring?.u||hit?.u);return;
+ }
+ const item=relicTargetAt(x,y,b.width,b.height);if(item){inspectBattleRelic(units.indexOf(item.u));return;}
  const p=formationTarget(x,y);
  if(!formationEditable()||!p||p.r<4||hit?.u.team&&!formationPicked&&!formationAt(p.r,p.c)){
   if(hit)inspectUnit(units.indexOf(hit.u));
@@ -7029,6 +7040,148 @@ function readyArena(i){const hi=arenaImage(i);return hi.complete&&hi.naturalWidt
 
 function seededVisual(i){return ((Math.imul(i+173,2654435761)>>>0)%10007)/10007}
 // Top disc center (52,399) leaves room for a keeper about 42 board units tall.
+// Equipment persists. Charge, targets and effects belong to one encounter only.
+const keeperSkills={
+ rally:{name:'Rally',color:'#ffcd72',team:null,info:'All allies gain 25% attack speed for 3 rounds.'},
+ protect:{name:'Protect',color:'#92d7ff',team:0,info:'Shield an ally for 30% of max HP for 3 rounds.'},
+ restore:{name:'Restore',color:'#8df2ba',team:0,info:'Heal a wounded ally for 25% of max HP.'},
+ focus:{name:'Focus Fire',color:'#ff927c',team:1,info:'Allies prioritize one enemy for 3 rounds with basic attacks.'},
+ disrupt:{name:'Disrupt',color:'#deabff',team:1,info:'Cancel an enemy’s next special and drain its mana.'}
+};
+const equippedCommand=()=>Object.hasOwn(keeperSkills,P.profile?.keeperAbility)?P.profile.keeperAbility:'rally';
+function freshCommand(){
+ return {id:equippedCommand(),charge:0,armed:false,until:-1,focus:null,pulse:null,notice:''};
+}
+let command=freshCommand();
+function equipCommand(id){
+ if(!formationEditable()||!Object.hasOwn(keeperSkills,id))return false;
+ const old=P.profile;
+ P.profile={...old,keeperAbility:id};
+ if(!save()){
+  P.profile=old;$('keeper-choice').value=equippedCommand();
+  $('command-help').textContent='Could not save this ability. Your previous choice is still equipped.';
+  return false;
+ }
+ command=freshCommand();updateCommand();return true;
+}
+function commandPanel(prep){
+ const skill=keeperSkills[command.id];
+ if(prep)return `<div class="keeper-controls" id="keeper-controls" style="--command:${skill.color}">
+ <label for="keeper-choice">Keeper ability</label>
+ <select id="keeper-choice" onchange="equipCommand(this.value)">${Object.entries(keeperSkills).map(([id,s])=>`<option value="${id}" ${command.id===id?'selected':''}>${s.name}</option>`).join('')}</select>
+ <small id="command-help">${skill.info} Ready every 5 rounds.</small></div>`;
+ return `<div class="keeper-controls" id="keeper-controls" style="--command:${skill.color}">
+ <div class="command-charge"><label for="keeper-meter">Station <span id="charge-label"></span></label><progress id="keeper-meter" max="100" value="${command.charge}"></progress></div>
+ <button id="command-use" aria-describedby="command-help" onclick="activateCommand()">${skill.name}</button>
+ <small id="command-help" role="status"></small></div>`;
+}
+function updateCommand(){
+ const box=$('keeper-controls');if(!box)return;
+ const skill=keeperSkills[command.id],help=$('command-help');
+ box.style?.setProperty('--command',skill.color);
+ if(phase==='prep'){help.textContent=skill.info+' Ready every 5 rounds.';return}
+ box.hidden=phase!=='fight';if(box.hidden)return;
+ const ready=command.charge===100,btn=$('command-use');
+ $('keeper-meter').value=command.charge;
+ $('charge-label').textContent=ready?'Ready':command.charge+'%';
+ btn.disabled=!ready;
+ btn.textContent=command.armed?'Cancel':(ready?'Use ':'')+skill.name;
+ btn.setAttribute?.('aria-pressed',String(command.armed));
+ const noTarget=command.armed&&!units.some(eligibleCommand);
+ const msg=noTarget?'No valid target yet. Charge is held.':command.notice||(command.armed?'Choose a highlighted '+(skill.team?'enemy':'ally')+' on the field or in Status.':skill.info);
+ if(help.textContent!==msg)help.textContent=msg;
+}
+function eligibleCommand(u){
+ const skill=keeperSkills[command.id];
+ if(!u||u.hp<=0||u.team!==skill.team||!units.includes(u))return false;
+ if(command.id==='restore')return u.hp<u.max&&!status(u,'healblock')&&value(u,'curse')<1;
+ if(command.id==='protect')return u.shield<u.max*.30;
+ return !u.interruptPending;
+}
+function activateCommand(){
+ if(tab!=='Hunt'||phase!=='fight'||command.charge<100)return;
+ if(command.id==='rally')return castCommand(null);
+ command.armed=!command.armed;command.notice='';
+ updateCommand();requestBattleDraw();
+}
+function castCommand(u){
+ if(tab!=='Hunt'||phase!=='fight'||command.charge!==100)return false;
+ const {id}=command,skill=keeperSkills[id],allies=units.filter(v=>!v.team&&v.hp>0);
+ if(!allies.length)return false;
+ if(skill.team!==null&&(!command.armed||!eligibleCommand(u))){
+  command.notice='Choose a highlighted '+(skill.team?'enemy':'ally')+'. Charge is held.';
+  updateCommand();return false;
+ }
+ switch(id){
+  case 'rally':command.until=round+3;battleSound('haste');break;
+  case 'protect':shield(u,u.max*.30,{healPower:1},3);break;
+  case 'restore':if(!heal(u,u.max*.25,{healPower:1,healingDone:0}))return false;break;
+  case 'focus':command.focus=u;command.until=round+3;battleSound('mark');break;
+  case 'disrupt':u.interruptPending=true;battleSound('curse');break;
+ }
+ command.charge=0;command.armed=false;
+ const targets=id==='rally'?allies:[u];
+ command.pulse={at:performance.now(),targets};
+ command.notice=skill.name+(u?' · '+D[u.i].name:' · All allies');
+ log(command.notice);cheerKeeper();updateCombatHud();requestBattleDraw();return true;
+}
+function keeperEffect(u){
+ if(phase!=='fight'||!u.hp)return '';
+ if(u.interruptPending)return 'Disrupt';
+ if(command.until<round)return '';
+ if(command.focus===u)return 'Focus Fire';
+ return command.id==='rally'&&!u.team?'Rally':'';
+}
+function drawCommand(c,active,now,moving){
+ if(phase!=='fight')return;
+ const {color}=keeperSkills[command.id],{x,y,w,h}=battleStation;
+ const cx=x+w/2,cy=y+h-5,ready=command.charge===100;
+ c.save();c.lineWidth=1.4;
+ // Five gems double as a station-side charge meter.
+ for(let i=-2;i<=2;i++){
+  const a=cx+12*i,b=cy-i*i*.8,r=ready&&moving?4.3+.6*Math.sin(now/190):4;
+  c.beginPath();c.moveTo(a,b-r);c.lineTo(a+r,b);c.lineTo(a,b+r);c.lineTo(a-r,b);c.closePath();
+  c.fillStyle=command.charge>=(i+3)*20?color:'#161228';c.fill();
+  c.strokeStyle=ready?'#fff9ce':'#a58f70';c.stroke();
+ }
+ const pulse=command.pulse,q=pulse&&moving?(now-pulse.at)/720:1;
+ if(ready||q<1){
+  c.save();c.translate(cx,y+11);
+  c.strokeStyle=color;c.lineWidth=2;
+  if(!ready)c.globalAlpha=1-q;
+  for(let n=0;n<3;n++){
+   const a=n*Math.PI*2/3+(moving?now/930:0),r=ready?37:24+q*24;
+   c.beginPath();c.ellipse(0,0,r,r*.32,0,a,a+1.65);c.stroke();
+   c.fillStyle='#fffad9';c.beginPath();c.arc(r*Math.cos(a),r*.32*Math.sin(a),2.1,0,Math.PI*2);c.fill();
+  }
+  c.restore();
+ }
+ for(const {u,p} of active){
+  if(!u.hp)continue;
+  const candidate=command.armed&&eligibleCommand(u),burst=q>=0&&q<1&&pulse.targets.includes(u);
+  if(!candidate&&!burst&&!keeperEffect(u))continue;
+  c.save();c.strokeStyle=color;c.fillStyle=color;
+  if(burst){
+   const t=Math.min(1,q*1.6);
+   for(let j=0;j<6;j++){
+    const f=Math.max(0,t-j*.032);
+    c.globalAlpha=(1-q*q)*(1-j*.14);
+    c.beginPath();c.arc(cx+(p.x-cx)*f,y+(p.y-y)*f-42*Math.sin(Math.PI*f),4.4-j*.55,0,Math.PI*2);c.fillStyle=j?color:'#fffbea';c.fill();
+   }
+   c.globalAlpha=1-q;c.beginPath();c.ellipse(p.x,p.y,15+28*q,7+15*q,0,0,Math.PI*2);c.stroke();
+  }
+  c.globalAlpha=candidate?1:.84;
+  const r=candidate&&moving?29+2*Math.sin(now/145):27;
+  for(let n=0;n<4;n++){
+   const a=n*Math.PI/2+(moving?now/800:0);
+   c.beginPath();c.ellipse(p.x,p.y,r,r*.52,0,a,a+1.13);
+   c.lineWidth=5;c.strokeStyle='#130d23';c.stroke();c.lineWidth=2.7;c.strokeStyle=color;c.stroke();
+  }
+  c.restore();
+ }
+ c.restore();
+}
+
 const battleStation={x:5,y:388,w:94,h:39};
 let stationImage,stationAtlas,animatedStation;
 function drawStationAnimation(c,now){
@@ -7504,6 +7657,7 @@ function draw(now=performance.now()){
   let active=units.filter(u=>u.hp>0||moving&&u.visualDeathAt!=null&&now<u.visualDeathAt+actorDeathSpan(u)).map(u=>({u,p:motionPoint(u,hasActorAnimation(u)&&!u.hp&&u.visualDeathAt!=null?Math.min(now,u.visualDeathAt):now),opacity:u.hp>0?1:actorDeathOpacity(u,now)})).sort((a,b)=>a.p.y-b.p.y);
   hitUnits=active.slice().reverse().map(({u,p})=>({u,p,size:63*depthScale(p.y)*evolutionScale(u)*(isFabled(u.i)?1.74:1)}));
   drawTactics(c,active);
+  drawCommand(c,active,now,moving);
   for(const entry of active){
     const {u,p,opacity}=entry;
     c.save();c.globalAlpha=opacity;let x=p.x,y=p.y,kDepth=depthScale(y),formScale=evolutionScale(u)*(isFabled(u.i)?1.74:1),size=63*kDepth*formScale,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
@@ -7598,6 +7752,7 @@ function relocateStationOccupant(){
  if(dest){member.r=dest.r;member.c=dest.c}
 }
 function setup(rollWeather=true){
+ command=freshCommand();
  inspected=null;projection=null;placementHints=null;
  keeperCheerAt=-Infinity;
  relocateStationOccupant();
@@ -7608,7 +7763,7 @@ function condition(u,key,duration,val=1,source=null){if(!u.hp)return;const old=s
 function shield(u,amount,source=u,duration=3){if(!u.hp)return;u.shield=Math.min(u.max*.5,Math.max(u.shield,amount*source.healPower));u.shieldUntil=Math.max(u.shieldUntil,round+duration);impactVisual(u,'heal');battleSound('block')}
 function mana(u,n){u.energy=clamp(u.energy+n,0,100)}
 function effectiveAttack(u){return u.atk*(1+value(u,'fury'))*(1-value(u,'fear'))*(u.infernal&&u.hp/u.max<.5?1.10:1)}
-function effectiveSpeed(u){return clamp(u.as*(1+value(u,'haste'))*(1-value(u,'slow')),.4,1.85)}
+function effectiveSpeed(u){return clamp(u.as*(keeperEffect(u)==='Rally'?1.25:1)*(1+value(u,'haste'))*(1-value(u,'slow')),.4,1.85)}
 function floater(u,label,color){if(tab!=='Hunt'||motionReduced())return;const at=visualImpactAt??visualTime(),p=motionPoint(u,at);floaters.push({x:p.x,y:p.y-15,label:String(label),color,at,duration:550});if(floaters.length>48)floaters.shift()}
 function hurt(u,n,basic=false,source=null,type='physical',opts={}){
  if(!u.hp||n<=0)return 0;
@@ -7647,6 +7802,12 @@ function approachPath(u,t,roster=units){
 function castAbility(u,foes,allies){
  const parents=D[u.i].parents;let id=parents?parents[u.casts%2]:u.i;let def=signatures[id],targets=nearby(u,foes,def[2]);if(parents&&def[3]!=='support'&&!targets.length){const alt=parents[1-u.casts%2],next=signatures[alt],near=nearby(u,foes,next[2]);if(next[3]==='support'||near.length){id=alt;def=next;targets=near}}const t=targets[0],weak=lowest(allies),n=effectiveAttack(u)*u.abilityPower;
  if(def[3]!=='support'&&!t)return false;
+ // Only consume the interrupt when the special could actually fire.
+ if(u.interruptPending){
+  u.interruptPending=false;u.energy=0;
+  floater(u,'DISRUPTED','#deabff');battleSound('block');
+  log(D[u.i].name+' · '+def[0]+' interrupted');return true;
+ }
  const hit=(v,m,type=def[3],opts={})=>hurt(v,n*m,false,u,type,opts), st=(v,k,d,p=1)=>condition(v,k,d,p,u), dot=(v,k,d,p)=>st(v,k,d,n*p), sh=(v,p)=>shield(v,p,u);
  const recipients=spellRecipients(id,u,targets,weak);combatTargets.set(u,recipients[0]||u);u.energy=0;u.casts++;const action=actVisual(u,recipients[0]||u,'cast',id);queueSpell(id,u,recipients,action);battleSound(SPELL_VFX[id][3]);log(`${D[u.i].name} · ${def[0]}`);
  switch(id){
@@ -7685,7 +7846,10 @@ function castAbility(u,foes,allies){
 }
 function beginRound(u){if(!u.hp)return;visualImpactAt=null;if(round>u.shieldUntil)u.shield=0;for(const k of Object.keys(u.conditions)){const v=u.conditions[k];if(round>v.until){delete u.conditions[k];continue}if(u.hp&&['poison','burn','bleed'].includes(k)&&round>v.applied){battleSound(k);hurt(u,v.val,false,v.source,k==='bleed'?'physical':'magic')}}
  const regen=relicEffect(u,'regen');if(u.hp&&regen)heal(u,u.max*regen.amount);if(u.hp)realmBossPulse(u);visualImpactAt=null;}
-function tick(){if(phase!=='fight')return;round++;const at=performance.now(),interval=650/speed;visualAt=at;visualDuration=interval*.76;visualImpactAt=null;applyStalkingDread();for(const u of units)beginRound(u);
+function tick(){if(phase!=='fight')return;round++;
+ command.charge=Math.min(100,command.charge+20);
+ command.notice='';
+ const at=performance.now(),interval=650/speed;visualAt=at;visualDuration=interval*.76;visualImpactAt=null;applyStalkingDread();for(const u of units)beginRound(u);
  // Alternate initiative exactly as before; only presentation is staggered within the round.
  const ordered=[0,1].map(side=>units.filter(u=>u.team===side).sort((a,b)=>effectiveSpeed(b)-effectiveSpeed(a)));
  const order=[];for(let k=0;k<Math.max(...ordered.map(a=>a.length));k++){for(const side of round%2?[0,1]:[1,0])if(ordered[side][k])order.push(ordered[side][k])}
@@ -7699,7 +7863,7 @@ function tick(){if(phase!=='fight')return;round++;const at=performance.now(),int
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
 
-function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length||P.team.some(f=>!deployable(P.owned[f.i])))return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!replay&&!endless&&!realmActive()&&!fieldEncounter()&&!fabledEvent())markCampaignStarted();if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();inspected=focusUnit();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();if(huntWide)view.scrollTop=0;else $('hunt-field')?.scrollIntoView?.({block:'start'})}
+function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length||P.team.some(f=>!deployable(P.owned[f.i])))return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!replay&&!endless&&!realmActive()&&!fieldEncounter()&&!fabledEvent())markCampaignStarted();if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();inspected=focusUnit();command=freshCommand();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();if(huntWide)view.scrollTop=0;else $('hunt-field')?.scrollIntoView?.({block:'start'})}
 function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits,u.visualHealth])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio;if(u.visualDeathDuration!=null)u.visualDeathDuration*=ratio;for(const turn of u.visualTurns||[])turn.at=now+(turn.at-now)*ratio;for(const v of Object.values(u.conditions))if(v.visibleAt>now)v.visibleAt=now+(v.visibleAt-now)*ratio}stopBattleSounds();for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
 function faster(){
  const previous=speed;speed=speed%3+1;
@@ -7767,6 +7931,7 @@ function showBattleResult(){
 function updateCombatHud(){
  if(tab!=='Hunt')return;
  updateInspection();
+ updateCommand();
  const readout=$('hunt-readout');
  if(readout){
   const html=huntReadout();
@@ -7779,12 +7944,12 @@ function updateCombatHud(){
  const el=$('combat-hud');if(!el)return;
  const group=[...units.filter(u=>u.team===0),...units.filter(u=>u.team===1)];
  const statuses=u=>STATUS_ORDER.filter(k=>k==='shield'?u.shield>0:status(u,k));
- const statusHtml=u=>u.hp>0?statuses(u).map(k=>`<span style="--status:${STATUS_COLOR(k)}" title="${statusDisplay(k)}">${statusGlyph(k)} ${statusDisplay(k)}${k==='dread'?' −'+value(u,k)+' DEF/RES':''}</span>`).join(''):'';
+ const statusHtml=u=>u.hp>0?(keeperEffect(u)?'<span style="--status:'+keeperSkills[command.id].color+'">'+keeperEffect(u)+'</span>':'')+statuses(u).map(k=>`<span style="--status:${STATUS_COLOR(k)}" title="${statusDisplay(k)}">${statusGlyph(k)} ${statusDisplay(k)}${k==='dread'?' −'+value(u,k)+' DEF/RES':''}</span>`).join(''):'';
  const hpText=u=>u.hp>0?Math.ceil(u.hp)+'/'+Math.ceil(u.max)+' HP':'Defeated';
  const unitText=u=>u.hp>0?`Mana ${Math.floor(u.energy)}/100${u.shield>0?' · Shield '+Math.ceil(u.shield):''}`:`${Math.round(u.damageDone)} DMG · ${u.casts} casts`;
  const hpWidth=u=>100*clamp(u.hp/u.max,0,1)+'%';
  if(el._units!==units||!el.querySelectorAll){
-  el.innerHTML=[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>`<div class="combat-unit ${u.hp<=0?'defeated':''}"><div class="combat-unit-top"><b><button class="unit-name" onclick="inspectUnit(${units.indexOf(u)});$('unit-inspection').scrollIntoView({block:'nearest'})">${D[u.i].name}</button> ${isFabled(u.i)?'':`<span class="form-tier tier-${formIndex(u)}" aria-label="Evolution tier ${evolutionRoman(u)}">${evolutionRoman(u)}</span>`}${isRareVariant(u)?` <span class="combat-variant" style="--variant-color:${variantAccent(u)}">✦ ${variantLabel(u)}</span>`:''}</b><span class="combat-hp">${hpText(u)}</span></div>${relicDef(u.e)?`<button class="combat-relic-btn" style="--relic-rarity:${relicRarity(u.e).color}" aria-label="Inspect ${relicDef(u.e).name} on ${D[u.i].name}" onclick="inspectBattleRelic(${units.indexOf(u)})">${relicIcon(u.e)}<span>${relicDef(u.e).name}</span></button>`:''}<div class="battle-bars"><i style="width:${hpWidth(u)}"></i></div><div class="battle-bars mana"><i style="width:${u.energy}%"></i></div><small>${unitText(u)}</small><div class="status-chips">${statusHtml(u)}</div></div>`).join('')}</div>`).join('');
+  el.innerHTML=[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>`<div class="combat-unit ${u.hp<=0?'defeated':''}"><div class="combat-unit-top"><b><button class="unit-name" onclick="chooseStatusUnit(${units.indexOf(u)})">${D[u.i].name}</button> ${isFabled(u.i)?'':`<span class="form-tier tier-${formIndex(u)}" aria-label="Evolution tier ${evolutionRoman(u)}">${evolutionRoman(u)}</span>`}${isRareVariant(u)?` <span class="combat-variant" style="--variant-color:${variantAccent(u)}">✦ ${variantLabel(u)}</span>`:''}</b><span class="combat-hp">${hpText(u)}</span></div>${relicDef(u.e)?`<button class="combat-relic-btn" style="--relic-rarity:${relicRarity(u.e).color}" aria-label="Inspect ${relicDef(u.e).name} on ${D[u.i].name}" onclick="inspectBattleRelic(${units.indexOf(u)})">${relicIcon(u.e)}<span>${relicDef(u.e).name}</span></button>`:''}<div class="battle-bars"><i style="width:${hpWidth(u)}"></i></div><div class="battle-bars mana"><i style="width:${u.energy}%"></i></div><small>${unitText(u)}</small><div class="status-chips">${statusHtml(u)}</div></div>`).join('')}</div>`).join('');
   el._units=units;el._refs=el.querySelectorAll?[...el.querySelectorAll('.combat-unit')].map(node=>({node,hp:node.querySelector('.combat-hp'),bar:node.querySelector('.battle-bars i'),mana:node.querySelector('.mana i'),text:node.querySelector('small'),status:node.querySelector('.status-chips'),lastStatus:null})):null;
  }
  if(el._refs)group.forEach((u,i)=>{const ref=el._refs[i];if(!ref)return;ref.node.classList.toggle('defeated',u.hp<=0);const hp=hpText(u),info=unitText(u),width=hpWidth(u),mana=u.energy+'%',status=statusHtml(u);if(ref.hp.textContent!==hp)ref.hp.textContent=hp;if(ref.text.textContent!==info)ref.text.textContent=info;if(ref.bar.style.width!==width)ref.bar.style.width=width;if(ref.mana.style.width!==mana)ref.mana.style.width=mana;if(ref.lastStatus!==status){ref.status.innerHTML=status;ref.lastStatus=status}});
@@ -8031,6 +8196,7 @@ function huntBattlefield(){
  <div class="battle-toolbar"><span id="battle-round"></span><div>
  <button type="button" id="battle-speed" title="Change battle speed" onclick="faster()">${speed}×</button>
  ${prep?`<button type="button" id="begin-hunt" class="primary" onclick="start()" ${P.team.length?'':'disabled'}>Begin hunt</button>`:''}</div></div>
+ ${commandPanel(prep)}
  ${prep?formationStatus():''}
  <section id="unit-inspection" hidden><button aria-label="Close inspection" onclick="inspectUnit(-1)">×</button><div id="inspection-body"></div></section>
  ${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}
