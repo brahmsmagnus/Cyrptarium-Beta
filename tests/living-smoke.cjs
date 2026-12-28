@@ -266,3 +266,33 @@ if(require.main===module){
  assert(run("!encounterEvent.tiles.length&&!encounterEvent.active"));
  console.log('PASS: event schedule, footprints, routing, mana drain, blessings, fixed strike marks and shields');
 }
+
+if(require.main===module){
+ const {run,draws}=session();
+ const png=fs.readFileSync('assets/arena-props/hunt-events.png');
+ assert.equal(png.readUInt32BE(16),24*80);
+ assert.equal(png.readUInt32BE(20),12*80);
+ const art=run('huntEventArt()');
+ art.naturalWidth=1920;art.naturalHeight=960;
+ const drawAt=run("now=>{const c=$('board').getContext('2d');drawHuntEvent(c,now);drawEventCues(c,now)}");
+ for(let i=0;i<6;i++){
+  run('area='+i+';phase="fight";setup(false);round=encounterEvent.start-1;updateEventTiles(round);if(area===5){encounterEvent.marks=[cells[24],cells[31]];updateEventTiles(round)}');
+  for(const warning of [true,false]){
+   if(!warning)run('round++;updateEventTiles(round);encounterEvent.at=0');
+   const before=run('JSON.stringify(encounterEvent)');
+   draws.length=0;
+   for(const ms of [0,75,150,300,480,625])drawAt(ms);
+   const frames=draws.filter(call=>call[0]===art);
+   assert(new Set(frames.map(call=>call[1])).size>1);
+   for(const [,x,y,w,h] of frames){
+    assert.equal(y,(i+(warning?6:0))*80);
+    assert(x>=0&&x<1920&&x%80===0&&w===80&&h===80);
+   }
+   assert.equal(run('JSON.stringify(encounterEvent)'),before);
+   run("motionMode='reduced'");draws.length=0;drawAt(50);drawAt(450);
+   assert(draws.filter(call=>call[0]===art).every(call=>call[1]===960));
+   run("motionMode='full'");
+  }
+ }
+ console.log('PASS: Hunt event atlas dimensions, 12 animation rows, stable reduced motion and independent simulation');
+}
