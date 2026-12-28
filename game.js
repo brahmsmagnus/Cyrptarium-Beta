@@ -5948,13 +5948,14 @@ function formationStats(){
  if(!P.owned[selected])return '';
  const d=D[selected];return `<details class="selected-species"><summary>${safe(formationName(selected))} · Combat stats</summary>${unitStatsHtml(d,P.owned[selected])}</details>`
 }
-function deploymentPanel(){return `<section class="panel deploy-panel formation-editor"><div class="section-heading"><h3>Formation</h3><small id="formation-count">${teamSlots()}/${cap()} deployed</small></div><div id="formation-team" class="formation-strip">${deployedCards()}</div><div class="section-heading bench-heading"><h3>Bench <small id="bench-count">${Object.keys(P.owned).length-P.team.length}</small></h3></div><label class="bench-search">Find a creature<input id="bench-search" type="search" placeholder="Search name, role, rarity…" autocomplete="off" value="${safe(benchQuery)}" oninput="setBenchQuery(this.value)"></label><div id="bench-results">${benchResults()}</div><div id="formation-stats">${formationStats()}</div><details class="combat-help"><summary>How combat works</summary><p>Basic attacks grant 24 mana; taking damage grants 7. At 100 mana a creature uses its signature ability. Speed is actions per round, armor mitigates physical damage, resistance mitigates magic damage, and basic attacks can crit or be dodged. Freeze prevents actions; fear reduces damage; curse reduces healing.</p>${btn('Reset encounter preview','reset()')}</details></section>`}
+function deploymentPanel(){return `<section class="panel deploy-panel formation-editor"><div class="section-heading"><h3>Formation</h3><small id="formation-count">${teamSlots()}/${cap()} deployed</small></div><div id="formation-team" class="formation-strip">${deployedCards()}</div><details class="hunt-bench" open><summary>Bench <small id="bench-count">${Object.keys(P.owned).length-P.team.length}</small></summary><label class="bench-search">Find a creature<input id="bench-search" type="search" placeholder="Search name, role, rarity…" autocomplete="off" value="${safe(benchQuery)}" oninput="setBenchQuery(this.value)"></label><div id="bench-results">${benchResults()}</div></details><div id="formation-stats">${formationStats()}</div><details class="combat-help"><summary>How combat works</summary><p>Basic attacks grant 24 mana; taking damage grants 7. At 100 mana a creature uses its signature ability. Speed is actions per round, armor mitigates physical damage, resistance mitigates magic damage, and basic attacks can crit or be dodged. Freeze prevents actions; fear reduces damage; curse reduces healing.</p>${btn('Reset encounter preview','reset()')}</details></section>`}
 function refreshFormation(updateTeam=false){
  if(tab!=='Hunt'||!formationEditable())return;
  const instruction=$('formation-instruction'),clear=$('formation-clear');if(instruction)instruction.textContent=formationInstruction();if(clear)clear.hidden=!formationPicked;const quick=$('formation-quick');if(quick){quick.hidden=!formationQuickVisible();quick.textContent=formationQuickLabel()}
  const focused=document.activeElement?.id;const team=$('formation-team'),bench=$('bench-results');if(team){const left=team.scrollLeft;team.innerHTML=deployedCards();team.scrollLeft=left||0}if(bench){const top=bench.scrollTop;bench.innerHTML=benchResults();bench.scrollTop=top||0}
  if($('formation-stats'))$('formation-stats').innerHTML=formationStats();
  if(updateTeam){
+  if($('hunt-conditions'))$('hunt-conditions').innerHTML=huntWeatherInfo();
   if($('formation-count'))$('formation-count').textContent=teamSlots()+'/'+cap()+' deployed';
   if($('bench-count'))$('bench-count').textContent=Object.keys(P.owned).length-P.team.length;
   if($('begin-hunt'))$('begin-hunt').disabled=!P.team.length;
@@ -6000,6 +6001,7 @@ function hexDist(a,b){let r=a.r-b.r,q=a.c-Math.floor(a.r/2)-b.c+Math.floor(b.r/2
 function dist(a,b){if(!isFabled(a.i)&&!isFabled(b.i))return hexDist(a,b);let min=Infinity;for(const p of footprint(a))for(const q of footprint(b))min=Math.min(min,hexDist(p,q));return min}function explore(i){if(phase==='fight'||P.pending||fabledEvent()||realmActive()||fieldEncounter()||P.stage<i*4+1)return;endless=false;area=i;replay=i!==current();phase='prep';delete P.defeatReport;setup();go('Hunt')}
 function selectUnit(i,showBoard=false){
  if(!formationEditable()||!Number.isInteger(i)||!deployable(P.owned[i]))return;
+ if($('hunt-panel-Formation')?.hidden)showHuntPanel('Formation');
  selected=i;formationPicked=true;formationMessage='';playCreatureCry(i);refreshFormation();
  if(showBoard){const el=$('board'),box=el?.getBoundingClientRect?.();if(box&&typeof window.innerHeight==='number'&&(box.bottom>window.innerHeight||box.top<0))el.scrollIntoView?.({block:'center',behavior:'instant'})}
 }
@@ -6031,6 +6033,9 @@ function place(e){
  const station=battleStation;
  if(P.profile?.character&&x>=station.x&&x<=station.x+station.w&&y>=station.y-34&&y<=station.y+station.h&&!cellAt(x,y)){
   cheerKeeper();return;
+ }
+ if(phase==='prep'&&showHuntGrid&&Math.abs(y-boundaryY)<17&&(x<32||x>BOARD_W-32)&&!cellAt(x,y)){
+  toggleHuntWeather();return;
  }
  const item=relicTargetAt(x,y,b.width,b.height);if(item){inspectBattleRelic(units.indexOf(item.u));return;}
  if(!formationEditable())return;
@@ -7023,10 +7028,15 @@ function sceneGround(c,now){
  if(weather===3||weather===4){c.fillStyle='#4285ab16';c.fillRect(0,0,BOARD_W,BOARD_H)}
  drawBattleStation(c);
  // Show only faint, open ground guides during formation. No platforms or solid hex fills.
- if(phase==='prep'){
+ if(phase==='prep'&&showHuntGrid){
   for(const p of playableCells){const k=depthScale(p.y),r=28*k;
-   c.strokeStyle=p.r>=4?'#b3e6bca0':'#f5c6ad35';c.lineWidth=1.1;
-   c.beginPath();for(let j=0;j<6;j++){const a=(j*60-30)*Math.PI/180,b=(j*60+30)*Math.PI/180;const ax=p.x+r*Math.cos(a),ay=p.y+r*.60*Math.sin(a),bx=p.x+r*Math.cos(b),by=p.y+r*.60*Math.sin(b);c.moveTo(ax+(bx-ax)*.18,ay+(by-ay)*.18);c.lineTo(ax+(bx-ax)*.82,ay+(by-ay)*.82)}c.stroke();
+   const friendly=p.r>=4;
+   c.fillStyle=friendly?'#093c392e':'#541d2320';
+   c.beginPath();for(let j=0;j<6;j++){const a=(j*60-30)*Math.PI/180;c.lineTo(p.x+r*Math.cos(a),p.y+r*.60*Math.sin(a))}c.closePath();c.fill();
+   c.lineWidth=friendly?1.4:1.15;
+   c.beginPath();for(let j=0;j<6;j++){const a=(j*60-30)*Math.PI/180,b=(j*60+30)*Math.PI/180;const ax=p.x+r*Math.cos(a),ay=p.y+r*.60*Math.sin(a),bx=p.x+r*Math.cos(b),by=p.y+r*.60*Math.sin(b);c.moveTo(ax+(bx-ax)*.18,ay+(by-ay)*.18);c.lineTo(ax+(bx-ax)*.82,ay+(by-ay)*.82)}
+   c.save();c.translate(0,1.5*k);c.strokeStyle='#0c0818aa';c.lineWidth=2.4;c.stroke();c.restore();
+   c.strokeStyle=friendly?'#aeffdbd6':'#ffb699a6';c.stroke();
    if(p.r>=4){c.fillStyle='#d1fac0b0';c.fillRect(p.x-1.5,p.y-1.5,3,3)}
   }
  }
@@ -7147,6 +7157,46 @@ function atmosphere(c,now,near=false){
  if(near&&(weather===2||area===1||area===5)){
   const haze=effectTexture('haze',[[0,'#add4d900'],[.5,'#a8ccdc62'],[1,'#add4d900']],true);
   if(haze){c.globalAlpha=weather===2?.66:.42;c.drawImage(haze,-150+Math.sin(t*.45)*105,235+Math.sin(t*.38)*42,780,112);c.globalAlpha=.31;c.drawImage(haze,-130+Math.cos(t*.32)*80,101+Math.sin(t*.21)*26,740,70)}
+ }
+ c.restore();
+}
+// The two middle rows leave a narrow seam between their projected footprints.
+// Keep markers on the outside edges, away from the first and last columns.
+const boundaryY=(cells[21].y+cells[28].y)/2;
+// Leaf, wave, signal stone, shrine gate, sun and abyssal eye.
+function drawBoundaryMark(c,accent){
+ c.strokeStyle=accent;c.fillStyle=accent;c.lineWidth=1.5;c.lineJoin='round';
+ c.beginPath();
+ switch(area){
+  case 0:c.moveTo(-4,4);c.quadraticCurveTo(-5,-4,4,-5);c.quadraticCurveTo(6,4,-4,4);c.lineTo(1,-1);break;
+  case 1:for(const y of [-2,2]){c.moveTo(-6,y);c.bezierCurveTo(-2,y-6,2,y+6,6,y)}break;
+  case 2:c.moveTo(-3,5);c.lineTo(-2,-3);c.lineTo(0,-6);c.lineTo(2,-3);c.lineTo(3,5);c.closePath();break;
+  case 3:c.moveTo(-6,-4);c.lineTo(6,-4);c.moveTo(-5,-1);c.lineTo(5,-1);for(const x of [-3,3]){c.moveTo(x,-4);c.lineTo(x,5)}break;
+  case 4:c.arc(0,0,3,0,Math.PI*2);for(let i=0;i<8;i++){c.moveTo(5,0);c.lineTo(6,0);c.rotate(Math.PI/4)}break;
+  default:c.ellipse(0,0,6,3,0,0,Math.PI*2);c.fillRect(-1,-2,2,4);
+ }
+ c.stroke();
+}
+function drawHuntBoundary(c,now){
+ if(phase!=='prep'||!showHuntGrid)return;
+ const y=boundaryY,t=motionReduced()?0:now/1000,accent=ARENA_PALETTES[area][2];
+ c.save();c.translate(0,y);
+ const shade=c.createLinearGradient(0,-18,0,18);
+ shade.addColorStop(0,'#f7906100');shade.addColorStop(.43,'#d762482e');
+ shade.addColorStop(.5,'#100d27a0');shade.addColorStop(.57,'#50efc12b');shade.addColorStop(1,'#50efc100');
+ c.fillStyle=shade;c.fillRect(0,-18,BOARD_W,36);
+ for(const side of [-1,1]){
+  c.save();c.translate(side<0?BOARD_W:0,0);c.scale(side,1);
+  const glow=c.createLinearGradient(0,0,260,0);
+  glow.addColorStop(0,accent);glow.addColorStop(1,accent+'33');
+  c.fillStyle=glow;
+  for(let x=29;x<270;x+=12)c.fillRect(x,-.7,7,1.4);
+  const pulse=(t*.26)%1;
+  c.globalAlpha=.85*Math.sin(Math.PI*pulse);c.fillRect(30+pulse*230,-1.4,10,2.8);c.globalAlpha=1;
+  c.translate(15,0);c.rotate(Math.PI/4);
+  c.fillStyle='#140f24';c.fillRect(-9,-9,18,18);c.strokeStyle=accent;c.lineWidth=1.5;c.strokeRect(-8,-8,16,16);
+  c.rotate(-Math.PI/4);c.globalAlpha=.88+.12*Math.cos(3*t);drawBoundaryMark(c,accent);
+  c.restore();
  }
  c.restore();
 }
@@ -7293,7 +7343,7 @@ function draw(now=performance.now()){
   const c=cv.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);c.clearRect(0,0,BOARD_W,BOARD_H);
   if(!cachedGround(cv,now))sceneGround(c,now);
   drawStationAnimation(c,now);
-  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';atmosphere(c,now);drawFormationTargets(c);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';atmosphere(c,now);drawHuntBoundary(c,now);drawFormationTargets(c);
   let moving=!motionReduced();
   if(moving)for(const f of fx)if(f.kind==='signature')drawSignatureFX(c,f,now,true);
   let active=units.filter(u=>u.hp>0||moving&&u.visualDeathAt!=null&&now<u.visualDeathAt+actorDeathSpan(u)).map(u=>({u,p:motionPoint(u,hasActorAnimation(u)&&!u.hp&&u.visualDeathAt!=null?Math.min(now,u.visualDeathAt):now),opacity:u.hp>0?1:actorDeathOpacity(u,now)})).sort((a,b)=>a.p.y-b.p.y);
@@ -7487,9 +7537,13 @@ function tick(){if(phase!=='fight')return;round++;const at=performance.now(),int
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
 
-function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length||P.team.some(f=>!deployable(P.owned[f.i])))return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!replay&&!endless&&!realmActive()&&!fieldEncounter()&&!fabledEvent())markCampaignStarted();if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();if(huntWide)view.scrollTop=0}
+function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length||P.team.some(f=>!deployable(P.owned[f.i])))return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!replay&&!endless&&!realmActive()&&!fieldEncounter()&&!fabledEvent())markCampaignStarted();if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();if(huntWide)view.scrollTop=0;else $('hunt-field')?.scrollIntoView?.({block:'start'})}
 function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits,u.visualHealth])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio;if(u.visualDeathDuration!=null)u.visualDeathDuration*=ratio;for(const turn of u.visualTurns||[])turn.at=now+(turn.at-now)*ratio;for(const v of Object.values(u.conditions))if(v.visibleAt>now)v.visibleAt=now+(v.visibleAt-now)*ratio}stopBattleSounds();for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
-function faster(){const previous=speed;speed=speed%3+1;if(phase==='fight'){retimeVisuals(previous,speed);clearInterval(timer);timer=setInterval(tick,650/speed);const b=$('battle-speed');if(b)b.textContent=speed+'×';updateCombatHud()}else render()}
+function faster(){
+ const previous=speed;speed=speed%3+1;
+ if(phase==='fight'){retimeVisuals(previous,speed);clearInterval(timer);timer=setInterval(tick,650/speed)}
+ const b=$('battle-speed');if(b)b.textContent=speed+'×';updateCombatHud();
+}
 function reset(){if(P.pending||phase==='fight')return;phase='prep';delete P.defeatReport;round=0;logs=[];setup();render()}
 function captureInfo(u){return {weakness:u.minLiving<=.20?15:u.minLiving<=.40?10:0,condition:u.bound?5:0}}
 // If a hunt contains duplicates, keep the rarest encountered phenotype and its own odds together.
@@ -7550,7 +7604,13 @@ function showBattleResult(){
 
 function updateCombatHud(){
  if(tab!=='Hunt')return;
- const label=$('battle-round');if(label)label.textContent=phase==='fight'?`Round ${round} · ${speed}×`:`${phase==='prep'?'Preparation':phase==='win'?'Victory':'Defeat'} · ${teamSlots()}/${cap()} deployed`;
+ const readout=$('hunt-readout');
+ if(readout){
+  const html=huntReadout();
+  if(readout._markup!==html){readout.innerHTML=html;readout._markup=html}
+ }
+ const label=$('battle-round');
+ if(label)label.textContent=phase==='fight'?'Round '+round:phase==='prep'?teamSlots()+'/'+cap()+' deployed':phase==='win'?'Victory':'Defeat';
  const logEl=$('log'),logText=logs.join(' · ');if(logEl&&logEl.textContent!==logText)logEl.textContent=logText;
  const bossMeter=$(fabledEvent()?'fabled-boss-hp':'realm-boss-hp');if(bossMeter&&(fabledEvent()||realmEncounter()?.kind==='boss')){const b=units.find(u=>u.team&&u.boss);if(b){const text=`${D[b.i].name} · ${Math.ceil(b.hp)}/${Math.ceil(b.max)} HP`,width=Math.max(0,Math.min(100,b.hp/b.max*100))+'%';if(bossMeter.querySelector?.('span')&&bossMeter.querySelector('i')){bossMeter.querySelector('span').textContent=text;bossMeter.querySelector('i').style.width=width}else bossMeter.innerHTML=`<span>${text}</span><div><i style="width:${width}"></i></div>`}}
  const el=$('combat-hud');if(!el)return;
@@ -7706,10 +7766,11 @@ function huntToolbar(){
  return `<div class="hunt-display"><button type="button" id="hunt-wide" aria-pressed="${huntWide}" onclick="toggleHuntWide()">${huntWide?'Exit fullscreen':'Fullscreen hunt'}</button></div>`;
 }
 function setHuntWide(on){
- huntWide=on;
+ huntWide=on;boardLayout.cv=null;
  document.documentElement?.classList.toggle('hunt-wide',on);
  const b=$('hunt-wide');
  if(b){b.textContent=on?'Exit fullscreen':'Fullscreen hunt';b.setAttribute?.('aria-pressed',String(on))}
+ if(tab==='Hunt')requestBattleDraw();
  if(!on&&tab==='Hunt')window.scrollTo?.({top:0,behavior:'instant'});
  if(!on&&ownFullscreen){
   ownFullscreen=false;
@@ -7742,11 +7803,77 @@ function huntCapturePanel(p){
  <details class="hunt-recap"><summary>Rewards &amp; battle report</summary>${victoryPanel(p)}${resultCombatRecap(p.report)}</details>`;
 }
 
-function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimation();view.innerHTML=(huntWide?huntToolbar():'')+fabledIntroPanel();$('fabled-enter')?.focus?.({preventScroll:true});typeFabledIntro();return}stopFabledIntro();if(!formationEditable()){formationPicked=false;formationMessage=''}if(!fabledEvent()&&realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=huntToolbar()+realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=huntToolbar()+huntCapturePanel(P.pending);view.scrollTop=0;if(P.pending.result&&!huntWide)window.scrollTo?.({top:0,behavior:'instant'});stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=huntToolbar()+defeatPanel(P.defeatReport);view.scrollTop=0;stopAnimation();return;}view.innerHTML=huntToolbar()+`${fabledEvent()?fabledEncounterHeader():realmEncounterHeader()||fieldEncounterHeader()||`<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage} · ${climates[weather][0]}${boss()?' · Boss':''}</small></div>`}
- ${motionPanel()}${formationEditable()?formationStatus():''}<div class="battle-scene"><div class="battle-layers"><canvas id="terrain" width="550" height="435" aria-hidden="true"></canvas><canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}. Battle Station at lower left."></canvas><div id="field-synergies" class="field-synergies">${fieldSynergyMarkup()}</div></div>${phase==='prep'?'<div class="scene-guide"><span>Wild territory</span><span>Your deployment zone</span></div>':''}${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}</div><div class="battle-toolbar"><span id="battle-round"></span><div>${btn(phase==='loss'?'Retry':'Begin hunt','start()',phase==='fight'||!!P.pending||!P.team.length).replace('<button ','<button id="begin-hunt" class="primary" ')}${btn(speed+'×','faster()').replace('<button ','<button id="battle-speed" ')}</div></div>
- ${ACTOR_PREVIEW&&phase==='prep'?'<div id="actor-lab-container">'+actorDemoControls()+'</div>':''}${formationEditable()?deploymentPanel():''}<div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
- <details class="panel combat-details" ${phase==='fight'?'open':''}><summary>Battle status</summary><div id="combat-hud" class="combat-hud"></div>${statusLegend()}</details>
- <div id="formation-synergy">${synergyPanel()}</div>`;prepareHunt();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
+// The board remains in 550 × 435 logical units at every display size.
+let showHuntGrid=localValue('cryptarium-hunt-grid')!=='off';
+function toggleHuntGrid(){
+ showHuntGrid=!showHuntGrid;
+ storeSetting('cryptarium-hunt-grid',showHuntGrid?'on':'off');
+ $('hunt-grid')?.setAttribute?.('aria-pressed',String(showHuntGrid));
+ terrainStamp='';requestBattleDraw();
+}
+function huntWeatherInfo(){
+ const [label,origin]=climates[weather];
+ if(!origin)return '<strong>Clear skies</strong> · Neither team has a weather bonus.';
+ const affected=team=>units.filter(u=>u.team===team&&originsOf(D[u.i]).includes(origin)).map(u=>safe(D[u.i].name)).join(', ')||'None';
+ return `<strong>${label} · ${origin} +15% attack</strong><div>Allies · ${affected(0)}</div><div>Wild · ${affected(1)}</div>`;
+}
+function toggleHuntWeather(){
+ const panel=$('hunt-conditions');
+ if(!panel)return;
+ panel.hidden=!panel.hidden;
+ $('hunt-weather')?.setAttribute?.('aria-expanded',String(!panel.hidden));
+}
+function huntSideMeter(team){
+ const members=units.filter(u=>u.team===team),alive=members.filter(u=>u.hp>0).length;
+ const total=members.reduce((sum,u)=>sum+u.max,0),hp=members.reduce((sum,u)=>sum+clamp(u.hp,0,u.max),0);
+ const pct=hp>0?Math.max(1,Math.round(100*hp/total)):0;
+ return `<div class="hunt-side"><div><b>${team?'Wild':'Allies'} · ${alive}/${members.length}</b><span>${pct}% HP</span></div><div class="side-health"><i style="width:${pct}%"></i></div></div>`;
+}
+function huntReadout(){
+ return huntSideMeter(0)+'<span aria-hidden="true">◆</span>'+huntSideMeter(1);
+}
+function showHuntPanel(id){
+ const rail=$('hunt-rail');
+ if(!rail?.querySelectorAll||!$('hunt-panel-'+id))return;
+ rail.scrollTop=0;
+ for(const panel of rail.querySelectorAll('[data-hunt-panel]'))panel.hidden=panel.dataset.huntPanel!==id;
+ for(const button of rail.querySelectorAll('[data-hunt-toggle]'))button.setAttribute('aria-pressed',String(button.dataset.huntToggle===id));
+}
+function huntRail(){
+ const prep=formationEditable(),panels=prep?['Formation','Status','Synergies']:['Status','Synergies'];
+ return `<aside id="hunt-rail" aria-label="Hunt details">
+ <div class="hunt-tabs" role="group" aria-label="Battle information">${panels.map((name,i)=>`<button type="button" data-hunt-toggle="${name}" aria-pressed="${i===0}" aria-controls="hunt-panel-${name}" onclick="showHuntPanel('${name}')">${name}</button>`).join('')}</div>
+ ${prep?`<div id="hunt-panel-Formation" data-hunt-panel="Formation">${deploymentPanel()}</div>`:''}
+ <section class="panel combat-details" id="hunt-panel-Status" data-hunt-panel="Status" ${prep?'hidden':''}><h3>Battle status</h3><div id="combat-hud" class="combat-hud"></div>${statusLegend()}</section>
+ <div id="hunt-panel-Synergies" data-hunt-panel="Synergies" hidden><div id="formation-synergy">${synergyPanel()}</div></div>
+ ${motionPanel()}</aside>`;
+}
+function huntBattlefield(){
+ const prep=formationEditable();
+ const heading=fabledEvent()?fabledEncounterHeader():realmEncounterHeader()||fieldEncounterHeader()||
+  `<div class="hunt-heading"><h2>${endless?'Endless depth '+P.depth:regions[area][0]}</h2><small>${replay?'Explore':'Stage '+P.stage}${boss()?' · Boss':''}</small></div>`;
+ return `<section id="hunt-field" style="--realm-light:${ARENA_PALETTES[area][2]}">
+ <div class="hunt-top">${heading}<div class="hunt-tools">
+ <button type="button" id="hunt-weather" aria-expanded="false" aria-controls="hunt-conditions" onclick="toggleHuntWeather()">${climates[weather][0]} ▾</button>
+ ${prep?`<button type="button" id="hunt-grid" aria-pressed="${showHuntGrid}" onclick="toggleHuntGrid()">Grid</button>`:''}
+ ${huntToolbar()}</div></div>
+ <div id="hunt-conditions" hidden>${huntWeatherInfo()}</div>
+ <div class="hunt-layout"><div class="hunt-stage">
+ <div id="hunt-readout" aria-label="Survivors and combined health">${huntReadout()}</div>
+ <div class="battle-scene"><div class="battle-layers">
+ <canvas id="terrain" width="550" height="435" aria-hidden="true"></canvas>
+ <canvas id="board" width="550" height="435" aria-label="Textured tactical battlefield: ${regions[area][0]}. Wild creatures above, allies below. Battle Station at lower left."></canvas>
+ <div id="field-synergies" class="field-synergies">${fieldSynergyMarkup()}</div></div></div>
+ <div class="battle-toolbar"><span id="battle-round"></span><div>
+ <button type="button" id="battle-speed" title="Change battle speed" onclick="faster()">${speed}×</button>
+ ${prep?`<button type="button" id="begin-hunt" class="primary" onclick="start()" ${P.team.length?'':'disabled'}>Begin hunt</button>`:''}</div></div>
+ ${prep?formationStatus():''}
+ ${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}
+ ${ACTOR_PREVIEW&&prep?'<div id="actor-lab-container">'+actorDemoControls()+'</div>':''}
+ <div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
+ </div>${huntRail()}</div></section>`;
+}
+function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimation();view.innerHTML=(huntWide?huntToolbar():'')+fabledIntroPanel();$('fabled-enter')?.focus?.({preventScroll:true});typeFabledIntro();return}stopFabledIntro();if(!formationEditable()){formationPicked=false;formationMessage=''}if(!fabledEvent()&&realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=huntToolbar()+realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=huntToolbar()+huntCapturePanel(P.pending);view.scrollTop=0;if(P.pending.result&&!huntWide)window.scrollTo?.({top:0,behavior:'instant'});stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=huntToolbar()+defeatPanel(P.defeatReport);view.scrollTop=0;stopAnimation();return;}view.innerHTML=huntBattlefield();prepareHunt();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
 function captureOdds(i,trapId=seal){const p=P.pending,w=p?.capture?.[i]?.weakness||0,c=p?.capture?.[i]?.condition||0,trap=TRAPS.find(t=>t.id===trapId)||TRAPS[0],base=odds[D[i].rarity],mastery=fieldCaptureBonus(i,p),extra=trap.guaranteed?Math.max(0,100-base-w-c-mastery):trap.bonus(i,w);return {base,w,c,extra,mastery,chance:trap.guaranteed?100:Math.min(95,base+w+c+mastery+extra),trap}}
 let captureFxFresh=false;
 function captureRitual(p){
