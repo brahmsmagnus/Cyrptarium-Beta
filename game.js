@@ -7029,7 +7029,7 @@ function updateMotionState(){
  if(retry)retry.hidden=!motionFault;
 }
 function motionPanel(){return `<div class="motion-panel"><span>Battle motion</span><span id="motion-state" class="motion-state">${motionLabel()}</span><button type="button" id="motion-retry" ${motionFault?'':'hidden'} onclick="restartMotion()">Restart</button></div>`}
-function resetMotionQueues(){for(const u of units){delete u.visualMoves;delete u.visualActions;delete u.visualHits;delete u.visualGauge;delete u.visualHealth;delete u.visualDeathAt;delete u.visualDeathDuration;delete u.visualTurns}fx.length=0;floaters.length=0;visualAt=visualImpactAt=null;visualDuration=0}
+function resetMotionQueues(){keeperAction=null;for(const u of units){delete u.visualMoves;delete u.visualActions;delete u.visualHits;delete u.visualGauge;delete u.visualHealth;delete u.visualDeathAt;delete u.visualDeathDuration;delete u.visualTurns}fx.length=0;floaters.length=0;visualAt=visualImpactAt=null;visualDuration=0}
 function setMotionMode(mode){
  if(!['auto','full','reduced'].includes(mode))return;motionMode=mode;
  try{if(!GAME_PREVIEW)localStorage.setItem('cryptarium-beta-motion',mode)}catch{}
@@ -7491,9 +7491,9 @@ function castCommand(u){
  }
  command.charge=0;command.armed=false;
  const targets=id==='rally'?allies:[u];
- command.pulse={at:performance.now(),targets};
+ command.pulse={at:performance.now()+(P.profile?.character?230:0),targets};
  command.notice=skill.name+(u?' · '+D[u.i].name:' · All allies');
- log(command.notice);cheerKeeper();updateCombatHud();requestBattleDraw();return true;
+ log(command.notice);keeperReaction('cast');updateCombatHud();requestBattleDraw();return true;
 }
 function keeperEffect(u){
  if(phase!=='fight'||!u.hp)return '';
@@ -7591,11 +7591,61 @@ function drawBattleStation(c){
 }
 // Share the creator's turnaround sheet and cache only the current keeper's
 // breathing poses. The two halves of the idle cycle use the same silhouettes.
-let stationKeeper,keeperCheerAt=-Infinity;
-const CHEER_MS=1360;
+let stationKeeper,keeperAction=null,keeperAlarm=false;
+const keeperDurations={command:930,cheer:1360,concern:1120,cast:990,victory:1580,defeat:1180};
+function keeperReaction(kind){
+ if(!P.profile?.character||motionReduced()||tab!=='Hunt')return;
+ const at=performance.now();
+ if(kind==='concern'&&keeperAction&&at-keeperAction.at<keeperAction.duration)return;
+ keeperAction={kind,at,duration:keeperDurations[kind],color:keeperSkills[command.id].color};
+ requestBattleDraw();
+}
 function cheerKeeper(){
- if(!P.profile?.character||motionReduced()||phase==='loss')return;
- keeperCheerAt=performance.now();requestBattleDraw();
+ if(phase==='win'||phase==='loss'||(keeperAction?.kind==='cast'&&performance.now()-keeperAction.at<keeperAction.duration))return;
+ keeperReaction('cheer');
+}
+function checkKeeperAlarm(){
+ if(keeperAlarm||!P.profile?.character||phase!=='fight')return;
+ const team=units.filter(u=>!u.team);
+ const health=team.reduce((n,u)=>n+u.hp,0);
+ if(!health||!units.some(u=>u.team&&u.hp))return;
+ if(team.some(u=>!u.hp)||health<=team.reduce((n,u)=>n+u.max,0)*.4){
+  keeperReaction('concern');
+  keeperAlarm=keeperAction?.kind==='concern'||motionReduced();
+ }
+}
+function keeperPose(kind,q){
+ const ease=(a,b)=>{const t=clamp((q-a)/(b-a),0,1);return t*t*(3-2*t)};
+ const hold=(a,b,c,d)=>ease(a,b)-ease(c,d);
+ const arm=(curl,reach,spread=0,tilt=0)=>({curl,reach,spread,tilt});
+ if(kind==='command'){
+  const wind=hold(0,.18,.2,.42),point=hold(.17,.38,.66,.88),hand=hold(.04,.22,.68,.97);
+  return {lean:9*point-4*wind,bow:3*wind,left:arm(.29*hand,.07*point,5*hand),
+   right:arm(.9*hand,.18*wind+.59*point,10*point,-.96*point)};
+ }
+ if(kind==='cast'){
+  const draw=hold(0,.16,.17,.36),release=hold(.12,.34,.52,.82),curl=hold(0,.15,.79,1);
+  return {lean:5*release-3*draw,bow:6*draw-3*release,
+   left:arm(curl,.17*draw+.68*release,4*draw,-.32*release),
+   right:arm(curl,.22*draw+.92*release,4*draw,-.28*release),glow:hold(.04,.2,.4,.63)};
+ }
+ if(kind==='concern'){
+  const brace=hold(.04,.29,.65,.94),hand=hold(0,.22,.74,1);
+  return {lean:-5*brace,bow:9*brace+3*hold(0,.12,.12,.25),
+   left:arm(hand,.22*brace,5*brace,.47*brace),right:arm(hold(.055,.27,.72,.95),.19*brace,4*brace,.44*brace)};
+ }
+ if(kind==='defeat'){
+  const sag=ease(.12,.78),sigh=hold(0,.18,.21,.48);
+  return {lean:-7*sag,bow:19*sag-2*sigh,left:arm(.15*sigh,.01*sigh,-2*sag),
+   right:arm(.27*sigh,.05*sigh,3*sigh-3*sag)};
+ }
+ if(kind==='victory'){
+  const first=ease(.12,.31)-.51*hold(.36,.5,.51,.67),both=ease(.49,.7),settle=ease(.83,1);
+  return {lean:-6*hold(.1,.3,.39,.65),bow:5*hold(0,.12,.12,.23)-4*first+5*settle,
+   left:arm(ease(.27,.47),both-.18*settle,0,-.2*both),right:arm(ease(0,.14),first-.1*settle)};
+ }
+ const {curl,reach,rise}=keeperCheerPose(q);
+ return {left:arm(curl,reach),right:arm(curl,reach),rise};
 }
 // Fold the forearms first, punch up, hold, then lower the elbows before
 // releasing the fists. All timing is relative to the same battle clock.
@@ -7608,9 +7658,9 @@ function keeperCheerPose(q){
 }
 // Keep the creator's shirt, cuffs and wraps on the moving limbs.
 // Coordinates are in the 160 × 240 back view before hat/hair scaling.
-function drawKeeperCheer(c,frame,look,q){
+function drawKeeperAction(c,frame,look,q,action){
  const female=look.model==='female',fit=keeperFit(look.hair,look.headwear);
- const {curl,reach,rise}=keeperCheerPose(q);
+ const pose=keeperPose(action.kind,q),{rise=0,lean=0,bow=0}=pose;
  const shoulder=female?21:26,top=female?56:49,elbow=female?98:94;
  const edge=female?[[17,56],[17,84],[19,93],[23,103],[27,119],[27,145]]:
   [[21,49],[21,82],[24,91],[28,101],[31,117],[29,144]];
@@ -7624,24 +7674,34 @@ function drawKeeperCheer(c,frame,look,q){
   c.lineTo(s*80,edge.at(-1)[1]);c.closePath();
  }
  c.translate(0,234);c.scale(fit,fit*(1+rise));c.translate(0,-234);
- c.save();c.beginPath();c.rect(-80/fit,-32,160/fit,275);
- armPath(-1,bodyEdge);armPath(1,bodyEdge);c.clip('evenodd');paint();c.restore();
+ // Anchor the hips and boots. Only the upper body shifts toward the field.
+ const torso=()=>c.transform(1,0,-lean/120,1-bow/120,lean,bow);
+ function core(y,h){
+  c.save();c.beginPath();c.rect(-80/fit,-32,160/fit,275);
+  armPath(-1,bodyEdge);armPath(1,bodyEdge);c.clip('evenodd');
+  c.beginPath();c.rect(-100,y,200,h);c.clip();paint();c.restore();
+ }
+ if(lean||bow){
+  core(119,130);torso();core(-40,161);
+ }else core(-40,290);
  // Project the forward swing into depth. The sleeve and fist have separate
  // pivots, so the wrist can rise without sweeping through a horizontal T.
  const joint=female?28:35,sy=top+15;
  const clearance=['ringmaster','harlequin','fool','fedora','patrol'].includes(look.headwear)?6:0;
- const ex=joint+(5+clearance)*curl+7*Math.sin(Math.PI*reach)-(female?2:6)*reach;
- const ey=elbow-(2*(elbow-sy)+(female?5:1))*reach-3*curl;
- const rest=Math.atan2(joint-shoulder,elbow-sy),upper=Math.atan2(ex-shoulder,ey-sy);
- const bend=Math.PI*curl,forward=.33*Math.sin(bend),vertical=Math.cos(bend);
- const forearm=Math.atan2(forward,vertical),forearmLength=Math.hypot(forward,vertical);
- const length=Math.hypot(ex-shoulder,ey-sy)/Math.hypot(joint-shoulder,elbow-sy);
  for(const s of [-1,1]){
+  const {curl,reach,spread,tilt}=s<0?pose.left:pose.right;
+  const ex=joint+spread+(5+clearance)*curl+7*Math.sin(Math.PI*reach)-(female?2:6)*reach;
+  const ey=elbow-(2*(elbow-sy)+(female?5:1))*reach-3*curl;
+  const rest=Math.atan2(joint-shoulder,elbow-sy),upper=Math.atan2(ex-shoulder,ey-sy);
+  const bend=Math.PI*curl,forward=.33*Math.sin(bend),vertical=Math.cos(bend);
+  const forearm=Math.atan2(forward,vertical),forearmLength=Math.hypot(forward,vertical);
+  const length=Math.hypot(ex-shoulder,ey-sy)/Math.hypot(joint-shoulder,elbow-sy);
+  const angle=forearm+.08*curl-.16*reach+tilt;
   for(const lower of [true,false]){
    c.save();
    if(lower){
     c.translate(s*ex,ey);
-    c.rotate(-s*(forearm+.08*curl-.16*reach));
+    c.rotate(-s*angle);
     c.scale(1,forearmLength);
     c.translate(-s*joint,-elbow);
    }else{
@@ -7652,6 +7712,14 @@ function drawKeeperCheer(c,frame,look,q){
    c.beginPath();c.rect(-80,lower?elbow:0,160,lower?80:elbow);
    c.moveTo(s*joint+7,elbow);c.arc(s*joint,elbow,7,0,Math.PI*2);c.clip();
    paint();c.restore();
+  }
+  if(pose.glow){
+   const wrist=(female?39:41)*forearmLength;
+   c.save();c.translate(s*(ex+Math.sin(angle)*wrist),ey+Math.cos(angle)*wrist);
+   c.globalAlpha=pose.glow;c.rotate(s*q*8);c.fillStyle=action.color;c.strokeStyle=action.color;
+   c.lineWidth=3;c.beginPath();c.arc(0,0,14,0,Math.PI*2);c.stroke();
+   for(let j=0;j<4;j++){c.fillRect(18,-2,5,5);c.rotate(Math.PI/2)}
+   c.fillStyle='#fffde0';c.fillRect(-5,-5,10,10);c.restore();
   }
  }
 }
@@ -7670,8 +7738,9 @@ function drawStationKeeper(c,now,moving){
  }
  const {sheet,look,frames}=stationKeeper;
  if(!sheet.complete||!sheet.naturalWidth)return;
- const cheer=(now-keeperCheerAt)/CHEER_MS,cheering=moving&&cheer>=0&&cheer<1;
- const level=moving&&!cheering?Math.round(8*Math.sin(now*2*Math.PI/KEEPER_IDLE_MS)):0;
+ const q=keeperAction?(now-keeperAction.at)/keeperAction.duration:-1;
+ const acting=moving&&q>=0&&(q<1||phase==='win'||phase==='loss');
+ const level=moving&&!acting?Math.round(8*Math.sin(now*2*Math.PI/KEEPER_IDLE_MS)):0;
  let frame=frames.get(level);
  if(!frame){
   frame=document.createElement('canvas');frame.width=160;frame.height=240;
@@ -7684,8 +7753,8 @@ function drawStationKeeper(c,now,moving){
  c.save();c.fillStyle='#100c2377';c.beginPath();c.ellipse(x,y,10,2.5,0,0,Math.PI*2);c.fill();
  // The creator anchors the soles at (80,234) in its 160 × 240 frame.
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
- if(cheering){
-  c.translate(x,y-47);c.scale(.2,.2);drawKeeperCheer(c,frame,look,cheer);
+ if(acting){
+  c.translate(x,y-47);c.scale(.2,.2);drawKeeperAction(c,frame,look,Math.min(1,q),keeperAction);
  }else c.drawImage(frame,x-16,y-47,32,48);
  c.restore();
 }
@@ -8135,7 +8204,7 @@ function relocateStationOccupant(){
 function setup(rollWeather=true){
  command=freshCommand();
  inspected=null;projection=null;placementHints=null;
- keeperCheerAt=-Infinity;
+ keeperAction=null;keeperAlarm=false;
  relocateStationOccupant();
  stopBattleSounds();fieldRelicTargets.length=0;fx.length=0;floaters.length=0;if(fabledEvent()){area=0;replay=true;endless=false;weather=2;units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),make(WENDIGO_ID,2,2,1,true)];applySynergies(units);layoutGround();return;}const run=realmActive(),enc=realmEncounter(),field=fieldEncounter();if(run){area=run.region;replay=true;endless=false;}else if(field){area=field.region;replay=true;endless=false;}if(enc)weather=enc.weather;else if(field)weather=field.weather;else if(rollWeather)weather=Math.floor(Math.random()*climates.length);let a=regions[area][1],k=(P.stage-1)%a.length,ids=Array.from({length:Math.min(cap(),a.length)},(_,j)=>a[(k+j)%a.length]);if(enc)ids=enc.ids.slice();else if(field)ids=field.ids.slice();else if(endless)ids=Array.from({length:Math.min(cap(),6)},(_,j)=>(P.depth*7+j*11)%BASE_COUNT);if(!enc&&boss())ids=[regions[area][2],...ids.filter(i=>i!==regions[area][2])].slice(0,cap());units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),...ids.map((i,k)=>make(i,1+Math.floor(k/3),1+(k%3)*2,1,boss()&&k===0))];applySynergies(units);layoutGround();if(enc&&run.boon)for(const u of units.filter(u=>!u.team))mana(u,12)}
 function status(u,key){const v=u.conditions[key];return v&&round<=v.until?v:null}
@@ -8256,11 +8325,11 @@ function tick(){if(phase!=='fight')return;round++;
    if(dist(u,t)<=D[u.i].range){actVisual(u,t,'attack');const type=['Mystic','Hexer','Harbinger'].includes(D[u.i].role)?'magic':'physical',dealt=hurt(t,effectiveAttack(u)*terrainDamage(u,true)*(1+(relicEffect(u,'basicPower')?.amount||0)),true,u,type);mana(u,24+(relicEffect(u,'attackMana')?.amount||0));if(u.lifesteal)heal(u,dealt*u.lifesteal)}else move(u,t);
   }
  }
- markAbyss();
+ markAbyss();checkKeeperAlarm();
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
 
-function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length||P.team.some(f=>!deployable(P.owned[f.i])))return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!replay&&!endless&&!realmActive()&&!fieldEncounter()&&!fabledEvent())markCampaignStarted();if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();inspected=focusUnit();command=freshCommand();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();if(huntWide)view.scrollTop=0;else $('hunt-field')?.scrollIntoView?.({block:'start'})}
+function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length||P.team.some(f=>!deployable(P.owned[f.i])))return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!replay&&!endless&&!realmActive()&&!fieldEncounter()&&!fabledEvent())markCampaignStarted();if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();inspected=focusUnit();command=freshCommand();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();keeperReaction('command');if(huntWide)view.scrollTop=0;else $('hunt-field')?.scrollIntoView?.({block:'start'})}
 function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;encounterEvent.at=now+(encounterEvent.at-now)*ratio;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits,u.visualHealth])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio;if(u.visualDeathDuration!=null)u.visualDeathDuration*=ratio;for(const turn of u.visualTurns||[])turn.at=now+(turn.at-now)*ratio;for(const v of Object.values(u.conditions))if(v.visibleAt>now)v.visibleAt=now+(v.visibleAt-now)*ratio}stopBattleSounds();for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
 function faster(){
  const previous=speed;speed=speed%3+1;
@@ -8285,7 +8354,7 @@ function battleSnapshot(win,base=0,endlessBonus=0,growth=[]){
 function finish(win){
  clearInterval(timer);if(phase!=='fight')return;phase=win?'win':'loss';
  if(win){
-  cheerKeeper();
+  keeperReaction('victory');
   daily();P.wins++;P.daily.wins++;const enc=realmEncounter(),run=realmActive(),reward=huntRewards(enc);
   const report=battleSnapshot(true,reward.base,reward.endlessBonus,[]);report.xp=reward.xp;report.bond=reward.bond;report.shards=reward.shards;P.money+=report.total;awardShards(reward.shards);
   P.team.forEach(f=>{const o=P.owned[f.i],from=o.l,bond=bondOf(o);xp(f.i,reward.xp);gainBond(o,reward.bond);report.growth.push({i:f.i,before:from,after:o.l,xp:reward.xp,bond:bondOf(o)-bond})});
@@ -8294,7 +8363,7 @@ function finish(win){
   const fieldProgress=fieldVictoryRecord(report,enemies);if(fieldProgress)report.fieldProgress=fieldProgress;
   const foodDrop=grantBattleFood(enemies.map(u=>u.i),report,enc);if(foodDrop)report.foodDrop=foodDrop;
   P.pending={ids:enemies.map(u=>u.i),replay,area,result:null,capture:Object.fromEntries(enemies.map(u=>[u.i,captureInfo(u)])),variants:Object.fromEntries(enemies.map(u=>[u.i,variantOf(u)])),report,...(fabledEvent()?{fabled:true}:enc&&run?{realmRun:run.id,realmStep:run.step}:fieldEncounter()?{fieldId:fieldEncounter().id}:{})};delete P.defeatReport;choice=P.pending.ids[0];seal=0;
- }else{keeperCheerAt=-Infinity;P.defeatReport=battleSnapshot(false)}
+ }else{keeperReaction('defeat');P.defeatReport=battleSnapshot(false)}
  save();showBattleResult()
 }
 function resultAchievementLink(){const n=readyAchievements().length;return n?`<button class="result-achievement-link" onclick="go('Achievements')">♜ Achievements · ${n} reward${n===1?'':'s'} ready</button>`:''}
@@ -8320,7 +8389,7 @@ function showBattleResult(){
  let end=now+180;
  for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits])if(list?.length){const last=list.at(-1);end=Math.max(end,last.at+last.duration)}if(u.visualDeathAt!=null)end=Math.max(end,u.visualDeathAt+actorDeathSpan(u))}
  for(const f of fx)end=Math.max(end,f.at+f.duration);for(const u of units)for(const e of u.visualHealth||[])end=Math.max(end,e.at+e.duration);const settle=clamp(end-now,180,units.some(u=>hasActorAnimation(u)&&u.visualDeathAt!=null)?1550:1100);
- const wait=phase==='win'?Math.max(settle,keeperCheerAt+CHEER_MS-now):settle;updateCombatHud();ensureAnimation();
+ const wait=keeperAction?Math.max(settle,keeperAction.at+keeperAction.duration-now):settle;updateCombatHud();ensureAnimation();
  setTimeout(()=>{if(tab==='Hunt'&&phase===resultPhase&&P.pending===pending&&$('board')===board){render();window.scrollTo?.({top:0,behavior:'instant'})}},wait);
 }
 
