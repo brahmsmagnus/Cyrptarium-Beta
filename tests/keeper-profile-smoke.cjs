@@ -548,7 +548,7 @@ console.log('PASS: retired appearance removed without changing identity, team or
   const tapKeeper=()=>place({clientX:52*390/550,clientY:399*309/435})`);
  const team=run('JSON.stringify(P.team)');
  run('tapKeeper()');
- assert(run('keeperCheerAt===performance.now()'));
+ assert(run("keeperAction.kind==='cheer'&&keeperAction.at===performance.now()"));
  assert.equal(run('JSON.stringify(P.team)'),team);
  const layers=()=>{
   draws.length=0;run("drawStationKeeper($('board').getContext('2d'),performance.now(),true)");
@@ -563,9 +563,9 @@ console.log('PASS: retired appearance removed without changing identity, team or
  advance(1400);assert.equal(layers(),1);
  run("motionMode='reduced';tapKeeper()");assert.equal(layers(),1);
  run("motionMode='full';phase='fight';finish(true)");
- assert(run('keeperCheerAt===performance.now()'));
+ assert(run("keeperAction.kind==='victory'&&keeperAction.at===performance.now()"));
  run('setup()');assert.equal(layers(),1);
- console.log('PASS: keeper tap, victory cheer, return to idle, reduced motion and formation preservation');
+ console.log('PASS: keeper tap, victory celebration, return to idle, reduced motion and formation preservation');
 }
 
 {
@@ -715,4 +715,38 @@ console.log('PASS: retired appearance removed without changing identity, team or
  run("motionMode='full';syncShop();previews.forEach(el=>el.disconnectedCallback())");
  assert.equal(run('scheduled.size'),0);
  console.log('PASS: shop and profile station clock, exact frame boundaries, wrap, reduced motion and cleanup');
+}
+
+
+{
+ const {run,advance}=session();
+ run(`document.createElement=()=>({getContext:()=>$('board').getContext('2d')});
+  modelFrame=()=>{};chooseCharacter('shirt','field');go('Hunt');
+  maybeStartFabled=()=>false;start();`);
+ assert.equal(run('keeperAction.kind'),'command');
+ run('checkKeeperAlarm();draw();units[0].hp=0;checkKeeperAlarm()');
+ assert.equal(run('keeperAction.kind'),'command');
+ advance(1000);
+ run('checkKeeperAlarm();draw()');
+ assert.equal(run('keeperAction.kind'),'concern');
+ const at=run('keeperAction.at');
+ advance(1300);run('checkKeeperAlarm()');
+ assert.equal(run('keeperAction.at'),at);
+ run("command.charge=100;activateCommand();cheerKeeper()");
+ assert(run("keeperAction.kind==='cast'&&keeperAction.color===keeperSkills.rally.color&&command.charge===0"));
+ advance(300);run('draw();finish(false)');
+ assert.equal(run('keeperAction.kind'),'defeat');
+ advance(1300);run('draw();reset()');
+ assert(run('!keeperAction&&!keeperAlarm'));
+ run("phase='fight';units.forEach(u=>{if(!u.team)u.hp=u.max*.35});checkKeeperAlarm()");
+ assert.equal(run('keeperAction.kind'),'concern');
+ run("setMotionMode('reduced');cheerKeeper();keeperReaction('victory')");
+ assert(run('!keeperAction'));
+ for(const kind of run('Object.keys(keeperDurations)')){
+  for(const q of [0,.15,.35,.5,.75,.95,1]){
+   const pose=run('keeperPose("'+kind+'",'+q+')');
+   for(const arm of [pose.left,pose.right])assert(Object.values(arm).every(Number.isFinite));
+  }
+ }
+ console.log('PASS: Keeper commands, one-shot concern, casting priority, defeat, reset and reduced motion');
 }
