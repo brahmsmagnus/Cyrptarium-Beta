@@ -5916,10 +5916,11 @@ function fitsFootprint(u,r,c,others,minRow=0){
 function validFormation(list=P.team){
  return teamSlots(list)<=cap()&&new Set(list.map(f=>f.i)).size===list.length&&list.every((f,i)=>deployable(P.owned[f.i])&&fitsFootprint(f,f.r,f.c,list.filter((_,j)=>j!==i),4));
 }
-function formationReject(message){formationMessage=message;const el=$('formation-instruction');if(el)el.textContent=message;return false}
+function formationReject(message){formationNotice(message);return false}
+function formationNotice(message){formationMessage=message;const el=$('formation-instruction');if(el)el.textContent=message}
 const formationName=i=>P.owned[i]?.nick||D[i]?.name||'Creature';
 function formationInstruction(){
- if(!formationPicked)return formationMessage||'Tap a creature or select a bench card.'+(P.profile?.character&&!motionReduced()?' Tap your keeper to cheer.':'');
+ if(!formationPicked)return formationMessage||'Tap to inspect. Drag a portrait or select a card to place.'+(P.profile?.character&&!motionReduced()?' Tap your keeper to cheer.':'');
  const name=formationName(selected),deployed=formationMember(selected);
  return deployed?name+' selected. Tap an empty marker to move, or another creature to swap.'+(isFabled(selected)?' Needs two adjacent hexes.':'')
   :teamSlots()+slotCost(selected)>cap()?name+' selected. Tap a deployed creature to replace it, or bench another creature to free slots.'
@@ -5931,7 +5932,7 @@ function formationQuickAction(){if(!formationEditable()||!formationPicked)return
 function formationStatus(){return `<div class="formation-instructions"><span id="formation-instruction" role="status" aria-live="polite">${safe(formationInstruction())}</span><div class="formation-status-actions"><button id="formation-quick" type="button" ${formationQuickVisible()?'':'hidden'} onclick="formationQuickAction()">${formationQuickLabel()}</button><button id="formation-clear" type="button" ${formationPicked?'':'hidden'} onclick="clearFormationPick()">Cancel</button></div></div>`}
 function formationCard(i,onField){
  const o=P.owned[i],d=D[i],picked=formationPicked&&selected===i,full=teamSlots()+slotCost(i)>cap(),name=safe(formationName(i));
- return `<article class="formation-card ${isFabled(i)?'fabled-formation-card ':''}${picked?'is-picked':''}" style="--unit-rarity:${colors[d.rarity]}"><button type="button" class="formation-pick" id="formation-pick-${i}" aria-label="Select ${name}" aria-pressed="${picked}" onclick="selectUnit(${i},true)"><span class="formation-portrait">${cardBackdrop(d)}${portrait(i,o)}</span><span class="formation-name">${name}</span><small>Lv.${o.l} · ${d.role}</small>${isFabled(i)?'<span class="fabled-slot-label">Fabled · 2 slots</span>':''}${isRareVariant(o)?`<span class="formation-variant" style="--variant-color:${variantAccent(o)}">✦ ${variantLabel(o)}</span>`:''}</button>${relicSlot(i,o,true)}<button type="button" id="formation-action-${i}" class="formation-action ${onField?'send-bench':'send-field'}" aria-label="${onField?'Bench':full?'Choose replacement for':'Deploy'} ${name}" onclick="${onField?'removeDeployed':'quickDeploy'}(${i})">${onField?'↙ Bench':full?'Choose slot':'＋ Deploy'}</button>${housingControls(i,o)}</article>`
+ return `<article class="formation-card ${isFabled(i)?'fabled-formation-card ':''}${picked?'is-picked':''}" style="--unit-rarity:${colors[d.rarity]}"><button type="button" class="formation-pick" onpointerdown="beginPick(event,${i})" ondragstart="return false" id="formation-pick-${i}" aria-label="Select ${name}" aria-pressed="${picked}" onclick="selectUnit(${i},true)"><span class="formation-portrait">${cardBackdrop(d)}${portrait(i,o)}</span><span class="formation-name">${name}</span><small>Lv.${o.l} · ${d.role}</small>${isFabled(i)?'<span class="fabled-slot-label">Fabled · 2 slots</span>':''}${isRareVariant(o)?`<span class="formation-variant" style="--variant-color:${variantAccent(o)}">✦ ${variantLabel(o)}</span>`:''}</button>${relicSlot(i,o,true)}<button type="button" id="formation-action-${i}" class="formation-action ${onField?'send-bench':'send-field'}" aria-label="${onField?'Bench':full?'Choose replacement for':'Deploy'} ${name}" onclick="${onField?'removeDeployed':'quickDeploy'}(${i})">${onField?'↙ Bench':full?'Choose slot':'＋ Deploy'}</button>${housingControls(i,o)}</article>`
 }
 function deployedCards(){
  return P.team.map(f=>formationCard(f.i,true)).join('')+Array.from({length:Math.max(0,cap()-teamSlots())},()=>'<div class="formation-empty"><span aria-hidden="true">＋</span><small>Empty slot</small></div>').join('')
@@ -5948,9 +5949,144 @@ function formationStats(){
  if(!P.owned[selected])return '';
  const d=D[selected];return `<details class="selected-species"><summary>${safe(formationName(selected))} · Combat stats</summary>${unitStatsHtml(d,P.owned[selected])}</details>`
 }
-function deploymentPanel(){return `<section class="panel deploy-panel formation-editor"><div class="section-heading"><h3>Formation</h3><small id="formation-count">${teamSlots()}/${cap()} deployed</small></div><div id="formation-team" class="formation-strip">${deployedCards()}</div><details class="hunt-bench" open><summary>Bench <small id="bench-count">${Object.keys(P.owned).length-P.team.length}</small></summary><label class="bench-search">Find a creature<input id="bench-search" type="search" placeholder="Search name, role, rarity…" autocomplete="off" value="${safe(benchQuery)}" oninput="setBenchQuery(this.value)"></label><div id="bench-results">${benchResults()}</div></details><div id="formation-stats">${formationStats()}</div><details class="combat-help"><summary>How combat works</summary><p>Basic attacks grant 24 mana; taking damage grants 7. At 100 mana a creature uses its signature ability. Speed is actions per round, armor mitigates physical damage, resistance mitigates magic damage, and basic attacks can crit or be dodged. Freeze prevents actions; fear reduces damage; curse reduces healing.</p>${btn('Reset encounter preview','reset()')}</details></section>`}
+let inspected=null,dragPick=null,placementHints=null;
+const combatTargets=new WeakMap();
+function presetRows(){
+ return [0,1,2].map(n=>{
+  const list=P.formations?.[n];
+  return '<div><span>Slot '+(n+1)+' · '+(list?.length?list.map(f=>safe(formationName(f.i))).join(', '):'Empty')+'</span><button onclick="saveLineup('+n+')">Save</button><button onclick="loadLineup('+n+')" '+(list?.length?'':'disabled')+'>Load</button></div>';
+ }).join('');
+}
+function saveLineup(n){
+ if(!formationEditable()||!P.team.length||!validFormation())return formationReject('Deploy a valid team before saving.');
+ const old=P.formations;
+ if(old?.[n]?.length&&!window.confirm('Replace formation '+(n+1)+'?'))return;
+ P.formations=Array.from({length:3},(_,k)=>k===n?P.team.map(({i,r,c})=>({i,r,c})):old?.[k]||null);
+ if(!save()){P.formations=old;return formationReject('Could not save formation on this device.')}
+ $('preset-rows').innerHTML=presetRows();formationNotice('Formation '+(n+1)+' saved.');
+}
+function loadLineup(n){
+ if(!formationEditable())return;
+ const list=P.formations?.[n];
+ if(!list?.length||!validFormation(list))return formationReject('Check team capacity and return saved creatures from duties or reserve first.');
+ P.team=list.map(({i,r,c})=>({i,r,c}));formationCommit('Formation '+(n+1)+' loaded.');
+}
+function autoArrange(){
+ if(!formationEditable())return;
+ const list=[],order=[...P.team].sort((a,b)=>D[a.i].range-D[b.i].range);
+ if(!order.length)return formationReject('Deploy creatures to arrange them.');
+ for(const {i} of order){
+  const rows=D[i].range<=1?[4,5,6,7]:D[i].range===2?[5,6,4,7]:[6,7,5,4];
+  const p=rows.flatMap(r=>[3,2,4,1,5,0,6].map(c=>({i,r,c}))).find(p=>fitsFootprint(p,p.r,p.c,list,4));
+  if(!p)return formationReject('No room to arrange this team.');
+  list.push(p);
+ }
+ if(!validFormation(list))return formationReject('Check capacity and available creatures.');
+ P.team=P.team.map(f=>list.find(p=>p.i===f.i));formationCommit('Arranged by attack range. Melee in front, longer reach behind.');
+}
+function beginPick(e,i){
+ if(!formationEditable()||e.button!==0||!e.isPrimary||dragPick)return;
+ if(e.pointerType==='touch'&&!e.target.closest('.formation-portrait'))return;
+ dragPick={i,id:e.pointerId,x:e.clientX,y:e.clientY,source:e.currentTarget,previous:[selected,formationPicked,inspected]};
+}
+function dragCell(e){
+ const b=$('board')?.getBoundingClientRect();
+ return b&&cellAt((e.clientX-b.left)*BOARD_W/b.width,(e.clientY-b.top)*BOARD_H/b.height);
+}
+function movePick(e){
+ const d=dragPick;if(!d||e.pointerId!==d.id||!formationEditable()||tab!=='Hunt')return;
+ if(!d.active){
+  if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<7)return;
+  d.active=true;d.source.setPointerCapture?.(d.id);d.source.classList.add('dragging');
+  selected=d.i;formationPicked=true;inspected=null;placementHints=null;
+  const b=$('board').getBoundingClientRect();
+  if(b.bottom<100||b.top>window.innerHeight-100||b.bottom<0.6*b.height)$('board').scrollIntoView({block:'center',behavior:'instant'});
+ }
+ const cell=dragCell(e);if(cell!==d.cell){
+  d.cell=cell;d.preview=null;
+  const proposal=cell&&formationProposal(cell.r,cell.c);
+  if(proposal?.list&&validFormation(proposal.list)){
+   const allies=proposal.list.map(f=>({...f,hp:1,team:0,conditions:{}}));
+   d.preview=allies.find(v=>v.i===selected);
+   d.roster=[...allies,...units.filter(v=>v.team)];
+  }
+ }
+ requestBattleDraw();
+}
+document.addEventListener('pointermove',movePick);
+function endPick(e){
+ const d=dragPick;if(!d||e.pointerId!==d.id)return;
+ if(e.type==='lostpointercapture'&&e.target!==d.source)return;
+ dragPick=null;if(!d.active)return;
+ d.source.classList.remove('dragging');
+ if(!formationEditable()||tab!=='Hunt')return;
+ const p=e.type==='pointerup'&&dragCell(e);
+ if(p&&p.r>=4&&formationAt(p.r,p.c)?.i!==selected&&moveFormationTo(p.r,p.c))return;
+ [selected,formationPicked,inspected]=d.previous;refreshFormation();
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,endPick);
+function openingTarget(u,foes){
+ return foes.find(v=>status(v,'taunt')&&dist(u,v)<=2)||foes[0];
+}
+function inspectUnit(index){
+ inspected=units[index]||null;
+ if(formationEditable()&&formationPicked)clearFormationPick();
+ updateInspection();requestBattleDraw();
+}
+function focusUnit(){
+ return formationEditable()&&formationPicked?units.find(u=>!u.team&&u.i===selected):inspected;
+}
+function updateInspection(){
+ const panel=$('unit-inspection');if(!panel)return;
+ const u=focusUnit();panel.hidden=!u||!units.includes(u);
+ if(panel.hidden)return;
+ const d=D[u.i],def=signatures[d.parents?d.parents[u.casts%2]:u.i];
+ const effects=STATUS_ORDER.filter(k=>k==='shield'?u.shield>0:status(u,k)).map(k=>statusDisplay(k)+(k==='shield'?' '+Math.ceil(u.shield):''));
+ const t=u.hp>0&&(phase==='prep'?previewFor(u).target:combatTargets.get(u));
+ const guard=value(u,'guard')-value(u,'shred')-value(u,'dread');
+ const name=v=>safe(v.team?D[v.i].name:formationName(v.i));
+ const html='<strong>'+(u.team?'Wild':'Ally')+' · '+name(u)+'</strong> · '+d.role+
+  '<div>'+Math.ceil(u.hp)+'/'+Math.ceil(u.max)+' HP · '+Math.floor(u.energy)+'/100 Mana · '+Math.round(effectiveAttack(u))+' ATK · '+Math.max(0,Math.round(u.armor+guard))+' DEF · '+Math.max(0,Math.round(u.resist+guard))+' RES</div>'+
+  '<div>Range '+d.range+' · '+(phase==='prep'?'Likely target':'Target')+' '+(t?.hp?name(t):'—')+' · Relic '+(relicDef(u.e)?.name||'None')+'</div>'+
+  '<div><b>'+def[0]+'</b> '+def[1]+'</div>'+(effects.length?'<div>Effects · '+effects.join(' · ')+'</div>':'')+
+  (phase==='prep'?'<small>Blue rings show reach · Gold dots show the opening route · Red marks the target</small>':'');
+ const body=$('inspection-body');if(body._html!==html){body.innerHTML=html;body._html=html}
+}
+let projection=null;
+function previewFor(u){
+ if(projection?.u===u&&projection.units===units)return projection;
+ const target=openingTarget(u,units.filter(v=>v.hp>0&&v.team!==u.team).sort((a,b)=>dist(u,a)-dist(u,b)));
+ const path=target&&dist(u,target)>D[u.i].range?approachPath(u,target,dragPick?.preview===u?dragPick.roster:units):[];
+ return projection={units,u,target,path};
+}
+function drawTactics(c,active){
+ const u=dragPick?.preview||focusUnit();if(!u?.hp||(!dragPick?.preview&&!units.includes(u)))return;
+ const prep=formationEditable(),plan=prep?previewFor(u):null,t=prep?plan.target:combatTargets.get(u);
+ const pos=v=>active.find(a=>a.u===v)?.p||point(v);
+ function ring(p,color,w,h,line){
+  c.beginPath();c.ellipse(p.x,p.y,w,h,0,0,Math.PI*2);
+  c.strokeStyle='#0b162399';c.lineWidth=line+2;c.stroke();
+  c.strokeStyle=color;c.lineWidth=line;c.stroke();
+ }
+ c.save();
+ if(prep){
+  for(const p of playableCells)if(dist(u,p)<=D[u.i].range)ring(p,'#73dfffcc',29*depthScale(p.y),17*depthScale(p.y),2);
+  let a=point(u);
+  for(const cell of plan.path){
+   const b=point({...cell,i:u.i});
+   for(let k=1;k<=6;k++){c.beginPath();c.arc(a.x+(b.x-a.x)*k/6,a.y+(b.y-a.y)*k/6,2.6,0,Math.PI*2);c.fillStyle='#ffde81';c.fill();c.strokeStyle='#482919';c.lineWidth=1;c.stroke()}
+   a=b;
+  }
+ }
+ ring(pos(u),'#fff6bb',27,14,3);
+ if(t?.hp&&t!==u)ring(pos(t),t.team===u.team?'#7cffbf':'#ff685d',28,15,3);
+ c.restore();
+}
+
+function deploymentPanel(){return `<section class="panel deploy-panel formation-editor"><div class="section-heading"><h3>Formation</h3><small id="formation-count">${teamSlots()}/${cap()} deployed</small></div><div class="lineup-tools"><button onclick="autoArrange()">Auto arrange</button><details><summary>Presets</summary><div id="preset-rows">${presetRows()}</div></details></div><div id="formation-team" class="formation-strip">${deployedCards()}</div><details class="hunt-bench" open><summary>Bench <small id="bench-count">${Object.keys(P.owned).length-P.team.length}</small></summary><label class="bench-search">Find a creature<input id="bench-search" type="search" placeholder="Search name, role, rarity…" autocomplete="off" value="${safe(benchQuery)}" oninput="setBenchQuery(this.value)"></label><div id="bench-results">${benchResults()}</div></details><div id="formation-stats">${formationStats()}</div><details class="combat-help"><summary>How combat works</summary><p>Basic attacks grant 24 mana; taking damage grants 7. At 100 mana a creature uses its signature ability. Speed is actions per round, armor mitigates physical damage, resistance mitigates magic damage, and basic attacks can crit or be dodged. Freeze prevents actions; fear reduces damage; curse reduces healing.</p>${btn('Reset encounter preview','reset()')}</details></section>`}
 function refreshFormation(updateTeam=false){
  if(tab!=='Hunt'||!formationEditable())return;
+ placementHints=null;updateInspection();
  const instruction=$('formation-instruction'),clear=$('formation-clear');if(instruction)instruction.textContent=formationInstruction();if(clear)clear.hidden=!formationPicked;const quick=$('formation-quick');if(quick){quick.hidden=!formationQuickVisible();quick.textContent=formationQuickLabel()}
  const focused=document.activeElement?.id;const team=$('formation-team'),bench=$('bench-results');if(team){const left=team.scrollLeft;team.innerHTML=deployedCards();team.scrollLeft=left||0}if(bench){const top=bench.scrollTop;bench.innerHTML=benchResults();bench.scrollTop=top||0}
  if($('formation-stats'))$('formation-stats').innerHTML=formationStats();
@@ -6002,19 +6138,25 @@ function dist(a,b){if(!isFabled(a.i)&&!isFabled(b.i))return hexDist(a,b);let min
 function selectUnit(i,showBoard=false){
  if(!formationEditable()||!Number.isInteger(i)||!deployable(P.owned[i]))return;
  if($('hunt-panel-Formation')?.hidden)showHuntPanel('Formation');
- selected=i;formationPicked=true;formationMessage='';playCreatureCry(i);refreshFormation();
+ inspected=null;selected=i;formationPicked=true;formationMessage='';playCreatureCry(i);refreshFormation();
  if(showBoard){const el=$('board'),box=el?.getBoundingClientRect?.();if(box&&typeof window.innerHeight==='number'&&(box.bottom>window.innerHeight||box.top<0))el.scrollIntoView?.({block:'center',behavior:'instant'})}
 }
-function moveFormationTo(r,c){
+function formationProposal(r,c){
  if(!formationEditable()||!formationPicked||!deployable(P.owned[selected])||!Number.isInteger(r)||!Number.isInteger(c)||r<4||r>7||c<0||c>6)return false;
  const old=formationMember(selected),occ=formationAt(r,c),name=formationName(selected);
- if(old&&occ===old){clearFormationPick();return false}
+ if(old&&occ===old)return {same:true}
  if(occ){r=occ.r;c=occ.c}
  const list=P.team.map(f=>({...f})),oldIndex=list.findIndex(f=>f.i===selected),occIndex=occ?list.findIndex(f=>f.i===occ.i):-1;
  let message;
  if(old){if(occ){list[occIndex].r=old.r;list[occIndex].c=old.c}list[oldIndex].r=r;list[oldIndex].c=c;message=occ?name+' swapped with '+formationName(occ.i)+'.':name+' moved.'}
  else if(occ){list[occIndex]={i:selected,r,c};message=name+' deployed; '+formationName(occ.i)+' benched.'}
  else{list.push({i:selected,r,c});message=name+' deployed.'}
+ return {list,message};
+}
+function moveFormationTo(r,c){
+ const plan=formationProposal(r,c);if(!plan)return false;
+ if(plan.same){clearFormationPick();return false}
+ const {list,message}=plan;
  if(teamSlots(list)>cap())return formationReject('Formation full. Bench a creature to free '+slotCost(selected)+' slot'+(slotCost(selected)>1?'s':'')+', or replace a deployed creature.');
  if(!validFormation(list))return formationReject('Not enough free adjacent hexes for that placement. Choose a clear space.');
  P.team=list;formationCommit(message);return true
@@ -6027,6 +6169,7 @@ function formationTarget(x,y){
  const hits=P.team.map(f=>({f,p:point(f)})).filter(({p,f})=>{const k=depthScale(p.y),scale=evolutionScale(P.owned[f.i])*(isFabled(f.i)?1.72:1);return Math.abs(x-p.x)<28*k*scale&&y>=p.y-52*k*scale&&y<=p.y+12*k}).sort((a,b)=>b.p.y-a.p.y);
  return hits[0]?cells[hits[0].f.r*7+hits[0].f.c]:p;
 }
+let hitUnits=[];
 function place(e){
  if(tab!=='Hunt')return;
  const b=$('board').getBoundingClientRect(),x=(e.clientX-b.left)*BOARD_W/b.width,y=(e.clientY-b.top)*BOARD_H/b.height;
@@ -6038,9 +6181,12 @@ function place(e){
   toggleHuntWeather();return;
  }
  const item=relicTargetAt(x,y,b.width,b.height);if(item){inspectBattleRelic(units.indexOf(item.u));return;}
- if(!formationEditable())return;
+ const hit=hitUnits.find(({u,p,size})=>units.includes(u)&&u.hp>0&&Math.abs(p.x-x)<size*.44&&y>=p.y-size*.85&&y<=p.y+10);
  const p=formationTarget(x,y);
- if(!p||p.r<4)return;
+ if(!formationEditable()||!p||p.r<4||hit?.u.team&&!formationPicked&&!formationAt(p.r,p.c)){
+  if(hit)inspectUnit(units.indexOf(hit.u));
+  return;
+ }
  const occ=formationAt(p.r,p.c);
  if(!formationPicked){if(occ)selectUnit(occ.i);return}
  moveFormationTo(p.r,p.c);
@@ -6520,7 +6666,7 @@ function restartMotion(){
 }
 
 function measureFrame(cost,gap){
- // Degrade only the transparent effects layer, not the sharp terrain. Recover with hysteresis.
+ // Adjust particle density with hysteresis. Keep both canvas layers at display resolution.
  const slow=cost>13||gap>29;
  if(slow){frameQuality.slow++;frameQuality.fast=0}
  else{frameQuality.slow=Math.max(0,frameQuality.slow-1);frameQuality.fast=cost<7&&gap<23?frameQuality.fast+1:0}
@@ -6853,7 +6999,12 @@ function ensureAnimation(){if(!$('board')?.huntLoad&&!animFrame&&!motionFault&&t
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAnimation();stopBattleSounds()}else restartMotion()});
 const motionChange=()=>{if(motionMode==='auto'){if(motionReduced())resetMotionQueues();restartMotion()}if(habitatMotionMode==='auto')syncHabitatMotion();if(cardMotionMode==='auto'&&(CODEX_TABS.includes(tab)||tab==='Profile'))render()};
 if(reducedMotion.addEventListener)reducedMotion.addEventListener('change',motionChange);else reducedMotion.addListener?.(motionChange);
-window.addEventListener?.('resize',()=>{boardLayout.cv=null;if(tab==='Hunt'&&$('board'))restartMotion()});
+function resizeHunt(){boardLayout.cv=null;if(tab==='Hunt'&&$('board'))restartMotion()}
+window.addEventListener?.('resize',resizeHunt);
+document.addEventListener('fullscreenchange',resizeHunt);
+const huntSizeObserver=typeof ResizeObserver==='undefined'?null:new ResizeObserver(entries=>{
+ for(const {target,contentRect} of entries)if(target===$('board')&&contentRect.width&&Math.abs(contentRect.width-boardLayout.width)>.25)resizeHunt();
+});
 window.addEventListener?.('pageshow',restartMotion);window.addEventListener?.('focus',()=>{if(!animFrame&&!motionReduced())restartMotion()});
 function requestBattleDraw(){if($('board')?.huntLoad||tab!=='Hunt'||document.hidden||!$('board'))return;if(motionReduced())paintBattle();else ensureAnimation()}
 // Environment art is lazily decoded and cached. No simulation RNG is used for scenery.
@@ -7202,8 +7353,12 @@ function drawHuntBoundary(c,now){
 }
 function drawFormationTargets(c){
  if(!formationEditable()||!formationPicked)return;
- const member=formationMember(selected),full=teamSlots()+slotCost(selected)>cap();
- c.save();for(const p of playableCells){if(p.r<4)continue;const occ=formationAt(p.r,p.c),own=occ?.i===selected;if(!member&&full&&!occ)continue;if(isFabled(selected)&&!occ&&!fitsFootprint({i:selected},p.r,p.c,P.team.filter(f=>f.i!==selected),4))continue;
+ if(!placementHints)placementHints=playableCells.filter(p=>{
+  const plan=formationProposal(p.r,p.c);return plan&&(plan.same||validFormation(plan.list));
+ });
+ c.save();for(const p of placementHints){
+  const occ=formationAt(p.r,p.c),own=occ?.i===selected;
+  if(dragPick?.cell===p){c.fillStyle='#fff9b4bb';c.beginPath();c.ellipse(p.x,p.y,27,16,0,0,Math.PI*2);c.fill()}
   const k=depthScale(p.y);c.beginPath();c.ellipse(p.x,p.y+2,22*k,12*k,0,0,Math.PI*2);
   c.fillStyle=own?'#d4b66d55':occ?'#e5b57633':'#70d6a22a';c.fill();
   c.strokeStyle=own?'#ffe29a':occ?'#f2c37e':'#a5f3c0';c.lineWidth=own?2.6:1.6;c.stroke();
@@ -7219,15 +7374,15 @@ function unitShadow(c,u,x,y,k){
  c.restore();
 }
 let terrainCanvas=null,terrainSource=null,terrainStamp='';const boardLayout={cv:null,width:BOARD_W};
-function boardPixels(cv,quality=1,terrain=false){
+function boardPixels(cv){
  if(boardLayout.cv!==cv){boardLayout.cv=cv;boardLayout.width=cv.getBoundingClientRect().width||BOARD_W}
  const css=boardLayout.width,dpr=Math.max(1,window.devicePixelRatio||1);
- const width=Math.max(320,Math.round(Math.min(terrain?1800:1320,css*Math.min(terrain?3:2,dpr)*quality)));
+ const width=Math.max(320,Math.round(Math.min(4096,css*Math.max(1.5,dpr))));
  return [width,Math.round(width*BOARD_H/BOARD_W)];
 }
 function cachedGround(cv,now){
  const bg=$('terrain');if(!bg)return false;
- const [w,h]=boardPixels(cv,1,true),im=readyBattleArena(),stamp=[area,selectedStation(),!!fabledEvent(),weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
+ const [w,h]=boardPixels(cv),im=readyBattleArena(),stamp=[area,selectedStation(),!!fabledEvent(),weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
  // Track the actual source as well as its dimensions: a decoded HD image must
  // replace its lightweight preview even if the browser reports equal widths.
  if(bg===terrainCanvas&&im===terrainSource&&terrainStamp===stamp)return true;
@@ -7338,15 +7493,17 @@ function relicTargetAt(x,y,width,height){
 function draw(now=performance.now()){
   let cv=$('board');if(!cv||tab!=='Hunt'||document.hidden)return;
   fieldRelicTargets.length=0;
-  // High-resolution backdrop stays sharp; only moving overlay adapts to device load.
-  const [w,h]=boardPixels(cv,frameQuality.scale);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  // Keep terrain and actors on the same pixel grid, even under load.
+  const [w,h]=boardPixels(cv);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   const c=cv.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);c.clearRect(0,0,BOARD_W,BOARD_H);
   if(!cachedGround(cv,now))sceneGround(c,now);
   drawStationAnimation(c,now);
-  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';atmosphere(c,now);drawHuntBoundary(c,now);drawFormationTargets(c);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';atmosphere(c,now);drawHuntBoundary(c,now);drawFormationTargets(c);
   let moving=!motionReduced();
   if(moving)for(const f of fx)if(f.kind==='signature')drawSignatureFX(c,f,now,true);
   let active=units.filter(u=>u.hp>0||moving&&u.visualDeathAt!=null&&now<u.visualDeathAt+actorDeathSpan(u)).map(u=>({u,p:motionPoint(u,hasActorAnimation(u)&&!u.hp&&u.visualDeathAt!=null?Math.min(now,u.visualDeathAt):now),opacity:u.hp>0?1:actorDeathOpacity(u,now)})).sort((a,b)=>a.p.y-b.p.y);
+  hitUnits=active.slice().reverse().map(({u,p})=>({u,p,size:63*depthScale(p.y)*evolutionScale(u)*(isFabled(u.i)?1.74:1)}));
+  drawTactics(c,active);
   for(const entry of active){
     const {u,p,opacity}=entry;
     c.save();c.globalAlpha=opacity;let x=p.x,y=p.y,kDepth=depthScale(y),formScale=evolutionScale(u)*(isFabled(u.i)?1.74:1),size=63*kDepth*formScale,footY=y+8*kDepth,t=now/1000+u.i*.71,kind=spriteMotion(u.i),bob=0,sx=1,sy=1,shiftX=0,shiftY=0,angle=0;
@@ -7441,6 +7598,7 @@ function relocateStationOccupant(){
  if(dest){member.r=dest.r;member.c=dest.c}
 }
 function setup(rollWeather=true){
+ inspected=null;projection=null;placementHints=null;
  keeperCheerAt=-Infinity;
  relocateStationOccupant();
  stopBattleSounds();fieldRelicTargets.length=0;fx.length=0;floaters.length=0;if(fabledEvent()){area=0;replay=true;endless=false;weather=2;units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),make(WENDIGO_ID,2,2,1,true)];applySynergies(units);return;}const run=realmActive(),enc=realmEncounter(),field=fieldEncounter();if(run){area=run.region;replay=true;endless=false;}else if(field){area=field.region;replay=true;endless=false;}if(enc)weather=enc.weather;else if(field)weather=field.weather;else if(rollWeather)weather=Math.floor(Math.random()*climates.length);let a=regions[area][1],k=(P.stage-1)%a.length,ids=Array.from({length:Math.min(cap(),a.length)},(_,j)=>a[(k+j)%a.length]);if(enc)ids=enc.ids.slice();else if(field)ids=field.ids.slice();else if(endless)ids=Array.from({length:Math.min(cap(),6)},(_,j)=>(P.depth*7+j*11)%BASE_COUNT);if(!enc&&boss())ids=[regions[area][2],...ids.filter(i=>i!==regions[area][2])].slice(0,cap());units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),...ids.map((i,k)=>make(i,1+Math.floor(k/3),1+(k%3)*2,1,boss()&&k===0))];applySynergies(units);if(enc&&run.boon)for(const u of units.filter(u=>!u.team))mana(u,12)}
@@ -7473,20 +7631,24 @@ function nearby(u,foes,range){return foes.filter(v=>v.hp>0&&dist(u,v)<=range).so
 function lowest(list){return [...list].filter(u=>u.hp>0).sort((a,b)=>a.hp/a.max-b.hp/b.max)}
 function free(p,mover=null){return fitsFootprint(mover||{},p.r,p.c,units.filter(v=>v.hp>0&&(v!==mover||!isFabled(mover?.i))))}
 function move(u,t){
- const start=u.r*7+u.c,others=units.filter(v=>v.hp>0&&v!==u),seen=new Uint8Array(cells.length),queue=[start],first=new Int16Array(cells.length);
- seen[start]=1;first[start]=-1;
+ const dest=approachPath(u,t)[0];if(!dest)return false;
+ stepVisual(u,dest.r,dest.c);return true;
+}
+function approachPath(u,t,roster=units){
+ const start=u.r*7+u.c,others=roster.filter(v=>v.hp>0&&v!==u),seen=new Uint8Array(cells.length),queue=[start],parent=new Int16Array(cells.length);
+ seen[start]=1;parent[start]=-1;
  for(let head=0;head<queue.length;head++){const idx=queue[head],p=cells[idx];
-  if(idx!==start&&dist({...p,i:u.i},t)<=D[u.i].range){const dest=cells[first[idx]];stepVisual(u,dest.r,dest.c);return true}
-  for(const n of cellNeighbors[idx])if(!seen[n]&&fitsFootprint(u,cells[n].r,cells[n].c,others)){seen[n]=1;first[n]=idx===start?n:first[idx];queue.push(n)}
+  if(idx!==start&&dist({...p,i:u.i},t)<=D[u.i].range){const path=[];for(let n=idx;n!==start;n=parent[n])path.push(cells[n]);return path.reverse()}
+  for(const n of cellNeighbors[idx])if(!seen[n]&&fitsFootprint(u,cells[n].r,cells[n].c,others)){seen[n]=1;parent[n]=idx;queue.push(n)}
  }
- return false;
+ return [];
 }
 
 function castAbility(u,foes,allies){
  const parents=D[u.i].parents;let id=parents?parents[u.casts%2]:u.i;let def=signatures[id],targets=nearby(u,foes,def[2]);if(parents&&def[3]!=='support'&&!targets.length){const alt=parents[1-u.casts%2],next=signatures[alt],near=nearby(u,foes,next[2]);if(next[3]==='support'||near.length){id=alt;def=next;targets=near}}const t=targets[0],weak=lowest(allies),n=effectiveAttack(u)*u.abilityPower;
  if(def[3]!=='support'&&!t)return false;
  const hit=(v,m,type=def[3],opts={})=>hurt(v,n*m,false,u,type,opts), st=(v,k,d,p=1)=>condition(v,k,d,p,u), dot=(v,k,d,p)=>st(v,k,d,n*p), sh=(v,p)=>shield(v,p,u);
- const recipients=spellRecipients(id,u,targets,weak);u.energy=0;u.casts++;const action=actVisual(u,recipients[0]||u,'cast',id);queueSpell(id,u,recipients,action);battleSound(SPELL_VFX[id][3]);log(`${D[u.i].name} · ${def[0]}`);
+ const recipients=spellRecipients(id,u,targets,weak);combatTargets.set(u,recipients[0]||u);u.energy=0;u.casts++;const action=actVisual(u,recipients[0]||u,'cast',id);queueSpell(id,u,recipients,action);battleSound(SPELL_VFX[id][3]);log(`${D[u.i].name} · ${def[0]}`);
  switch(id){
  case 0: targets.forEach(v=>{hit(v,2);st(v,'freeze',1)});break;
  case 1: hit(t,1.6);st(t,'mark',3,.25);st(u,'dodge',3,15);break;
@@ -7530,14 +7692,14 @@ function tick(){if(phase!=='fight')return;round++;const at=performance.now(),int
  for(let n=0;n<order.length;n++){const u=order[n];if(!u.hp||status(u,'freeze'))continue;
   u.tempo=Math.min(2,u.tempo+effectiveSpeed(u));const steps=Math.floor(u.tempo),delay=interval*.12*n/Math.max(1,order.length-1),duration=interval*(steps>1?.39:.79);let step=0;
   while(u.tempo>=1&&u.hp){u.tempo-=1;visualAt=at+delay+step++*duration;visualDuration=duration;visualImpactAt=null;
-   const foes=units.filter(v=>v.hp>0&&v.team!==u.team).sort((a,b)=>dist(u,a)-dist(u,b)),allies=units.filter(v=>v.hp>0&&v.team===u.team);if(!foes.length)break;let t=foes.find(v=>status(v,'taunt')&&dist(u,v)<=2)||foes[0];if(u.energy>=100&&castAbility(u,foes,allies))continue;
+   const foes=units.filter(v=>v.hp>0&&v.team!==u.team).sort((a,b)=>dist(u,a)-dist(u,b)),allies=units.filter(v=>v.hp>0&&v.team===u.team);if(!foes.length)break;let t=openingTarget(u,foes);combatTargets.set(u,t);if(u.energy>=100&&castAbility(u,foes,allies))continue;
    if(dist(u,t)<=D[u.i].range){actVisual(u,t,'attack');const type=['Mystic','Hexer','Harbinger'].includes(D[u.i].role)?'magic':'physical',dealt=hurt(t,effectiveAttack(u)*(1+(relicEffect(u,'basicPower')?.amount||0)),true,u,type);mana(u,24+(relicEffect(u,'attackMana')?.amount||0));if(u.lifesteal)heal(u,dealt*u.lifesteal)}else move(u,t);
   }
  }
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
 }
 
-function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length||P.team.some(f=>!deployable(P.owned[f.i])))return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!replay&&!endless&&!realmActive()&&!fieldEncounter()&&!fabledEvent())markCampaignStarted();if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();if(huntWide)view.scrollTop=0;else $('hunt-field')?.scrollIntoView?.({block:'start'})}
+function start(){if($('board')?.huntLoad)return;if(P.pending||phase==='fight'||!P.team.length||P.team.some(f=>!deployable(P.owned[f.i])))return;if(phase==='loss'){reset();return}if(fabledEvent()?.intro)return;if(!validFormation()){formationReject('Check formation capacity and occupied hexes before beginning.');return}if(!replay&&!endless&&!realmActive()&&!fieldEncounter()&&!fabledEvent())markCampaignStarted();if(!fabledEvent()&&!ACTOR_PREVIEW&&maybeStartFabled())return;actorPreviewActive=false;delete P.defeatReport;stopCreatureCry();unlockBattleSound();inspected=focusUnit();phase='fight';round=0;logs=[];for(const u of units)u.tempo=0.5;timer=setInterval(tick,650/speed);render();if(huntWide)view.scrollTop=0;else $('hunt-field')?.scrollIntoView?.({block:'start'})}
 function retimeVisuals(previous,next){const now=performance.now(),ratio=previous/next;for(const u of units){for(const list of [u.visualMoves,u.visualActions,u.visualHits,u.visualHealth])if(list)for(const e of list){e.at=now+(e.at-now)*ratio;e.duration*=ratio}if(u.visualDeathAt!=null)u.visualDeathAt=now+(u.visualDeathAt-now)*ratio;if(u.visualDeathDuration!=null)u.visualDeathDuration*=ratio;for(const turn of u.visualTurns||[])turn.at=now+(turn.at-now)*ratio;for(const v of Object.values(u.conditions))if(v.visibleAt>now)v.visibleAt=now+(v.visibleAt-now)*ratio}stopBattleSounds();for(const e of [...fx,...floaters]){e.at=now+(e.at-now)*ratio;e.duration*=ratio}}
 function faster(){
  const previous=speed;speed=speed%3+1;
@@ -7604,6 +7766,7 @@ function showBattleResult(){
 
 function updateCombatHud(){
  if(tab!=='Hunt')return;
+ updateInspection();
  const readout=$('hunt-readout');
  if(readout){
   const html=huntReadout();
@@ -7621,7 +7784,7 @@ function updateCombatHud(){
  const unitText=u=>u.hp>0?`Mana ${Math.floor(u.energy)}/100${u.shield>0?' · Shield '+Math.ceil(u.shield):''}`:`${Math.round(u.damageDone)} DMG · ${u.casts} casts`;
  const hpWidth=u=>100*clamp(u.hp/u.max,0,1)+'%';
  if(el._units!==units||!el.querySelectorAll){
-  el.innerHTML=[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>`<div class="combat-unit ${u.hp<=0?'defeated':''}"><div class="combat-unit-top"><b>${D[u.i].name} ${isFabled(u.i)?'':`<span class="form-tier tier-${formIndex(u)}" aria-label="Evolution tier ${evolutionRoman(u)}">${evolutionRoman(u)}</span>`}${isRareVariant(u)?` <span class="combat-variant" style="--variant-color:${variantAccent(u)}">✦ ${variantLabel(u)}</span>`:''}</b><span class="combat-hp">${hpText(u)}</span></div>${relicDef(u.e)?`<button class="combat-relic-btn" style="--relic-rarity:${relicRarity(u.e).color}" aria-label="Inspect ${relicDef(u.e).name} on ${D[u.i].name}" onclick="inspectBattleRelic(${units.indexOf(u)})">${relicIcon(u.e)}<span>${relicDef(u.e).name}</span></button>`:''}<div class="battle-bars"><i style="width:${hpWidth(u)}"></i></div><div class="battle-bars mana"><i style="width:${u.energy}%"></i></div><small>${unitText(u)}</small><div class="status-chips">${statusHtml(u)}</div></div>`).join('')}</div>`).join('');
+  el.innerHTML=[0,1].map(side=>`<div class="combat-side"><h4>${side?'Wild creatures':'Your formation'}</h4>${units.filter(u=>u.team===side).map(u=>`<div class="combat-unit ${u.hp<=0?'defeated':''}"><div class="combat-unit-top"><b><button class="unit-name" onclick="inspectUnit(${units.indexOf(u)});$('unit-inspection').scrollIntoView({block:'nearest'})">${D[u.i].name}</button> ${isFabled(u.i)?'':`<span class="form-tier tier-${formIndex(u)}" aria-label="Evolution tier ${evolutionRoman(u)}">${evolutionRoman(u)}</span>`}${isRareVariant(u)?` <span class="combat-variant" style="--variant-color:${variantAccent(u)}">✦ ${variantLabel(u)}</span>`:''}</b><span class="combat-hp">${hpText(u)}</span></div>${relicDef(u.e)?`<button class="combat-relic-btn" style="--relic-rarity:${relicRarity(u.e).color}" aria-label="Inspect ${relicDef(u.e).name} on ${D[u.i].name}" onclick="inspectBattleRelic(${units.indexOf(u)})">${relicIcon(u.e)}<span>${relicDef(u.e).name}</span></button>`:''}<div class="battle-bars"><i style="width:${hpWidth(u)}"></i></div><div class="battle-bars mana"><i style="width:${u.energy}%"></i></div><small>${unitText(u)}</small><div class="status-chips">${statusHtml(u)}</div></div>`).join('')}</div>`).join('');
   el._units=units;el._refs=el.querySelectorAll?[...el.querySelectorAll('.combat-unit')].map(node=>({node,hp:node.querySelector('.combat-hp'),bar:node.querySelector('.battle-bars i'),mana:node.querySelector('.mana i'),text:node.querySelector('small'),status:node.querySelector('.status-chips'),lastStatus:null})):null;
  }
  if(el._refs)group.forEach((u,i)=>{const ref=el._refs[i];if(!ref)return;ref.node.classList.toggle('defeated',u.hp<=0);const hp=hpText(u),info=unitText(u),width=hpWidth(u),mana=u.energy+'%',status=statusHtml(u);if(ref.hp.textContent!==hp)ref.hp.textContent=hp;if(ref.text.textContent!==info)ref.text.textContent=info;if(ref.bar.style.width!==width)ref.bar.style.width=width;if(ref.mana.style.width!==mana)ref.mana.style.width=mana;if(ref.lastStatus!==status){ref.status.innerHTML=status;ref.lastStatus=status}});
@@ -7680,6 +7843,7 @@ function retryHuntArt(board){
  render();
 }
 function prepareHunt(){
+ huntSizeObserver?.disconnect();if($('board'))huntSizeObserver?.observe($('board'));
  const board=$('board'),begin=$('begin-hunt');
  if(!board?.parentElement||phase!=='prep'){
   readyBattleArena();units.forEach(u=>sprite(u.i,formIndex(u)));units.forEach(preloadActor);restartMotion();return;
@@ -7868,6 +8032,7 @@ function huntBattlefield(){
  <button type="button" id="battle-speed" title="Change battle speed" onclick="faster()">${speed}×</button>
  ${prep?`<button type="button" id="begin-hunt" class="primary" onclick="start()" ${P.team.length?'':'disabled'}>Begin hunt</button>`:''}</div></div>
  ${prep?formationStatus():''}
+ <section id="unit-inspection" hidden><button aria-label="Close inspection" onclick="inspectUnit(-1)">×</button><div id="inspection-body"></div></section>
  ${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}
  ${ACTOR_PREVIEW&&prep?'<div id="actor-lab-container">'+actorDemoControls()+'</div>':''}
  <div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>

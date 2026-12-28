@@ -11,7 +11,7 @@
   <link rel="preload" as="image" href="assets/brand/pixel-emblem.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/brand/tome-pages.webp">
   <script defer src="section-books.js?v=055book"></script>
-  <script defer src="game.js?v=105hunt"></script>
+  <script defer src="game.js?v=106tactics"></script>
   <script id="style-sources" type="application/json">[
   "ui.css?v=055shards",
   "emblem.css?v=058yards",
@@ -168,6 +168,21 @@
       #hunt-field .formation-instructions{min-height:32px;padding-block:3px}
       #hunt-readout{padding:3px 6px}
     }
+  
+    #hunt-field .lineup-tools{display:flex;gap:8px;align-items:flex-start;margin:6px 0;flex-wrap:wrap}
+    .lineup-tools details{flex:1;min-width:95px}
+    .lineup-tools summary{padding:9px;color:#ffdc9d;cursor:pointer}
+    .lineup-tools:has(details[open]) details{flex-basis:100%}
+    #preset-rows>div{display:flex;align-items:center;gap:5px;padding:5px 0;border-top:1px solid #ae844852}
+    #preset-rows span{flex:1;font-size:12px;overflow-wrap:anywhere}
+    #hunt-field .formation-pick{cursor:grab;user-select:none;-webkit-touch-callout:none}
+    #hunt-field .formation-portrait{touch-action:none}
+    #hunt-field .formation-pick.dragging{cursor:grabbing;opacity:.6}
+    #unit-inspection{padding:9px 12px;background:linear-gradient(120deg,#241931,#101323);border:1px solid #be9756;border-radius:10px;color:#f0e8dd;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+    #unit-inspection button{float:right;padding:4px 10px;font-size:19px}
+    #unit-inspection :is(strong,b){color:#ffdc99}
+    #unit-inspection small{color:#91dbed}
+    #hunt-field .unit-name{font:inherit;color:#ffdfab;background:none;border:0;padding:0;min-height:0;box-shadow:none;text-decoration:underline dotted;text-underline-offset:3px}
   </style>
   <main inert>
     <header class="masthead">

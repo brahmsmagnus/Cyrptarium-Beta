@@ -89,3 +89,45 @@ console.log('PASS: 28 asset mappings, legacy save exact roundtrip, collection/an
  assert(panes[0].hidden&&!panes[1].hidden);
  console.log('PASS: Hunt weather, grid persistence, live health, tabs, speed, fullscreen state and formation preservation');
 }
+
+if(require.main===module){
+ const {run,elements,saved}=session(null,true);
+ run("go('Hunt');selectUnit(0);draw()");
+ assert.match(elements['inspection-body'].innerHTML,/Earthshaker/);
+ assert(run('placementHints.every(p=>p.r>=4&&!stationCell(p))'));
+ assert(run('previewFor(focusUnit()).path.length>0'));
+ const original=run('JSON.stringify(P.team)');
+ run('saveLineup(0);autoArrange();saveLineup(1)');
+ assert(run('validFormation()&&formationMember(1).r>formationMember(0).r'));
+ assert.notEqual(run('JSON.stringify(P.team)'),original);
+ run('loadLineup(0)');
+ assert.equal(run('JSON.stringify(P.team)'),original);
+ const reload=session(JSON.parse(saved.get('cryptarium-beta-standalone')));
+ assert.equal(reload.run('JSON.stringify(P.formations[0])'),original);
+ run("P.owned[0].duty='training';loadLineup(1);delete P.owned[0].duty");
+ assert.equal(run('JSON.stringify(P.team)'),original);
+ run("removeDeployed(0);draw()");
+ const drop=run('cells[37]');
+ const event={pointerId:2,isPrimary:true,button:0,pointerType:'mouse',currentTarget:{classList:{add(){},remove(){}}},clientX:0,clientY:0};
+ run('e=>beginPick(e,0)')(event);
+ event.clientX=drop.x*390/550;event.clientY=drop.y*309/435;
+ run('e=>movePick(e)')(event);
+ assert(run('dragPick.preview.i===0&&dragPick.preview.r===5'));
+ run('draw()');
+ run('e=>endPick(e)')({...event,type:'pointerup'});
+ assert(run('validFormation()&&formationMember(0).r===5&&formationMember(0).c===2'));
+ run("saveLineup(2);draw();inspectUnit(units.findIndex(u=>u.team))");
+ assert.match(elements['inspection-body'].innerHTML,/Wild ·/);
+ run("phase='fight';condition(inspected,'freeze',2);inspected.hp-=5;updateCombatHud();draw()");
+ assert.match(elements['inspection-body'].innerHTML,/Effects/);
+ assert.doesNotMatch(elements['inspection-body'].innerHTML,/NaN|undefined/);
+ for(const [width,dpr,pixels] of [[390,3,1170],[1180,2,2360],[1920,1,2880],[3500,2,4096],[320,2,640]]){
+  elements.board.getBoundingClientRect=()=>({width,height:width*435/550});
+  run('window.devicePixelRatio='+dpr+';frameQuality.scale=.70;resizeHunt();draw()');
+  for(const canvas of [elements.board,elements.terrain]){
+   assert.equal(canvas.width,pixels);
+   assert.equal(canvas.height,Math.round(pixels*435/550));
+  }
+ }
+ console.log('PASS: formation presets, unavailable allies, drag preview and drop, inspection, resizing and DPR');
+}
