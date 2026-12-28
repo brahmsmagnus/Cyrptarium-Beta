@@ -181,3 +181,40 @@ if(require.main===module){
  assert(run("!command.armed&&!command.charge&&!command.pulse&&!units.some(u=>u.interruptPending)"));
  console.log('PASS: Keeper loadout, charge, targeting, cancellation, all five effects, interrupts and resets');
 }
+
+if(require.main===module){
+ const {run,elements}=session(null,true);
+ run("go('Hunt')");
+ for(let biome=0;biome<6;biome++){
+  const seen=new Set();
+  for(let win=0;win<7;win++){
+   run('area='+biome+';P.wins='+win+';setup(false)');
+   assert(run('groundSites.length===6&&new Set(groundSites.map(s=>s.p)).size===6'));
+   assert(run('groundSites.every(({p,id})=>!stationCell(p)&&groundAt(p)===id&&groundAt({r:7-p.r,c:6-p.c})===id)'));
+   seen.add(run('JSON.stringify(groundByCell)'));
+  }
+  assert.equal(seen.size,7);
+ }
+ run("P.wins=0;area=0;setup(false);hunt();draw();highlightSite('ridge')");
+ assert.match(elements['site-tip'].textContent,/High Ground/);
+ const layout=run('JSON.stringify(groundByCell)');
+ run("autoArrange();draw();setHuntWide(true);draw();setHuntWide(false)");
+ assert.equal(run('JSON.stringify(groundByCell)'),layout);
+ assert(run("validFormation()&&groundAt(formationMember(1))==='ridge'"));
+ run('selectUnit(1)');
+ assert.match(elements['inspection-body'].innerHTML,/High Ground/);
+ assert(run("terrainDamage(focusUnit(),true)===1.1&&terrainDamage(focusUnit(),false)===1"));
+ run("const ranger=focusUnit(),siteTest=(id)=>{groundByCell=[];groundByCell[ranger.r*7+ranger.c]=id}");
+ assert(run("groundAt({i:WENDIGO_ID,r:ranger.r,c:ranger.c-1})==='ridge'"));
+ assert(run("siteTest('ruins');terrainDefense(ranger,100)===100*1.1"));
+ assert(run("siteTest('pool');ranger.energy=95;beginRound(ranger);ranger.energy===100"));
+ assert(run("siteTest('spring');ranger.hp=ranger.max*.5;terrainRound(ranger);Math.abs(ranger.hp/ranger.max-.54)<.0001"));
+ assert(run("condition(ranger,'healblock',2);const hpNow=ranger.hp;terrainRound(ranger);ranger.hp===hpNow"));
+ assert(run("siteTest('blight');ranger.hp=2;terrainRound(ranger);ranger.hp===1&&terrainDamage(ranger,false)===1.15"));
+ assert(run("ranger.r--;!groundAt(ranger)&&terrainDamage(ranger,true)===1"));
+ run("phase='fight';const a=units[0],b=units[1],v=units.find(u=>u.team);Object.assign(v,{r:3,c:2});Object.assign(a,{r:4,c:2});Object.assign(b,{r:5,c:2});groundByCell=[];groundByCell[30]='grass'");
+ assert(run('openingTarget(v,[a,b])===b'));
+ assert(run("condition(a,'taunt',2);openingTarget(v,[a,b])===a"));
+ assert(run("v.team=0;a.team=b.team=1;delete a.conditions.taunt;command.focus=a;command.until=round+3;openingTarget(v,[a,b])===a"));
+ console.log('PASS: 42 mirrored terrain layouts, formation stability, two-hex coverage and six terrain effects');
+}
