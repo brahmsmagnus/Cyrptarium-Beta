@@ -6173,7 +6173,7 @@ function eventLabel(){
 }
 function forecastPanel(){
  const {config}=encounterEvent;
- return `<details id="event-forecast" style="--event:${config.color}"><summary><strong>${config.name}</strong><span id="event-time" role="status">${eventLabel()}</span></summary><div>${config.info} Both teams are affected. Repeats every ${EVENT_PERIOD} rounds.</div></details>`;
+ return `<details id="event-forecast" style="--event:${config.color}"><summary><span class="event-sigil" style="background-position:-480px -${40*area}px" aria-hidden="true"></span><strong>${config.name}</strong><span id="event-time" role="status">${eventLabel()}</span></summary><div>${config.info} Both teams are affected. Repeats every ${EVENT_PERIOD} rounds.</div></details>`;
 }
 function updateForecast(){
  const box=$('event-forecast'),label=$('event-time');if(!box||!label)return;
@@ -6181,94 +6181,110 @@ function updateForecast(){
  const text=eventLabel();if(label.textContent!==text)label.textContent=text;
  box.setAttribute?.('data-state',encounterEvent.active?'active':encounterEvent.warning?'warning':'idle');
 }
+// Six active rows, followed by six matching warnings. Every 80px cell has
+// transparent gutters and a ground contact at (40,56).
+let eventAtlas;
+function huntEventArt(){
+ if(!eventAtlas){
+  eventAtlas=new Image();eventAtlas.decoding='async';
+  eventAtlas.onload=()=>requestBattleDraw();
+  eventAtlas.src=pixelArtUrl('assets/arena-props/hunt-events.png');
+ }
+ return eventAtlas;
+}
+function eventFrame(e,index,now,moving){
+ if(!moving)return 12;
+ if(e.warning)return Math.floor(now/95)%24;
+ // A turn may be re-timed mid-animation. Use the combat clock for strikes
+ // and emergence, leaving ambient water, spirits and sparks free to loop.
+ const phaseInRound=clamp((now-e.at)*speed/650,0,1);
+ if(area===1)return (Math.floor(now/62)+index*7)%24;
+ if(area===3)return (Math.floor(now/72)+index*12)%24;
+ const progress=(e.offset+phaseInRound)/e.config.duration;
+ // Keep the opening and collapse aligned, stagger the rotating shards in between.
+ const drift=area===2?Math.sin(Math.PI*progress)*((index*5)%7-3):0;
+ return Math.min(23,Math.max(0,Math.floor(24*progress+drift)));
+}
 function drawHuntEvent(c,now){
  const e=encounterEvent;
  if(!e||(!e.active&&!e.warning)||!['prep','fight'].includes(phase))return;
- const moving=!motionReduced(),t=moving?now/1000:0,color=e.config.color;
- const progress=moving?clamp((now-e.at)*speed/500,0,1):.55;
- const ink='#120e20';
- function line(tint,width,...coords){
-  c.beginPath();c.moveTo(coords[0],coords[1]);
-  for(let i=2;i<coords.length;i+=2)c.lineTo(coords[i],coords[i+1]);
-  c.strokeStyle=tint;c.lineWidth=width;c.stroke();
- }
- function oval(x,y,w,h,tint){
-  c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=tint;c.fill();
- }
- function hex(w,h,tint,width){
-  line(tint,width,-w,0,-w/2,-h,w/2,-h,w,0,w/2,h,-w/2,h,-w,0);
- }
- c.save();c.lineJoin='round';c.lineCap='round';
+ const moving=!motionReduced(),color=e.config.color,art=huntEventArt();
+ const loaded=art.complete&&art.naturalWidth===1920&&art.naturalHeight===960;
+ const beat=moving?Math.floor(now/105):0;
+ const frac=moving?clamp((now-e.at)*speed/650,0,1):.5;
+ c.save();c.imageSmoothingEnabled=false;
+ // Broken inlays mark the aura boundary without masking permanent terrain.
  if(area===3||area===4){
-  for(const p of playableCells)if(eventTouches(p,area===3?1:2)){
-   c.save();c.translate(p.x,p.y);const k=depthScale(p.y);c.scale(k,k);
-   hex(28,16,color+'88',1.4);c.restore();
+  const radius=area===3?1:2;
+  for(const p of playableCells){
+   if(!eventTouches(p,radius)||e.tiles.includes(p))continue;
+   const k=depthScale(p.y);
+   for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,x=Math.round(p.x+26*k*Math.cos(a)),y=Math.round(p.y+13*k*Math.sin(a));
+    c.fillStyle='#100e24aa';c.fillRect(x-1,y-1,4,4);
+    c.fillStyle=(i+beat+p.r)%6===0?'#fff9cd':color+'bd';c.fillRect(x,y,2,2);
+   }
   }
  }
- for(const p of e.tiles){
-  const k=depthScale(p.y),pulse=Math.sin(t*4+p.c);
-  c.save();c.translate(p.x,p.y);c.scale(k,k);
-  oval(0,0,26,13,ink+'ae');hex(29,16,ink,4);hex(29,16,color,2);
-  if(e.warning){
-   if(area===5){
-    const w=18+3*pulse;
-    line(color,3,-w,-9,w,9);line(color,3,-w,9,w,-9);
-    for(const d of [-1,1])line('#fff5ca',2,d*29,-5,d*23,0,d*29,5);
-   }else{
-    for(const d of [-1,1])line(color,2,d*20,0,d*12,0);
-    line(color,3,0,-7,0,1);oval(0,6,1.7,1.7,color);
+ for(let index=0;index<e.tiles.length;index++){
+  const p=e.tiles[index],k=depthScale(p.y),frame=eventFrame(e,index,now,moving);
+  c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(k,k);
+  if(loaded){
+   const row=area+(e.warning?6:0);
+   if(index%2&&area!==2)c.scale(-1,1);
+   if(moving&&e.active&&area===1&&Math.floor(index/2)===e.offset){
+    // Only the newly submerged pair swells. Existing waves keep their phase.
+    const rise=1-(1-Math.min(1,frac*3))**3;
+    c.scale(.78+.22*rise,.35+.65*rise);
    }
-  }else if(area===0){
-   for(let j=0;j<3;j++){
-    const y=j*6-5,tip=-12+2*pulse-j*2;
-    const branch=[-23,y+3,-15,y-3,-9,y-5,0,y,10,y-6,22,y];
-    line('#553c23',3,0,y,5,y-9,12,y-12);
-    line('#bbd363',1,0,y,5,y-9,12,y-12);
-    line(ink,6,...branch);line('#995c32',4,...branch);line('#efbf70',1,...branch);
-    line('#ae7848',3,j*9-10,y,j*9-15,tip);
-    oval(j*9-17,tip,4,2,'#79b344');oval(j*9-18,tip-1,2,1,color);
+   let dx=0,dy=0;
+   if(moving&&e.active&&area===3&&e.offset>0&&frac<.65){
+    // Leave a trail between successive spirit stops. The aura always marks
+    // the current tile, even during the arrival animation.
+    const prev=e.pattern[e.offset-1],from=cells[index?55-prev:prev];
+    const travel=Math.min(1,frac/.4),rest=(1-travel)**2;
+    dx=Math.round((from.x-p.x)*(index?-1:1)*rest/k);
+    dy=Math.round((from.y-p.y)*rest/k-8*Math.sin(Math.PI*travel));
+    for(let j=1;j<=8;j++){
+     const u=rest+(1-rest)*j/9,x=(from.x-p.x)*u*(index?-1:1)/k,y=(from.y-p.y)*u/k-12-Math.sin(u*Math.PI)*7;
+     c.globalAlpha=(1-frac/.65)*(1-u);c.fillStyle=j%2?color:'#f4ffff';
+     c.fillRect(Math.round(x),Math.round(y),3,3);
+    }
    }
-  }else if(area===1){
-   oval(0,0,27,14,'#286fb4ad');
-   for(let j=0;j<4;j++){
-    const y=j*6-9,x=Math.cos(t*3+j)*3;
-    line(j%2?color:'#579fde',2,x-18,y,x-11,y-2,x-4,y+1,x+6,y-2,x+17,y);
-    oval(x-10,y-2,3,1,'#e6ffff');
-   }
-  }else if(area===2){
-   oval(0,0,18,9,'#932868');oval(0,0,13,7,ink);
-   for(let j=0;j<4;j++){
-    const a=j*Math.PI/2+t*2,x=Math.cos(a),y=Math.sin(a);
-    line(color,2,x*24,y*12,x*14-y*6,y*8+x*4,x*5,y*3);
-   }
-   oval(0,0,3+pulse,3+pulse,'#fff0fe');
-  }else if(area===3){
-   const y=-9+3*pulse;
-   oval(0,y,14,13,'#63eccc44');oval(0,y,8,9,'#85faf0');
-   line(color,5,3,y+4,8,y+11,15,y+9);
-   oval(-2,y-2,6,6,'#ebfff9');
-   for(const d of [-1,1])oval(d*3-1,y,1,2,'#253a56');
-   for(let j=0;j<3;j++)oval(-12+j*11,y-9-4*Math.sin(t*3+j),1.4,1.4,'#fcffda');
-  }else if(area===4){
-   for(const d of [-1,1]){
-    line(color,2,d*13,0,d*20,-10,d*19,-18);
-    c.fillStyle='#887060';c.fillRect(d*10-4,-8,8,11);
-   }
-   for(const [w,y,h,paint] of [[36,2,5,'#71584d'],[28,-2,5,'#dfb472'],[16,-19,17,'#a17d5d'],[10,-17,13,'#48354a'],[22,-21,4,color]]){
-    c.fillStyle=paint;c.fillRect(-w/2,y,w,h);
-   }
-   for(const d of [-1,1])oval(d*3,-13,2,1.5,'#fff9ae');
-   oval(0,-24+pulse,3,3,color);
+   c.globalAlpha=1;
+   c.drawImage(art,80*frame,80*row,80,80,dx-40,dy-56,80,80);
   }else{
-   oval(0,0,25,11,'#431b55');
-   for(const d of [-1,1]){
-    const y=-10-24*Math.sin(progress*Math.PI),x=d*(10+4*pulse),arm=[d*14,4,d*18,y*.5,x,y,d*4,y+4];
-    line(ink,10,...arm);line('#853b81',8,...arm);line('#d078aa',3,...arm);
-    for(let j=0;j<4;j++)oval(d*13,y*j/5,2,1.5,'#ffada5');
-   }
-   oval(0,0,6,4,color);oval(0,0,2,4,ink);
+   // Warnings remain readable during a slow download or a failed decode.
+   c.fillStyle='#110d21';c.fillRect(-9,-11,18,20);c.fillStyle=color;
+   c.fillRect(-2,-8,4,9);c.fillRect(-2,4,4,3);
   }
   c.restore();
+ }
+ c.restore();
+}
+// Keep the side brackets visible even when a large creature fills its tile.
+function drawEventCues(c,now){
+ const e=encounterEvent;
+ if(!e||phase!=='fight'||!(e.warning||e.active))return;
+ const blink=motionReduced()?0:Math.round(1.5*Math.sin(now/155));
+ c.save();
+ for(const p of e.tiles){
+  const x=Math.round(p.x),y=Math.round(p.y),size=Math.round(26*depthScale(p.y));
+  for(const side of [-1,1]){
+   const dx=x+side*(size+(e.warning?blink:0));
+   c.fillStyle='#120f22';c.fillRect(dx-2,y-4,5,9);
+   c.fillStyle=e.config.color;c.fillRect(dx-1,y-3,3,7);
+   c.fillStyle='#fff3c5';c.fillRect(dx-1,y-1,3,3);
+  }
+  if(area===5&&e.warning){
+   const bx=x+(x>BOARD_W-40?-24:24),by=y-13;
+   c.fillStyle='#210e23';c.fillRect(bx-10,by-7,20,14);c.fillRect(bx-7,by-10,14,20);
+   c.fillStyle='#f76573';c.fillRect(bx-8,by-6,16,12);c.fillRect(bx-6,by-8,12,16);
+   c.fillStyle='#531631';c.fillRect(bx-6,by-6,12,12);
+   const digit=['','010110010010111','111001111100111','111001111001111'][e.start-round];
+   c.fillStyle='#fff5da';
+   for(let j=0;j<digit.length;j++)if(digit[j]==='1')c.fillRect(bx-3+2*(j%3),by-5+2*Math.floor(j/3),2,2);
+  }
  }
  c.restore();
 }
@@ -8149,17 +8165,7 @@ function draw(now=performance.now()){
     drawConditionAura(c,u,entry.marker,entry.layout,now,moving);
     c.restore();
   }
-  // Keep the countdown visible above large silhouettes without covering the HP gauges.
-  if(area===5&&encounterEvent.warning&&phase==='fight'){
-   c.save();c.textAlign='center';c.textBaseline='middle';c.font='bold 12px "Cryptarium Rune",system-ui';
-   for(const p of encounterEvent.tiles){
-    const x=p.x+(p.x>BOARD_W-40?-24:24),y=p.y-12;
-    c.beginPath();c.arc(x,y,9,0,Math.PI*2);c.fillStyle='#43122a';c.fill();
-    c.lineWidth=2;c.strokeStyle='#ff9e8b';c.stroke();c.fillStyle='#fff7d5';
-    c.fillText(String(encounterEvent.start-round),x,y);
-   }
-   c.restore();
-  }
+  drawEventCues(c,now);
   drawStationKeeper(c,now,moving);
   paintActorLab(now,moving);
   atmosphere(c,now,true);
@@ -8445,6 +8451,7 @@ function huntAssets(){
  const arena=readyBattleArena(),rare=!!fabledEvent();
  const terrain=rare?[arena]:[arenaImage(area),arenaPreviews.get(area)];
  const assets=new Set(terrain),required=[];
+ assets.add(huntEventArt());
  if(!rare)assets.add(propImage(area));
  for(const u of units){
   const m=formIndex(u),portrait=sprite(u.i,m);
@@ -8469,6 +8476,7 @@ function retryHuntArt(board){
  const stale=im=>im&&!decodedHuntArt.has(im);
  for(const key of Object.keys(portraits))if(stale(portraits[key]))delete portraits[key];
  for(const cache of [actorAtlases,propImages,relicImages])for(const [k,im] of cache)if(stale(im))cache.delete(k);
+ if(stale(eventAtlas))eventAtlas=null;
  if(stale(wendigoArenaImage))wendigoArenaImage=null;
  if(stale(arenaImages.get(area))||stale(arenaPreviews.get(area))){arenaImages.delete(area);arenaPreviews.delete(area)}
  render();
