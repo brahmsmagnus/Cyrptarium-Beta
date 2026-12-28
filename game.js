@@ -5977,12 +5977,20 @@ function autoArrange(){
  if(!order.length)return formationReject('Deploy creatures to arrange them.');
  for(const {i} of order){
   const rows=D[i].range<=1?[4,5,6,7]:D[i].range===2?[5,6,4,7]:[6,7,5,4];
-  const p=rows.flatMap(r=>[3,2,4,1,5,0,6].map(c=>({i,r,c}))).find(p=>fitsFootprint(p,p.r,p.c,list,4));
+  // Keep the front/back roles. Within a row prefer a useful site, avoiding HP costs.
+  const rank=p=>{
+   const id=groundAt(p);
+   if(id==='blight')return 1;
+   if(!id||id==='ridge'&&D[i].range<2)return 0;
+   return -1;
+  };
+  const p=rows.flatMap(r=>[3,2,4,1,5,0,6].map(c=>({i,r,c})).sort((a,b)=>rank(a)-rank(b)))
+   .find(p=>fitsFootprint(p,p.r,p.c,list,4));
   if(!p)return formationReject('No room to arrange this team.');
   list.push(p);
  }
  if(!validFormation(list))return formationReject('Check capacity and available creatures.');
- P.team=P.team.map(f=>list.find(p=>p.i===f.i));formationCommit('Arranged by attack range. Melee in front, longer reach behind.');
+ P.team=P.team.map(f=>list.find(p=>p.i===f.i));formationCommit('Arranged by range and terrain. Melee in front, longer reach behind.');
 }
 function beginPick(e,i){
  if(!formationEditable()||e.button!==0||!e.isPrimary||dragPick)return;
@@ -6010,6 +6018,7 @@ function movePick(e){
    d.preview=allies.find(v=>v.i===selected);
    d.roster=[...allies,...units.filter(v=>v.team)];
   }
+  showSiteTip(groundAt(d.preview)||highlightGround);
  }
  requestBattleDraw();
 }
@@ -6018,16 +6027,159 @@ function endPick(e){
  const d=dragPick;if(!d||e.pointerId!==d.id)return;
  if(e.type==='lostpointercapture'&&e.target!==d.source)return;
  dragPick=null;if(!d.active)return;
- d.source.classList.remove('dragging');
+ d.source.classList.remove('dragging');showSiteTip(highlightGround);
  if(!formationEditable()||tab!=='Hunt')return;
  const p=e.type==='pointerup'&&dragCell(e);
  if(p&&p.r>=4&&formationAt(p.r,p.c)?.i!==selected&&moveFormationTo(p.r,p.c))return;
  [selected,formationPicked,inspected]=d.previous;refreshFormation();
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(event,endPick);
+// One paired site on each of three rows. The odd-row grid rotates about its center.
+const groundTypes={
+ ridge:{name:'High Ground',color:'#ffd378',base:'#795431',info:'+10% basic attack damage for creatures with range 2 or higher.',icon:['0001000','0011100','0110110','1100011','0001000','0011100','0110110']},
+ grass:{name:'Tall Grass',color:'#aeec70',base:'#386032',info:'Enemies count this target as 2 hexes farther away for basic targeting. Taunts and Focus Fire take priority.',icon:['0000100','1001001','0101010','0111010','0011110','0011100','0011100']},
+ ruins:{name:'Ancient Ruins',color:'#ffcb95',base:'#705762',info:'+10% armor and magic resistance.',icon:['1111111','0111110','0101010','0101010','0101010','0111110','1111111']},
+ pool:{name:'Spirit Pool',color:'#95d5ff',base:'#294d91',info:'+8 mana at the start of each round.',icon:['0001000','0011100','0101010','1001001','0101010','0011100','0001000']},
+ blight:{name:'Corrupted Ground',color:'#ff8098',base:'#791e49',info:'+15% direct damage. Lose 3% of max HP each round, down to 1 HP.',icon:['0000110','0001100','0011000','0111110','0001100','0011000','0110000']},
+ spring:{name:'Healing Spring',color:'#77ffdb',base:'#136663',info:'Recover 4% of max HP each round. Healing penalties apply.',icon:['0011100','0011100','1111111','1111111','1111111','0011100','0011100']}
+};
+const biomeGround=[
+ ['grass','spring','ridge'],['ruins','spring','pool'],['blight','grass','ridge'],
+ ['spring','grass','pool'],['ruins','blight','ridge'],['blight','ruins','pool']
+];
+let groundSites=[],groundByCell=[],highlightGround=null,groundLayoutKey='';
+function layoutGround(){
+ groundByCell=[];groundSites=[];
+ // One win advances the layout even on replay. Retries and formation edits stay stable.
+ const shift=(area*2+(P.wins||0)*3+(P.stage||1)-1)%7;
+ const key=area+'-'+shift;
+ if(groundLayoutKey!==key)highlightGround=null;
+ groundLayoutKey=key;
+ biomeGround[area].forEach((id,n)=>{
+  const r=n+4,c=(shift+[3,0,5][n])%7;
+  for(const index of [7*r+c,7*(7-r)+6-c]){
+   groundByCell[index]=id;groundSites.push({p:cells[index],id});
+  }
+ });
+}
+function groundAt(u){
+ if(!u)return;
+ const i=u.r*7+u.c;
+ return groundByCell[i]||(isFabled(u.i)?groundByCell[i+1]:undefined);
+}
+function terrainDefense(u,stat){
+ const base=groundAt(u)==='ruins'?stat*1.1:stat;
+ return Math.max(0,base+value(u,'guard')-value(u,'shred')-value(u,'dread'));
+}
+function terrainDamage(u,basic){
+ const id=groundAt(u);
+ if(id==='blight')return 1.15;
+ return id==='ridge'&&basic&&D[u.i].range>=2?1.10:1;
+}
+function terrainRound(u){
+ if(!u.hp)return;
+ switch(groundAt(u)){
+  case 'pool':mana(u,8);break;
+  case 'spring':heal(u,u.max*.04,{healPower:1,healingDone:0});break;
+  case 'blight':{
+   const loss=Math.min(u.hp-1,u.max*.03);if(loss<=0)break;
+   const before=u.hp;u.hp-=loss;u.minLiving=Math.min(u.minLiving,u.hp/u.max);
+   visualHealthChange(u,before,u.hp);floater(u,'−'+Math.ceil(loss),groundTypes.blight.color);break;
+  }
+ }
+}
+function groundLegend(){
+ return '<div id="ground-legend" role="group" aria-label="Tactical terrain">'+biomeGround[area].map(id=>{
+  const g=groundTypes[id];
+  const glyph=g.icon.map((row,y)=>[...row].map((bit,x)=>bit==='1'?'M'+x+' '+y+'h1v1h-1z':'').join('')).join('');
+  return `<button id="site-${id}" aria-pressed="${highlightGround===id}" style="--site:${g.color}" onclick="highlightSite('${id}')" aria-controls="site-tip"><svg viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="${glyph}"/></svg>${g.name}</button>`;
+ }).join('')+'</div><div id="site-tip" role="status" hidden></div>';
+}
+function showSiteTip(id){
+ const el=$('site-tip');if(!el)return;
+ const g=groundTypes[id];el.hidden=!g;el.textContent=g?g.name+' · '+g.info:'';
+}
+function highlightSite(id){
+ highlightGround=id===highlightGround?null:id;
+ for(const key of biomeGround[area])$('site-'+key)?.setAttribute?.('aria-pressed',String(key===highlightGround));
+ showSiteTip(highlightGround);requestBattleDraw();
+}
+// Bake the terrain textures into the full-resolution arena. Only glints and selection move.
+function drawGroundSites(c){
+ for(const {p,id} of groundSites){
+  const g=groundTypes[id],scale=depthScale(p.y);
+  c.save();c.translate(p.x,p.y);c.scale(scale,scale);
+  function oval(x,y,w,h,color){
+   c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=color;c.fill();
+  }
+  function shape(color,...xy){
+   c.beginPath();c.moveTo(xy[0],xy[1]);for(let j=2;j<xy.length;j+=2)c.lineTo(xy[j],xy[j+1]);
+   c.closePath();c.fillStyle=color;c.fill();
+  }
+  oval(0,3,31,16,'#0b091c99');oval(0,1,29,15,'#171323');
+  oval(0,0,28,14,g.color);oval(0,0,27,13,g.base);
+  const water=id==='spring'||id==='pool';
+  if(water){
+   for(let j=0;j<4;j++)oval(-2,0,25-j*5,12-j*2,j%2?g.base:g.color+'66');
+   for(let j=0;j<11;j++){c.fillStyle=j%3?g.color:'#ecfdff';c.fillRect((j*17)%37-20,(j*7)%15-7,2+j%5,1)}
+  }
+  for(let j=0;j<16;j++){
+   const a=j*Math.PI/8,x=Math.cos(a)*24,y=Math.sin(a)*11;
+   if(id==='grass'){
+    for(let k=-1;k<=1;k++){
+     const h=6+(j*3+k+2)%7;
+     shape(k?j%2?'#6caa42':'#4e8e39':g.color,x-2,y,x+k*6-2,y-h,x+2,y);
+    }
+   }else if(id==='blight'){
+    shape('#351231',x-3,y,x*.5-4,y*.55,0,0,x*.5+1,y*.52,x+2,y);
+    shape(g.color,x,y,x*.5-1,y*.6,0,0,x*.5+1,y*.48);
+   }else{
+    const h=water?2:id==='ridge'?4+j%3:y<0&&j%2?11:3;
+    const w=water?2+j%2:4;
+    shape('#282032',x-w,y-h,x+w,y-h,x+w,y+2,x-w,y+2);
+    shape(j%2?'#946f58':'#635667',x-w,y-h,x,y-h,x,y+1,x-w,y+1);
+    if(id==='ridge')shape('#b38654',x-w,y-h,x+1,y-h-5,x+w,y-h);
+    else oval(x,y-h,w,1.6,j%3?'#bda88b':g.color);
+    c.fillStyle='#fff1c9';c.fillRect(x-w,y-h,2,1);
+   }
+  }
+  oval(0,-2,11,10,'#110e20df');c.fillStyle=g.color;
+  g.icon.forEach((row,y)=>{for(let x=0;x<7;x++)if(row[x]==='1')c.fillRect(x*2-7,y*2-9,2.1,2.1)});
+  c.restore();
+ }
+}
+function drawSiteLights(c,now){
+ const time=motionReduced()?0:now/1000;
+ const highlighted=groundAt(dragPick?.preview)||highlightGround;
+ c.save();
+ for(const {p,id} of groundSites){
+  const selected=id===highlighted;
+  const k=depthScale(p.y),color=groundTypes[id].color;
+  if(selected){
+   c.beginPath();c.ellipse(p.x,p.y,32*k,18*k,0,0,Math.PI*2);
+   c.lineWidth=5;c.strokeStyle='#130f24';c.stroke();c.lineWidth=3;c.strokeStyle=color;c.stroke();
+   for(const side of [-1,1]){
+    const x=p.x+side*(34+2*Math.cos(time*4))*k;
+    c.beginPath();c.moveTo(x,p.y);c.lineTo(x+side*7,p.y-5);c.lineTo(x+side*7,p.y+5);c.closePath();
+    c.lineWidth=1.5;c.strokeStyle='#130f24';c.stroke();c.fillStyle=color;c.fill();
+   }
+  }
+  for(let j=0;j<3;j++){
+   const t=(time*.55+j/3+p.x*.02)%1;
+   c.globalAlpha=Math.sin(t*Math.PI);c.fillStyle=color;
+   c.fillRect(p.x+(j-1)*19*k,p.y-(5+t*14)*k,2.5,2.5);
+  }
+  c.globalAlpha=1;
+ }
+ c.restore();
+}
+
+function basicPriority(u,v){
+ return dist(u,v)+(groundAt(v)==='grass'?2:0);
+}
 function openingTarget(u,foes){
  const priority=!u.team&&phase==='fight'&&command.until>=round&&foes.includes(command.focus)?command.focus:null;
- return foes.find(v=>status(v,'taunt')&&dist(u,v)<=2)||priority||foes[0];
+ return foes.find(v=>status(v,'taunt')&&dist(u,v)<=2)||priority||foes.reduce((best,v)=>!best||basicPriority(u,v)<basicPriority(u,best)?v:best,null);
 }
 function chooseStatusUnit(index){
  if(phase==='fight'&&command.armed){castCommand(units[index]);$('keeper-controls')?.scrollIntoView?.({block:'nearest'});return}
@@ -6049,11 +6201,12 @@ function updateInspection(){
  const effects=STATUS_ORDER.filter(k=>k==='shield'?u.shield>0:status(u,k)).map(k=>statusDisplay(k)+(k==='shield'?' '+Math.ceil(u.shield):''));
  if(keeperEffect(u))effects.push(keeperEffect(u));
  const t=u.hp>0&&(phase==='prep'?previewFor(u).target:combatTargets.get(u));
- const guard=value(u,'guard')-value(u,'shred')-value(u,'dread');
+ const site=u.hp>0&&groundTypes[groundAt(u)];
  const name=v=>safe(v.team?D[v.i].name:formationName(v.i));
  const html='<strong>'+(u.team?'Wild':'Ally')+' · '+name(u)+'</strong> · '+d.role+
-  '<div>'+Math.ceil(u.hp)+'/'+Math.ceil(u.max)+' HP · '+Math.floor(u.energy)+'/100 Mana · '+Math.round(effectiveAttack(u))+' ATK · '+Math.max(0,Math.round(u.armor+guard))+' DEF · '+Math.max(0,Math.round(u.resist+guard))+' RES</div>'+
+  '<div>'+Math.ceil(u.hp)+'/'+Math.ceil(u.max)+' HP · '+Math.floor(u.energy)+'/100 Mana · '+Math.round(effectiveAttack(u))+' ATK · '+Math.round(terrainDefense(u,u.armor))+' DEF · '+Math.round(terrainDefense(u,u.resist))+' RES</div>'+
   '<div>Range '+d.range+' · '+(phase==='prep'?'Likely target':'Target')+' '+(t?.hp?name(t):'—')+' · Relic '+(relicDef(u.e)?.name||'None')+'</div>'+
+  (site?'<div style="color:'+site.color+'">'+site.name+' · '+site.info+'</div>':'')+
   '<div><b>'+def[0]+'</b> '+def[1]+'</div>'+(effects.length?'<div>Effects · '+effects.join(' · ')+'</div>':'')+
   (phase==='prep'?'<small>Blue rings show reach · Gold dots show the opening route · Red marks the target</small>':'');
  const body=$('inspection-body');if(body._html!==html){body.innerHTML=html;body._html=html}
@@ -6165,7 +6318,8 @@ function moveFormationTo(r,c){
  const {list,message}=plan;
  if(teamSlots(list)>cap())return formationReject('Formation full. Bench a creature to free '+slotCost(selected)+' slot'+(slotCost(selected)>1?'s':'')+', or replace a deployed creature.');
  if(!validFormation(list))return formationReject('Not enough free adjacent hexes for that placement. Choose a clear space.');
- P.team=list;formationCommit(message);return true
+ const site=groundTypes[groundAt(list.find(f=>f.i===selected))];
+ P.team=list;formationCommit(message+(site?' '+site.name+' · '+site.info:''));return true
 }
 function formationTarget(x,y){
  const p=cellAt(x,y);
@@ -6193,6 +6347,10 @@ function place(e){
   castCommand(ring?.u||hit?.u);return;
  }
  const item=relicTargetAt(x,y,b.width,b.height);if(item){inspectBattleRelic(units.indexOf(item.u));return;}
+ const siteCell=cellAt(x,y),site=groundAt(siteCell);
+ if(site&&!formationPicked&&(!hit||Math.hypot(x-siteCell.x,y-siteCell.y)<13)&&!units.some(u=>u.hp>0&&occupies(u,siteCell.r,siteCell.c))){
+  highlightSite(site);return;
+ }
  const p=formationTarget(x,y);
  if(!formationEditable()||!p||p.r<4||hit?.u.team&&!formationPicked&&!formationAt(p.r,p.c)){
   if(hit)inspectUnit(units.indexOf(hit.u));
@@ -7515,7 +7673,7 @@ function drawFormationTargets(c){
   const k=depthScale(p.y);c.beginPath();c.ellipse(p.x,p.y+2,22*k,12*k,0,0,Math.PI*2);
   c.fillStyle=own?'#d4b66d55':occ?'#e5b57633':'#70d6a22a';c.fill();
   c.strokeStyle=own?'#ffe29a':occ?'#f2c37e':'#a5f3c0';c.lineWidth=own?2.6:1.6;c.stroke();
-  if(!occ){c.beginPath();c.moveTo(p.x-4,p.y+2);c.lineTo(p.x+4,p.y+2);c.moveTo(p.x,p.y-2);c.lineTo(p.x,p.y+6);c.stroke()}
+  if(!occ&&!groundAt(p)){c.beginPath();c.moveTo(p.x-4,p.y+2);c.lineTo(p.x+4,p.y+2);c.moveTo(p.x,p.y-2);c.lineTo(p.x,p.y+6);c.stroke()}
  }c.restore()
 }
 function unitShadow(c,u,x,y,k){
@@ -7535,12 +7693,12 @@ function boardPixels(cv){
 }
 function cachedGround(cv,now){
  const bg=$('terrain');if(!bg)return false;
- const [w,h]=boardPixels(cv),im=readyBattleArena(),stamp=[area,selectedStation(),!!fabledEvent(),weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
+ const [w,h]=boardPixels(cv),im=readyBattleArena(),stamp=[area,groundLayoutKey,selectedStation(),!!fabledEvent(),weather,phase==='prep',im.complete&&im.naturalWidth,w,h].join(':');
  // Track the actual source as well as its dimensions: a decoded HD image must
  // replace its lightweight preview even if the browser reports equal widths.
  if(bg===terrainCanvas&&im===terrainSource&&terrainStamp===stamp)return true;
  if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h}
- const c=bg.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);sceneGround(c,now);
+ const c=bg.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);sceneGround(c,now);drawGroundSites(c);
  terrainCanvas=bg;terrainSource=im;terrainStamp=stamp;return true;
 }
 function smoothGauge(u,now){
@@ -7649,9 +7807,9 @@ function draw(now=performance.now()){
   // Keep terrain and actors on the same pixel grid, even under load.
   const [w,h]=boardPixels(cv);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   const c=cv.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);c.clearRect(0,0,BOARD_W,BOARD_H);
-  if(!cachedGround(cv,now))sceneGround(c,now);
+  if(!cachedGround(cv,now)){sceneGround(c,now);drawGroundSites(c)}
   drawStationAnimation(c,now);
-  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';atmosphere(c,now);drawHuntBoundary(c,now);drawFormationTargets(c);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';atmosphere(c,now);drawHuntBoundary(c,now);drawFormationTargets(c);drawSiteLights(c,now);
   let moving=!motionReduced();
   if(moving)for(const f of fx)if(f.kind==='signature')drawSignatureFX(c,f,now,true);
   let active=units.filter(u=>u.hp>0||moving&&u.visualDeathAt!=null&&now<u.visualDeathAt+actorDeathSpan(u)).map(u=>({u,p:motionPoint(u,hasActorAnimation(u)&&!u.hp&&u.visualDeathAt!=null?Math.min(now,u.visualDeathAt):now),opacity:u.hp>0?1:actorDeathOpacity(u,now)})).sort((a,b)=>a.p.y-b.p.y);
@@ -7756,7 +7914,7 @@ function setup(rollWeather=true){
  inspected=null;projection=null;placementHints=null;
  keeperCheerAt=-Infinity;
  relocateStationOccupant();
- stopBattleSounds();fieldRelicTargets.length=0;fx.length=0;floaters.length=0;if(fabledEvent()){area=0;replay=true;endless=false;weather=2;units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),make(WENDIGO_ID,2,2,1,true)];applySynergies(units);return;}const run=realmActive(),enc=realmEncounter(),field=fieldEncounter();if(run){area=run.region;replay=true;endless=false;}else if(field){area=field.region;replay=true;endless=false;}if(enc)weather=enc.weather;else if(field)weather=field.weather;else if(rollWeather)weather=Math.floor(Math.random()*climates.length);let a=regions[area][1],k=(P.stage-1)%a.length,ids=Array.from({length:Math.min(cap(),a.length)},(_,j)=>a[(k+j)%a.length]);if(enc)ids=enc.ids.slice();else if(field)ids=field.ids.slice();else if(endless)ids=Array.from({length:Math.min(cap(),6)},(_,j)=>(P.depth*7+j*11)%BASE_COUNT);if(!enc&&boss())ids=[regions[area][2],...ids.filter(i=>i!==regions[area][2])].slice(0,cap());units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),...ids.map((i,k)=>make(i,1+Math.floor(k/3),1+(k%3)*2,1,boss()&&k===0))];applySynergies(units);if(enc&&run.boon)for(const u of units.filter(u=>!u.team))mana(u,12)}
+ stopBattleSounds();fieldRelicTargets.length=0;fx.length=0;floaters.length=0;if(fabledEvent()){area=0;replay=true;endless=false;weather=2;units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),make(WENDIGO_ID,2,2,1,true)];applySynergies(units);layoutGround();return;}const run=realmActive(),enc=realmEncounter(),field=fieldEncounter();if(run){area=run.region;replay=true;endless=false;}else if(field){area=field.region;replay=true;endless=false;}if(enc)weather=enc.weather;else if(field)weather=field.weather;else if(rollWeather)weather=Math.floor(Math.random()*climates.length);let a=regions[area][1],k=(P.stage-1)%a.length,ids=Array.from({length:Math.min(cap(),a.length)},(_,j)=>a[(k+j)%a.length]);if(enc)ids=enc.ids.slice();else if(field)ids=field.ids.slice();else if(endless)ids=Array.from({length:Math.min(cap(),6)},(_,j)=>(P.depth*7+j*11)%BASE_COUNT);if(!enc&&boss())ids=[regions[area][2],...ids.filter(i=>i!==regions[area][2])].slice(0,cap());units=[...P.team.map(f=>make(f.i,f.r,f.c,0,false)),...ids.map((i,k)=>make(i,1+Math.floor(k/3),1+(k%3)*2,1,boss()&&k===0))];applySynergies(units);layoutGround();if(enc&&run.boon)for(const u of units.filter(u=>!u.team))mana(u,12)}
 function status(u,key){const v=u.conditions[key];return v&&round<=v.until?v:null}
 function value(u,key){return status(u,key)?.val||0}
 function condition(u,key,duration,val=1,source=null){if(!u.hp)return;const old=status(u,key),extra=source?.hex&&['poison','burn','bleed','freeze','fear','curse','slow','mark','shred','healblock'].includes(key)?source.hex:0;let v=Math.max(val,old?.val||0);u.conditions[key]={until:Math.max(round+duration+extra,old?.until||0),val:v,applied:old?.applied??round,source:old&&old.val>val?old.source:source,visibleAt:old?.visibleAt??(visualImpactAt??visualTime())};if(!old)battleSound(key);if(['freeze','curse','fear','mark'].includes(key))u.bound=true}
@@ -7769,7 +7927,7 @@ function hurt(u,n,basic=false,source=null,type='physical',opts={}){
  if(!u.hp||n<=0)return 0;
  if(basic&&!opts.noDodge&&Math.random()*100<clamp(u.dodge+value(u,'dodge'),0,55)){battleSound('dodge');floater(u,'DODGE','#b9d7ea');const echo=relicEffect(u,'dodgeMana');if(echo&&!u.relicTriggered){u.relicTriggered=true;mana(u,echo.amount);relicProc(u,echo)}return 0}
  const stat=type==='magic'?u.resist:u.armor;
- const defense=Math.max(0,stat+value(u,'guard')-value(u,'shred')-value(u,'dread'));
+ const defense=terrainDefense(u,stat);
  let critical=opts.critical||basic&&source&&Math.random()*100<clamp(source.crit,0,65);
  let damage=n*(type==='true'?1:100/(100+defense))*(critical?1.5:1)*(1+value(u,'mark'));
  const beforeHP=u.hp,blocked=Math.min(u.shield,damage);u.shield-=blocked;damage-=blocked;
@@ -7808,7 +7966,7 @@ function castAbility(u,foes,allies){
   floater(u,'DISRUPTED','#deabff');battleSound('block');
   log(D[u.i].name+' · '+def[0]+' interrupted');return true;
  }
- const hit=(v,m,type=def[3],opts={})=>hurt(v,n*m,false,u,type,opts), st=(v,k,d,p=1)=>condition(v,k,d,p,u), dot=(v,k,d,p)=>st(v,k,d,n*p), sh=(v,p)=>shield(v,p,u);
+ const hit=(v,m,type=def[3],opts={})=>hurt(v,n*m*terrainDamage(u,false),false,u,type,opts), st=(v,k,d,p=1)=>condition(v,k,d,p,u), dot=(v,k,d,p)=>st(v,k,d,n*p), sh=(v,p)=>shield(v,p,u);
  const recipients=spellRecipients(id,u,targets,weak);combatTargets.set(u,recipients[0]||u);u.energy=0;u.casts++;const action=actVisual(u,recipients[0]||u,'cast',id);queueSpell(id,u,recipients,action);battleSound(SPELL_VFX[id][3]);log(`${D[u.i].name} · ${def[0]}`);
  switch(id){
  case 0: targets.forEach(v=>{hit(v,2);st(v,'freeze',1)});break;
@@ -7845,6 +8003,7 @@ function castAbility(u,foes,allies){
  return true;
 }
 function beginRound(u){if(!u.hp)return;visualImpactAt=null;if(round>u.shieldUntil)u.shield=0;for(const k of Object.keys(u.conditions)){const v=u.conditions[k];if(round>v.until){delete u.conditions[k];continue}if(u.hp&&['poison','burn','bleed'].includes(k)&&round>v.applied){battleSound(k);hurt(u,v.val,false,v.source,k==='bleed'?'physical':'magic')}}
+ terrainRound(u);
  const regen=relicEffect(u,'regen');if(u.hp&&regen)heal(u,u.max*regen.amount);if(u.hp)realmBossPulse(u);visualImpactAt=null;}
 function tick(){if(phase!=='fight')return;round++;
  command.charge=Math.min(100,command.charge+20);
@@ -7857,7 +8016,7 @@ function tick(){if(phase!=='fight')return;round++;
   u.tempo=Math.min(2,u.tempo+effectiveSpeed(u));const steps=Math.floor(u.tempo),delay=interval*.12*n/Math.max(1,order.length-1),duration=interval*(steps>1?.39:.79);let step=0;
   while(u.tempo>=1&&u.hp){u.tempo-=1;visualAt=at+delay+step++*duration;visualDuration=duration;visualImpactAt=null;
    const foes=units.filter(v=>v.hp>0&&v.team!==u.team).sort((a,b)=>dist(u,a)-dist(u,b)),allies=units.filter(v=>v.hp>0&&v.team===u.team);if(!foes.length)break;let t=openingTarget(u,foes);combatTargets.set(u,t);if(u.energy>=100&&castAbility(u,foes,allies))continue;
-   if(dist(u,t)<=D[u.i].range){actVisual(u,t,'attack');const type=['Mystic','Hexer','Harbinger'].includes(D[u.i].role)?'magic':'physical',dealt=hurt(t,effectiveAttack(u)*(1+(relicEffect(u,'basicPower')?.amount||0)),true,u,type);mana(u,24+(relicEffect(u,'attackMana')?.amount||0));if(u.lifesteal)heal(u,dealt*u.lifesteal)}else move(u,t);
+   if(dist(u,t)<=D[u.i].range){actVisual(u,t,'attack');const type=['Mystic','Hexer','Harbinger'].includes(D[u.i].role)?'magic':'physical',dealt=hurt(t,effectiveAttack(u)*terrainDamage(u,true)*(1+(relicEffect(u,'basicPower')?.amount||0)),true,u,type);mana(u,24+(relicEffect(u,'attackMana')?.amount||0));if(u.lifesteal)heal(u,dealt*u.lifesteal)}else move(u,t);
   }
  }
  visualAt=visualImpactAt=null;visualDuration=0;requestBattleDraw();updateCombatHud();let a=units.some(u=>!u.team&&u.hp),b=units.some(u=>u.team&&u.hp);if(!a||!b||round>=150)finish(a&&!b);
@@ -7944,7 +8103,7 @@ function updateCombatHud(){
  const el=$('combat-hud');if(!el)return;
  const group=[...units.filter(u=>u.team===0),...units.filter(u=>u.team===1)];
  const statuses=u=>STATUS_ORDER.filter(k=>k==='shield'?u.shield>0:status(u,k));
- const statusHtml=u=>u.hp>0?(keeperEffect(u)?'<span style="--status:'+keeperSkills[command.id].color+'">'+keeperEffect(u)+'</span>':'')+statuses(u).map(k=>`<span style="--status:${STATUS_COLOR(k)}" title="${statusDisplay(k)}">${statusGlyph(k)} ${statusDisplay(k)}${k==='dread'?' −'+value(u,k)+' DEF/RES':''}</span>`).join(''):'';
+ const statusHtml=u=>u.hp>0?(groundAt(u)?'<span style="--status:'+groundTypes[groundAt(u)].color+'">'+groundTypes[groundAt(u)].name+'</span>':'')+(keeperEffect(u)?'<span style="--status:'+keeperSkills[command.id].color+'">'+keeperEffect(u)+'</span>':'')+statuses(u).map(k=>`<span style="--status:${STATUS_COLOR(k)}" title="${statusDisplay(k)}">${statusGlyph(k)} ${statusDisplay(k)}${k==='dread'?' −'+value(u,k)+' DEF/RES':''}</span>`).join(''):'';
  const hpText=u=>u.hp>0?Math.ceil(u.hp)+'/'+Math.ceil(u.max)+' HP':'Defeated';
  const unitText=u=>u.hp>0?`Mana ${Math.floor(u.energy)}/100${u.shield>0?' · Shield '+Math.ceil(u.shield):''}`:`${Math.round(u.damageDone)} DMG · ${u.casts} casts`;
  const hpWidth=u=>100*clamp(u.hp/u.max,0,1)+'%';
@@ -8197,6 +8356,7 @@ function huntBattlefield(){
  <button type="button" id="battle-speed" title="Change battle speed" onclick="faster()">${speed}×</button>
  ${prep?`<button type="button" id="begin-hunt" class="primary" onclick="start()" ${P.team.length?'':'disabled'}>Begin hunt</button>`:''}</div></div>
  ${commandPanel(prep)}
+ ${groundLegend()}
  ${prep?formationStatus():''}
  <section id="unit-inspection" hidden><button aria-label="Close inspection" onclick="inspectUnit(-1)">×</button><div id="inspection-body"></div></section>
  ${units.some(u=>!u.team&&relicDef(u.e))?'<div class="relic-board-hint">Tap a relic icon to inspect its bonuses</div>':''}
@@ -8204,7 +8364,7 @@ function huntBattlefield(){
  <div id="reward"></div><p id="log" aria-live="polite">${logs.join(' · ')}</p>
  </div>${huntRail()}</div></section>`;
 }
-function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimation();view.innerHTML=(huntWide?huntToolbar():'')+fabledIntroPanel();$('fabled-enter')?.focus?.({preventScroll:true});typeFabledIntro();return}stopFabledIntro();if(!formationEditable()){formationPicked=false;formationMessage=''}if(!fabledEvent()&&realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=huntToolbar()+realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=huntToolbar()+huntCapturePanel(P.pending);view.scrollTop=0;if(P.pending.result&&!huntWide)window.scrollTo?.({top:0,behavior:'instant'});stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=huntToolbar()+defeatPanel(P.defeatReport);view.scrollTop=0;stopAnimation();return;}view.innerHTML=huntBattlefield();prepareHunt();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
+function hunt(){if(fabledEvent()?.intro&&!P.pending&&phase!=='loss'){stopAnimation();view.innerHTML=(huntWide?huntToolbar():'')+fabledIntroPanel();$('fabled-enter')?.focus?.({preventScroll:true});typeFabledIntro();return}stopFabledIntro();if(!formationEditable()){formationPicked=false;formationMessage=''}if(!fabledEvent()&&realmActive()&&!realmEncounter()&&!P.pending){view.innerHTML=huntToolbar()+realmRoutePanel();stopAnimation();return}let shown=P.owned[selected]?selected:+Object.keys(P.owned)[0];if(Number.isInteger(shown))selected=shown;if(P.pending){view.innerHTML=huntToolbar()+huntCapturePanel(P.pending);view.scrollTop=0;if(P.pending.result&&!huntWide)window.scrollTo?.({top:0,behavior:'instant'});stopAnimation();capture();return;}if(phase==='loss'){view.innerHTML=huntToolbar()+defeatPanel(P.defeatReport);view.scrollTop=0;stopAnimation();return;}view.innerHTML=huntBattlefield();showSiteTip(highlightGround);prepareHunt();$('board').onclick=place;updateCombatHud();if(P.pending)capture()}
 function captureOdds(i,trapId=seal){const p=P.pending,w=p?.capture?.[i]?.weakness||0,c=p?.capture?.[i]?.condition||0,trap=TRAPS.find(t=>t.id===trapId)||TRAPS[0],base=odds[D[i].rarity],mastery=fieldCaptureBonus(i,p),extra=trap.guaranteed?Math.max(0,100-base-w-c-mastery):trap.bonus(i,w);return {base,w,c,extra,mastery,chance:trap.guaranteed?100:Math.min(95,base+w+c+mastery+extra),trap}}
 let captureFxFresh=false;
 function captureRitual(p){
