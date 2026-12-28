@@ -218,3 +218,51 @@ if(require.main===module){
  assert(run("v.team=0;a.team=b.team=1;delete a.conditions.taunt;command.focus=a;command.until=round+3;openingTarget(v,[a,b])===a"));
  console.log('PASS: 42 mirrored terrain layouts, formation stability, two-hex coverage and six terrain effects');
 }
+
+if(require.main===module){
+ const {run,elements}=session(null,true);
+ run("go('Hunt');const stageEvent=i=>{phase='prep';area=i;round=0;setup(false);hunt();phase='fight'};const advanceEvent=n=>{round=n;beginHuntEvent(performance.now());updateCombatHud()}");
+ for(let i=0;i<6;i++){
+  run('stageEvent('+i+')');
+  assert(elements.view.innerHTML.includes(run('huntEvents[area].name')));
+  for(let w=0;w<7;w++){
+   run('P.wins='+w+';setup(false)');
+   for(let t=1;t<=8;t++){
+    run('updateEventTiles('+t+')');
+    assert(run("encounterEvent.tiles.every(p=>!stationCell(p)&&!groundAt(p)&&encounterEvent.tiles.includes(cells[55-p.r*7-p.c]))"));
+    if(i===3&&t===3)assert(run('encounterEvent.pattern.slice(1).every((p,n)=>hexDist(cells[p],cells[encounterEvent.pattern[n]])===1)'));
+   }
+  }
+ }
+ run("P.wins=0;stageEvent(0);advanceEvent(1);const root=encounterEvent.tiles[0],wide={i:WENDIGO_ID,r:root.r,c:root.c-1}");
+ assert(run('eventRouteCost(wide,wide)===Infinity&&!free(root)'));
+ run("const walker={i:0,r:root.r+1,c:root.c,hp:1},goal={i:1,r:root.r-1,c:root.c,hp:1};const route=()=>approachPath(walker,goal,[walker,goal])");
+ assert(run('route().length>0&&!route().includes(root)'));
+ run("advanceEvent(3)");
+ assert(run('eventRouteCost(wide,wide)===1'));
+ run("advanceEvent(9)");
+ assert(run('encounterEvent.active&&eventRouteCost(wide,wide)===Infinity'));
+ run("stageEvent(1);advanceEvent(1);const flood=encounterEvent.tiles[0]");
+ assert(run("eventRouteCost(walker,flood)===3&&encounterEvent.tiles.length===2"));
+ run('advanceEvent(3)');
+ assert(run('encounterEvent.tiles.length===6'));
+ run('stageEvent(2);const ranger5=units[0];Object.assign(ranger5,encounterEvent.tiles[0]);ranger5.energy=18;advanceEvent(4);draw();draw();faster();setHuntWide(true);draw()');
+ assert(run('ranger5.energy===6'));
+ run("advanceEvent(5)");
+ assert(run('ranger5.energy===0'));
+ run("stageEvent(3);const guest=units[0];guest.as=1;Object.assign(guest,encounterEvent.tiles[0]);advanceEvent(3);guest.r=7;guest.c=6;advanceEvent(4)");
+ assert(run('effectiveSpeed(guest)===1.2'));
+ run('advanceEvent(5)');
+ assert(run('effectiveSpeed(guest)===1'));
+ run("stageEvent(4);const guardian5=units[0],base5=effectiveAttack(guardian5);Object.assign(guardian5,encounterEvent.tiles[0]);advanceEvent(3)");
+ assert(run("effectiveAttack(guardian5)===base5*1.15"));
+ run("advanceEvent(6)");
+ assert(run("effectiveAttack(guardian5)===base5"));
+ run("stageEvent(5);advanceEvent(3);markAbyss();updateCombatHud();draw()");
+ assert.equal(elements['event-time'].textContent,'Strike in 3');
+ run("const marked=units.filter(v=>eventTouches(v));const dodge5=marked[0],shield5=marked[1],before5=dodge5.hp;dodge5.r=7;dodge5.c=6;shield5.shield=shield5.max*.3;advanceEvent(6)");
+ assert(run("dodge5.hp===before5&&shield5.hp===shield5.max&&Math.abs(shield5.shield-shield5.max*.18)<.001"));
+ run("advanceEvent(7);draw()");
+ assert(run("!encounterEvent.tiles.length&&!encounterEvent.active"));
+ console.log('PASS: event schedule, footprints, routing, mana drain, blessings, fixed strike marks and shields');
+}
