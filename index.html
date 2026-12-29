@@ -11,7 +11,7 @@
   <link rel="preload" as="image" href="assets/brand/pixel-emblem.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/brand/tome-pages.webp">
   <script defer src="section-books.js?v=055book"></script>
-  <script defer src="game.js?v=111eventart"></script>
+  <script defer src="game.js?v=112terrain"></script>
   <script id="style-sources" type="application/json">[
   "ui.css?v=055shards",
   "emblem.css?v=058yards",
@@ -197,8 +197,12 @@
       #hunt-field .keeper-controls :is(button,select){min-height:32px;padding:3px 6px}
     }
 
-    #ground-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:5px 0}
+    #ground-legend{container-type:inline-size;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:5px 0}
     #hunt-field #ground-legend button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:5px;margin:0;line-height:1.15;font-size:12px;color:var(--site);background:#171322;border:1px solid #594864;border-radius:7px;white-space:normal}
+    .terrain-preview{display:none}
+    @container (min-width:465px){
+      #ground-legend .terrain-preview{display:block;flex:0 0 40px;height:32px;background:url('assets/arena-props/tactical-terrain.png?v=034pixel') no-repeat;background-size:640px 576px;image-rendering:pixelated}
+    }
     #ground-legend svg{flex:0 0 14px;width:14px;height:14px}
     #hunt-field #ground-legend button:is(:hover,[aria-pressed=true]){border-color:var(--site);background:#31263c}
     #site-tip{padding:6px 8px;color:#fff0cb;font-size:13px;line-height:1.35;border-left:3px solid #e3b873;background:#1c1429;margin-bottom:4px}
