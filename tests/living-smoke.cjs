@@ -296,3 +296,37 @@ if(require.main===module){
  }
  console.log('PASS: Hunt event atlas dimensions, 12 animation rows, stable reduced motion and independent simulation');
 }
+
+if(require.main===module){
+ const {run,draws}=session();
+ const png=fs.readFileSync('assets/arena-props/tactical-terrain.png');
+ assert.equal(png.readUInt32BE(16),80*16);
+ assert.equal(png.readUInt32BE(20),64*18);
+ const atlas=run('tacticalArt()');
+ const paint=run("now=>{const c=$('board').getContext('2d');drawGroundSites(c,now);drawSiteMarkers(c,now)}");
+ const rows=new Set();
+ for(let i=0;i<6;i++){
+  run('area='+i+';setup(false)');
+  const before=run("JSON.stringify([groundSites,P.team])");
+  draws.length=0;atlas.naturalWidth=0;paint(0);
+  assert(!draws.some(d=>d[0]===atlas));
+  atlas.naturalWidth=1280;atlas.naturalHeight=1152;
+  run("motionMode='full'");
+  for(let frame=0;frame<16;frame++)paint(frame*115);
+  const sprites=draws.filter(d=>d[0]===atlas);
+  assert.equal(sprites.length,96);
+  for(let j=0;j<6;j++){
+   const tiles=sprites.filter((_,n)=>n%6===j);
+   assert.equal(new Set(tiles.map(d=>d[1])).size,16);
+   for(const [,x,y,w,h] of tiles){
+    assert.equal(y,64*(i*3+Math.floor(j/2)));
+    rows.add(y);assert(x%80===0&&x>=0&&x<1280&&w===80&&h===64);
+   }
+  }
+  draws.length=0;run("motionMode='reduced'");paint(0);paint(999);
+  assert(draws.filter(d=>d[0]===atlas).every(d=>d[1]===320));
+  assert.equal(run("JSON.stringify([groundSites,P.team])"),before);
+ }
+ assert.equal(rows.size,18);
+ console.log('PASS: 18 biome terrain sprites, all 16 frames, missing-art fallback and reduced motion');
+}

@@ -6316,10 +6316,10 @@ function terrainRound(u){
  }
 }
 function groundLegend(){
- return '<div id="ground-legend" role="group" aria-label="Tactical terrain">'+biomeGround[area].map(id=>{
+ return '<div id="ground-legend" role="group" aria-label="Tactical terrain">'+biomeGround[area].map((id,n)=>{
   const g=groundTypes[id];
   const glyph=g.icon.map((row,y)=>[...row].map((bit,x)=>bit==='1'?'M'+x+' '+y+'h1v1h-1z':'').join('')).join('');
-  return `<button id="site-${id}" aria-pressed="${highlightGround===id}" style="--site:${g.color}" onclick="highlightSite('${id}')" aria-controls="site-tip"><svg viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="${glyph}"/></svg>${g.name}</button>`;
+  return `<button id="site-${id}" aria-pressed="${highlightGround===id}" style="--site:${g.color}" onclick="highlightSite('${id}')" aria-controls="site-tip"><span class="terrain-preview" aria-hidden="true" style="background-position:-160px -${32*(area*3+n)}px"></span><svg viewBox="0 0 7 7" aria-hidden="true"><path fill="currentColor" d="${glyph}"/></svg>${g.name}</button>`;
  }).join('')+'</div><div id="site-tip" role="status" hidden></div>';
 }
 function showSiteTip(id){
@@ -6331,72 +6331,62 @@ function highlightSite(id){
  for(const key of biomeGround[area])$('site-'+key)?.setAttribute?.('aria-pressed',String(key===highlightGround));
  showSiteTip(highlightGround);requestBattleDraw();
 }
-// Bake the terrain textures into the full-resolution arena. Only glints and selection move.
-function drawGroundSites(c){
- for(const {p,id} of groundSites){
-  const g=groundTypes[id],scale=depthScale(p.y);
-  c.save();c.translate(p.x,p.y);c.scale(scale,scale);
-  function oval(x,y,w,h,color){
-   c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fillStyle=color;c.fill();
-  }
-  function shape(color,...xy){
-   c.beginPath();c.moveTo(xy[0],xy[1]);for(let j=2;j<xy.length;j+=2)c.lineTo(xy[j],xy[j+1]);
-   c.closePath();c.fillStyle=color;c.fill();
-  }
-  oval(0,3,31,16,'#0b091c99');oval(0,1,29,15,'#171323');
-  oval(0,0,28,14,g.color);oval(0,0,27,13,g.base);
-  const water=id==='spring'||id==='pool';
-  if(water){
-   for(let j=0;j<4;j++)oval(-2,0,25-j*5,12-j*2,j%2?g.base:g.color+'66');
-   for(let j=0;j<11;j++){c.fillStyle=j%3?g.color:'#ecfdff';c.fillRect((j*17)%37-20,(j*7)%15-7,2+j%5,1)}
-  }
-  for(let j=0;j<16;j++){
-   const a=j*Math.PI/8,x=Math.cos(a)*24,y=Math.sin(a)*11;
-   if(id==='grass'){
-    for(let k=-1;k<=1;k++){
-     const h=6+(j*3+k+2)%7;
-     shape(k?j%2?'#6caa42':'#4e8e39':g.color,x-2,y,x+k*6-2,y-h,x+2,y);
-    }
-   }else if(id==='blight'){
-    shape('#351231',x-3,y,x*.5-4,y*.55,0,0,x*.5+1,y*.52,x+2,y);
-    shape(g.color,x,y,x*.5-1,y*.6,0,0,x*.5+1,y*.48);
-   }else{
-    const h=water?2:id==='ridge'?4+j%3:y<0&&j%2?11:3;
-    const w=water?2+j%2:4;
-    shape('#282032',x-w,y-h,x+w,y-h,x+w,y+2,x-w,y+2);
-    shape(j%2?'#946f58':'#635667',x-w,y-h,x,y-h,x,y+1,x-w,y+1);
-    if(id==='ridge')shape('#b38654',x-w,y-h,x+1,y-h-5,x+w,y-h);
-    else oval(x,y-h,w,1.6,j%3?'#bda88b':g.color);
-    c.fillStyle='#fff1c9';c.fillRect(x-w,y-h,2,1);
-   }
-  }
-  oval(0,-2,11,10,'#110e20df');c.fillStyle=g.color;
-  g.icon.forEach((row,y)=>{for(let x=0;x<7;x++)if(row[x]==='1')c.fillRect(x*2-7,y*2-9,2.1,2.1)});
-  c.restore();
+// Rows follow biomeGround in biome order. Each 80x64 frame is anchored
+// at (40,40), keeping both footprints and the station clear.
+let terrainArt;
+function tacticalArt(){
+ if(!terrainArt){
+  terrainArt=new Image();terrainArt.decoding='async';
+  terrainArt.onload=()=>requestBattleDraw();
+  terrainArt.src=pixelArtUrl('assets/arena-props/tactical-terrain.png');
  }
+ return terrainArt;
 }
-function drawSiteLights(c,now){
- const time=motionReduced()?0:now/1000;
+function terrainFrame(p,now){
+ // Offset the two instances and keep ambient motion independent of combat speed.
+ return motionReduced()?4:(Math.floor(now/115)+p.r*5+p.c*3)%16;
+}
+function drawGroundSites(c,now){
+ const art=tacticalArt();
+ if(!art.complete||art.naturalWidth!==1280||art.naturalHeight!==1152)return;
+ c.save();c.imageSmoothingEnabled=false;
+ for(const {p,id} of groundSites){
+  const row=area*3+biomeGround[area].indexOf(id),k=depthScale(p.y);
+  const x=Math.round(p.x),y=Math.round(p.y);
+  c.drawImage(art,80*terrainFrame(p,now),64*row,80,64,x-40*k,y-40*k,80*k,64*k);
+ }
+ c.restore();
+}
+function drawSiteMarkers(c,now){
  const highlighted=groundAt(dragPick?.preview)||highlightGround;
+ const pulse=motionReduced()?0:Math.round(1.5*Math.sin(now/225));
  c.save();
  for(const {p,id} of groundSites){
-  const selected=id===highlighted;
-  const k=depthScale(p.y),color=groundTypes[id].color;
+  const selected=id===highlighted,g=groundTypes[id];
+  const occupant=units.find(v=>v.hp>0&&occupies(v,p.r,p.c));
+  const k=depthScale(p.y);
+  // Leave the center open for the sprite. Slide the rune to the outside
+  // edge of an occupied tile, away from feet and the name below.
+  const side=occupant&&occupant.c<p.c?1:-1;
+  const dx=occupant?side*25:0,dy=occupant?2:11;
+  c.save();c.translate(Math.round(p.x),Math.round(p.y));c.scale(k,k);
   if(selected){
-   c.beginPath();c.ellipse(p.x,p.y,32*k,18*k,0,0,Math.PI*2);
-   c.lineWidth=5;c.strokeStyle='#130f24';c.stroke();c.lineWidth=3;c.strokeStyle=color;c.stroke();
-   for(const side of [-1,1]){
-    const x=p.x+side*(34+2*Math.cos(time*4))*k;
-    c.beginPath();c.moveTo(x,p.y);c.lineTo(x+side*7,p.y-5);c.lineTo(x+side*7,p.y+5);c.closePath();
-    c.lineWidth=1.5;c.strokeStyle='#130f24';c.stroke();c.fillStyle=color;c.fill();
+   for(const s of [-1,1]){
+    for(let i=0;i<5;i++){
+     const x=s*(34+pulse+i);
+     c.fillStyle='#0d0a1e';c.fillRect(x-1,-i-2,3,2*i+5);
+    }
+    for(let i=0;i<5;i++){
+     c.fillStyle=i===0?'#fff9d2':g.color;c.fillRect(s*(34+pulse+i),-i-1,1,2*i+3);
+    }
    }
   }
-  for(let j=0;j<3;j++){
-   const t=(time*.55+j/3+p.x*.02)%1;
-   c.globalAlpha=Math.sin(t*Math.PI);c.fillStyle=color;
-   c.fillRect(p.x+(j-1)*19*k,p.y-(5+t*14)*k,2.5,2.5);
-  }
-  c.globalAlpha=1;
+  c.translate(dx,dy);
+  c.fillStyle='#0c0a1ae8';c.fillRect(-10,-6,20,12);c.fillRect(-7,-9,14,18);
+  c.fillStyle=selected?'#fff6cf':g.color;
+  for(const s of [-1,1]){c.fillRect(-4,9*s,8,1);c.fillRect(10*s,-3,1,6)}
+  for(let y=0;y<7;y++)for(let x=0;x<7;x++)if(g.icon[y][x]==='1')c.fillRect(x*2-7,y*2-7,2.1,2.1);
+  c.restore();
  }
  c.restore();
 }
@@ -7995,7 +7985,7 @@ function cachedGround(cv,now){
  // replace its lightweight preview even if the browser reports equal widths.
  if(bg===terrainCanvas&&im===terrainSource&&terrainStamp===stamp)return true;
  if(bg.width!==w||bg.height!==h){bg.width=w;bg.height=h}
- const c=bg.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);sceneGround(c,now);drawGroundSites(c);
+ const c=bg.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);sceneGround(c,now);
  terrainCanvas=bg;terrainSource=im;terrainStamp=stamp;return true;
 }
 function smoothGauge(u,now){
@@ -8104,9 +8094,10 @@ function draw(now=performance.now()){
   // Keep terrain and actors on the same pixel grid, even under load.
   const [w,h]=boardPixels(cv);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   const c=cv.getContext('2d');c.setTransform(w/BOARD_W,0,0,h/BOARD_H,0,0);c.clearRect(0,0,BOARD_W,BOARD_H);
-  if(!cachedGround(cv,now)){sceneGround(c,now);drawGroundSites(c)}
+  if(!cachedGround(cv,now)){sceneGround(c,now)}
+  drawGroundSites(c,now);
   drawStationAnimation(c,now);
-  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';atmosphere(c,now);drawHuntBoundary(c,now);drawFormationTargets(c);drawSiteLights(c,now);drawHuntEvent(c,now);
+  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';atmosphere(c,now);drawHuntBoundary(c,now);drawFormationTargets(c);drawSiteMarkers(c,now);drawHuntEvent(c,now);
   let moving=!motionReduced();
   if(moving)for(const f of fx)if(f.kind==='signature')drawSignatureFX(c,f,now,true);
   let active=units.filter(u=>u.hp>0||moving&&u.visualDeathAt!=null&&now<u.visualDeathAt+actorDeathSpan(u)).map(u=>({u,p:motionPoint(u,hasActorAnimation(u)&&!u.hp&&u.visualDeathAt!=null?Math.min(now,u.visualDeathAt):now),opacity:u.hp>0?1:actorDeathOpacity(u,now)})).sort((a,b)=>a.p.y-b.p.y);
@@ -8451,7 +8442,7 @@ function huntAssets(){
  const arena=readyBattleArena(),rare=!!fabledEvent();
  const terrain=rare?[arena]:[arenaImage(area),arenaPreviews.get(area)];
  const assets=new Set(terrain),required=[];
- assets.add(huntEventArt());
+ assets.add(huntEventArt());assets.add(tacticalArt());
  if(!rare)assets.add(propImage(area));
  for(const u of units){
   const m=formIndex(u),portrait=sprite(u.i,m);
@@ -8477,6 +8468,7 @@ function retryHuntArt(board){
  for(const key of Object.keys(portraits))if(stale(portraits[key]))delete portraits[key];
  for(const cache of [actorAtlases,propImages,relicImages])for(const [k,im] of cache)if(stale(im))cache.delete(k);
  if(stale(eventAtlas))eventAtlas=null;
+ if(stale(terrainArt))terrainArt=null;
  if(stale(wendigoArenaImage))wendigoArenaImage=null;
  if(stale(arenaImages.get(area))||stale(arenaPreviews.get(area))){arenaImages.delete(area);arenaPreviews.delete(area)}
  render();
